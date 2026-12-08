@@ -18,7 +18,12 @@ toml.workspace = true
 
 [dev-dependencies]
 divan = "0.1.21"
+gungraun = "0.20.1"
 
 [[bench]]
 name = "sim"
+harness = false
+
+[[bench]]
+name = "instructions"
 harness = false
