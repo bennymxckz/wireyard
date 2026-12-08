@@ -2,8 +2,10 @@
 
 pub mod catalog;
 pub mod circuit;
+pub mod file;
 pub mod sim;
 
 pub use catalog::Catalog;
 pub use circuit::{Circuit, Port};
+pub use file::CircuitFile;
 pub use sim::{Cut, Simulation};
