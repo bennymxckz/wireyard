@@ -1,0 +1,42 @@
+name: Bug report
+description: Something in Wireyard is broken or crashes.
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: circuit
+    attributes:
+      label: Circuit
+      description: A share code or circuit file that shows the problem, if there is one.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Wireyard version
+      placeholder: e.g. 0.1.0, or a commit hash
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Web
+        - CLI / MCP server
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output
+      description: Any error messages or crash report.
+      render: text

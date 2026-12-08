@@ -1,0 +1,78 @@
+# Contributing to Wireyard
+
+Thanks for helping out. Wireyard is early, so things move quickly. If you're planning anything
+bigger than a small fix, open an issue first so we can agree on the approach.
+
+## Reporting problems
+
+- **Bugs and feature ideas:** use the [issue forms](https://github.com/bennymxckz/wireyard/issues/new/choose).
+- **The game behaves differently from Wireyard:** use the *Rule mismatch* form. Include the game
+  version and what you saw in game. These reports are the most valuable thing you can send,
+  because the simulator is only as good as its rules.
+- **Questions and general discussion:** use [Discussions](https://github.com/bennymxckz/wireyard/discussions).
+- **Security issues:** don't open a public issue. See [SECURITY.md](SECURITY.md).
+
+## Development setup
+
+You need [rustup](https://rustup.rs). The toolchain version is pinned in `rust-toolchain.toml` and
+is installed automatically the first time you run `cargo`.
+
+```sh
+git clone https://github.com/bennymxckz/wireyard
+cd wireyard
+cargo test --workspace
+```
+
+Run the same checks as CI before opening a pull request:
+
+```sh
+cargo fmt --all
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace --all-features
+```
+
+## Project layout
+
+```
+crates/
+  wireyard-core/   simulation engine: circuit model, rules, tick loop
+```
+
+More crates (CLI, MCP server, editor) will be added as they're built.
+
+## Code style
+
+- Formatting is whatever `cargo fmt` produces.
+- Keep changes focused. A pull request should do one thing.
+- Library crates return typed errors. No `unwrap()` outside tests.
+- Comments explain why something is done, not what the code does.
+- Game behaviour belongs in the rules data, not hard-coded in the engine. If you change a rule,
+  add a test that pins down the behaviour and link the source (patch notes, wiki, or your own
+  in-game test).
+
+## Commits and pull requests
+
+All changes go through pull requests, including the maintainer's. Pull requests are squash-merged,
+and the PR title becomes the commit message on `main`, so the title has to follow
+[Conventional Commits](https://www.conventionalcommits.org):
+
+```
+type(scope): short lowercase summary
+```
+
+| Type | Use for | Release |
+|---|---|---|
+| `feat` | New functionality | minor |
+| `fix` | Bug fixes | patch |
+| `perf` | Performance improvements | patch |
+| `refactor`, `docs`, `test`, `build`, `ci`, `chore` | Everything else | none |
+
+The scope is optional: `core`, `rules`, `solver`, `mcp`, `app`, `web`, `cli` or `format`. Add `!`
+after the type for breaking changes, e.g. `feat(format)!: rename part types`.
+
+Commits inside your branch can be anything; only the PR title ends up in the history.
+
+## License
+
+By contributing, you agree that your contributions are dual licensed under the MIT and Apache-2.0
+licenses, as described in the [README](README.md#license).

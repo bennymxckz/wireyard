@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question
+    url: https://github.com/bennymxckz/wireyard/discussions/categories/q-a
+    about: Ask how to do something or how a part works.
+  - name: Idea or discussion
+    url: https://github.com/bennymxckz/wireyard/discussions/categories/ideas
+    about: Talk through an idea before it becomes a feature request.
