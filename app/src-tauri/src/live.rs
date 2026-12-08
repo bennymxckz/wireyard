@@ -53,7 +53,12 @@ struct PartState {
 }
 
 impl Live {
-    pub fn new(data: CircuitData, catalog: &'static Catalog) -> Result<Live, Vec<String>> {
+    /// Builds the circuit, starting from the state of `previous` if given.
+    pub fn new(
+        data: CircuitData,
+        catalog: &'static Catalog,
+        previous: Option<&Live>,
+    ) -> Result<Live, Vec<String>> {
         let error = |e: CircuitError| vec![e.to_string()];
         let mut circuit = Circuit::new();
         for part in data.parts {
@@ -64,8 +69,11 @@ impl Live {
             let to = wire.to.parse::<Port>().map_err(error)?;
             circuit.connect(from, to).map_err(error)?;
         }
-        let sim = Simulation::new(&circuit, catalog)
+        let mut sim = Simulation::new(&circuit, catalog)
             .map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>())?;
+        if let Some(previous) = previous {
+            sim.carry_over(&previous.sim);
+        }
         Ok(Live {
             circuit,
             catalog,
@@ -131,6 +139,7 @@ mod tests {
                 }"#,
             ),
             Catalog::vanilla(),
+            None,
         )
         .unwrap();
         live.sim.settle(100).unwrap();
@@ -140,6 +149,28 @@ mod tests {
         assert_eq!(snapshot["parts"]["sun"]["outputs"]["out"], 12);
         assert_eq!(snapshot["parts"]["lamp"]["inputs"]["in"], 12);
         assert_eq!(snapshot["parts"]["lamp"]["outputs"]["out"], 10);
+        assert_eq!(snapshot["parts"]["lamp"]["on"], true);
+    }
+
+    #[test]
+    fn reloading_keeps_power_on_unchanged_parts() {
+        let lamp = r#"{
+            "parts": [
+                { "id": "sun", "kind": "solar_panel" },
+                { "id": "lamp", "kind": "ceiling_light" }
+            ],
+            "wires": [{ "from": "sun.out", "to": "lamp.in" }]
+        }"#;
+        let mut first = Live::new(data(lamp), Catalog::vanilla(), None).unwrap();
+        first.sim.settle(100).unwrap();
+
+        let with_splitter = lamp.replace(
+            r#"{ "id": "lamp""#,
+            r#"{ "id": "split", "kind": "splitter" }, { "id": "lamp""#,
+        );
+        let second = Live::new(data(&with_splitter), Catalog::vanilla(), Some(&first)).unwrap();
+        let snapshot = serde_json::to_value(second.snapshot()).unwrap();
+        assert_eq!(snapshot["parts"]["lamp"]["inputs"]["in"], 20);
         assert_eq!(snapshot["parts"]["lamp"]["on"], true);
     }
 
@@ -156,6 +187,7 @@ mod tests {
                 }"#,
             ),
             Catalog::vanilla(),
+            None,
         )
         .unwrap_err();
         assert_eq!(errors.len(), 2, "{errors:?}");
@@ -166,6 +198,7 @@ mod tests {
         let errors = Live::new(
             data(r#"{ "parts": [{ "id": "a", "kind": "splitter" }], "wires": [{ "from": "a", "to": "b.in" }] }"#),
             Catalog::vanilla(),
+            None,
         )
         .unwrap_err();
         assert_eq!(errors, ["`a` is not a port; write it as `part.port`"]);
