@@ -39,6 +39,42 @@ confidence = "sourced"
 source = "https://rustrician.io/handbook/"
 notes = "Output follows the wind and rises with height, so it has no sensible default."
 
+[parts.small_battery]
+name = "Small Rechargeable Battery"
+category = "source"
+behavior = "battery"
+inputs = ["in"]
+outputs = ["out"]
+battery = { output = 15, capacity = 400 }
+params.charge = { default = 0, min = 0, max = 400 }
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+notes = "Charge is in rW·min. Gives its full output while it holds charge and drains by what's in use downstream; charging keeps 80% of up to 60 rW in."
+
+[parts.medium_battery]
+name = "Medium Rechargeable Battery"
+category = "source"
+behavior = "battery"
+inputs = ["in"]
+outputs = ["out"]
+battery = { output = 50, capacity = 9000 }
+params.charge = { default = 0, min = 0, max = 9000 }
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+notes = "Charge is in rW·min. Gives its full output while it holds charge and drains by what's in use downstream; charging keeps 80% of up to 200 rW in."
+
+[parts.large_battery]
+name = "Large Rechargeable Battery"
+category = "source"
+behavior = "battery"
+inputs = ["in"]
+outputs = ["out"]
+battery = { output = 100, capacity = 24000 }
+params.charge = { default = 0, min = 0, max = 24000 }
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+notes = "Charge is in rW·min. Gives its full output while it holds charge and drains by what's in use downstream; charging keeps 80% of up to 400 rW in."
+
 # Distribution
 
 [parts.splitter]

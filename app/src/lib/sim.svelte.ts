@@ -8,6 +8,8 @@ export interface PartState {
     inputs: Record<string, number>;
     outputs: Record<string, number>;
     cuts: Record<string, Cut>;
+    /** Battery charge in rW·min. */
+    charge: number | null;
 }
 
 export interface Snapshot {
