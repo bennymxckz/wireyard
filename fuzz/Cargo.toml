@@ -1,0 +1,36 @@
+[package]
+name = "wireyard-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4.13"
+wireyard-core = { path = "../crates/wireyard-core" }
+
+[[bin]]
+name = "circuit_file"
+path = "fuzz_targets/circuit_file.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "catalog"
+path = "fuzz_targets/catalog.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "simulate"
+path = "fuzz_targets/simulate.rs"
+test = false
+doc = false
+bench = false
+
+# Kept out of the main workspace: it needs a nightly toolchain.
+[workspace]

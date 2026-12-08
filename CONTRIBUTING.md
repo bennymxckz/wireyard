@@ -41,6 +41,14 @@ cargo test --workspace --all-features
 cd app && npm run lint && npm run check
 ```
 
+The fuzz targets need a nightly toolchain and
+[cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz). CI runs them every night, but you can run
+one yourself on Linux or macOS:
+
+```sh
+cargo +nightly fuzz run circuit_file
+```
+
 ## Project layout
 
 ```
@@ -48,6 +56,7 @@ app/               desktop editor: Svelte frontend
   src-tauri/       Tauri backend that runs the engine
 crates/
   wireyard-core/   simulation engine: circuit model, rules, tick loop
+fuzz/              fuzz targets for the file and rules parsers and the engine
 ```
 
 More crates (CLI, MCP server) will be added as they're built.

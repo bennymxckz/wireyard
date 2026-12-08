@@ -1,0 +1,21 @@
+format = 1
+rules = "vanilla-2026-12"
+wires = [
+    "sun.out -> bat.in",
+    "bat.out -> sw.in",
+    "sw.out -> split.in",
+    "split.out1 -> lamp.in",
+    "split.out2 -> rc.in1",
+    "sun2.out1 -> rc.in2",
+    "rc.out -> heater.in",
+]
+
+[parts]
+bat = { type = "small_battery", charge = 200 }
+heater = { type = "electric_heater" }
+lamp = { type = "ceiling_light" }
+rc = { type = "root_combiner" }
+split = { type = "splitter" }
+sun = { type = "solar_panel" }
+sun2 = { type = "test_generator" }
+sw = { type = "switch", on = 1 }

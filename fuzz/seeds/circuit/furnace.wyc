@@ -1,0 +1,16 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Auto furnace"
+wires = [
+    "sun.out -> br.in",
+    "br.branch -> furnace.in",
+]
+
+[parts]
+br = { type = "branch", amount = 3 }
+furnace = { type = "electric_furnace" }
+sun = { type = "solar_panel" }
+
+[layout]
+br = [200, 40]
+sun = [40, 40]
