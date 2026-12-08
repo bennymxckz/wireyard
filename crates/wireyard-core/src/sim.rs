@@ -1,0 +1,463 @@
+//! The tick-based simulator.
+//!
+//! The game doesn't solve a circuit all at once: when a part's input changes it
+//! recalculates and pushes its outputs to whatever it's wired to, and each part
+//! responds at most once every 0.1 s. [`Simulation`] models that as ticks. On
+//! each tick, every part whose inputs changed on the previous tick recalculates,
+//! so power moves one part further along a chain per tick, as it does in game.
+
+use std::collections::HashMap;
+
+use crate::catalog::{Behavior, Catalog};
+use crate::circuit::{Circuit, CircuitError, Port};
+
+#[derive(Debug, Clone)]
+pub struct Simulation {
+    parts: Vec<SimPart>,
+    index: HashMap<String, usize>,
+    /// Parts to recalculate on the next tick, and whether each part is queued.
+    queue: Vec<usize>,
+    queued: Vec<bool>,
+    ticks: u64,
+}
+
+#[derive(Debug, Clone)]
+struct SimPart {
+    logic: Logic,
+    input_names: Vec<String>,
+    output_names: Vec<String>,
+    inputs: Vec<u32>,
+    outputs: Vec<u32>,
+    /// Where each output is wired: (part index, input index).
+    targets: Vec<Option<(usize, usize)>>,
+    on: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+enum Logic {
+    Source { output: u32 },
+    Splitter,
+    Branch { amount: u32 },
+    Combiner,
+    Consumer { consumption: u32 },
+}
+
+/// Returned by [`Simulation::settle`] when the circuit is still changing after
+/// the tick limit, e.g. because it oscillates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[error("circuit still changing after {ticks} ticks")]
+pub struct NotSettled {
+    pub ticks: u64,
+}
+
+impl Simulation {
+    pub fn new(circuit: &Circuit, catalog: &Catalog) -> Result<Simulation, Vec<CircuitError>> {
+        circuit.validate(catalog)?;
+
+        let mut index = HashMap::new();
+        let mut parts = Vec::new();
+        for (id, part) in circuit.parts() {
+            let spec = catalog.get(&part.kind).expect("validated part type");
+            let param = |name: &str| {
+                let value = part.params.get(name).copied().or(spec.params[name].default);
+                power(value.expect("validated required param"))
+            };
+            let logic = match spec.behavior {
+                Behavior::Source => Logic::Source {
+                    output: param("output"),
+                },
+                Behavior::Splitter => Logic::Splitter,
+                Behavior::Branch => Logic::Branch {
+                    amount: param("amount"),
+                },
+                Behavior::Combiner => Logic::Combiner,
+                Behavior::Consumer => Logic::Consumer {
+                    consumption: spec.consumption,
+                },
+            };
+            index.insert(id.to_owned(), parts.len());
+            parts.push(SimPart {
+                logic,
+                input_names: spec.inputs.clone(),
+                output_names: spec.outputs.clone(),
+                inputs: vec![0; spec.inputs.len()],
+                outputs: vec![0; spec.outputs.len()],
+                targets: vec![None; spec.outputs.len()],
+                on: false,
+            });
+        }
+
+        let mut sim = Simulation {
+            queue: (0..parts.len()).collect(),
+            queued: vec![true; parts.len()],
+            parts,
+            index,
+            ticks: 0,
+        };
+        for wire in circuit.wires() {
+            let (from, output) = sim.locate_output(&wire.from).expect("validated wire");
+            let (to, input) = sim.locate_input(&wire.to).expect("validated wire");
+            sim.parts[from].targets[output] = Some((to, input));
+        }
+        Ok(sim)
+    }
+
+    /// Advances the simulation by one tick (0.1 s in game).
+    pub fn tick(&mut self) {
+        let mut current = std::mem::take(&mut self.queue);
+        current.sort_unstable();
+
+        // Writes are applied after every part has updated, so a change travels
+        // exactly one wire per tick regardless of the order parts are processed in.
+        let mut writes = Vec::new();
+        for &i in &current {
+            self.queued[i] = false;
+            let part = &mut self.parts[i];
+            let before = part.outputs.clone();
+            part.update();
+            for (output, (&old, &new)) in before.iter().zip(&part.outputs).enumerate() {
+                if old != new {
+                    if let Some((to, input)) = part.targets[output] {
+                        writes.push((to, input, new));
+                    }
+                }
+            }
+        }
+        for (to, input, value) in writes {
+            if self.parts[to].inputs[input] != value {
+                self.parts[to].inputs[input] = value;
+                if !self.queued[to] {
+                    self.queued[to] = true;
+                    self.queue.push(to);
+                }
+            }
+        }
+        self.ticks += 1;
+    }
+
+    /// Ticks until nothing changes and returns how many ticks that took.
+    pub fn settle(&mut self, max_ticks: u64) -> Result<u64, NotSettled> {
+        let start = self.ticks;
+        while !self.is_settled() {
+            if self.ticks - start >= max_ticks {
+                return Err(NotSettled { ticks: max_ticks });
+            }
+            self.tick();
+        }
+        Ok(self.ticks - start)
+    }
+
+    pub fn is_settled(&self) -> bool {
+        self.queue.is_empty()
+    }
+
+    /// Ticks run so far.
+    pub fn ticks(&self) -> u64 {
+        self.ticks
+    }
+
+    /// Power on an output port, in rW.
+    pub fn output(&self, port: &Port) -> Option<u32> {
+        let (part, output) = self.locate_output(port)?;
+        Some(self.parts[part].outputs[output])
+    }
+
+    /// Power arriving at an input port, in rW.
+    pub fn input(&self, port: &Port) -> Option<u32> {
+        let (part, input) = self.locate_input(port)?;
+        Some(self.parts[part].inputs[input])
+    }
+
+    /// Whether a part is working: a consumer with enough power, or a source
+    /// producing any. `None` for parts where on and off don't apply.
+    pub fn is_on(&self, part: &str) -> Option<bool> {
+        let part = &self.parts[*self.index.get(part)?];
+        match part.logic {
+            Logic::Source { .. } | Logic::Consumer { .. } => Some(part.on),
+            Logic::Splitter | Logic::Branch { .. } | Logic::Combiner => None,
+        }
+    }
+
+    fn locate_output(&self, port: &Port) -> Option<(usize, usize)> {
+        let part = *self.index.get(&port.part)?;
+        let output = self.parts[part]
+            .output_names
+            .iter()
+            .position(|n| *n == port.port)?;
+        Some((part, output))
+    }
+
+    fn locate_input(&self, port: &Port) -> Option<(usize, usize)> {
+        let part = *self.index.get(&port.part)?;
+        let input = self.parts[part]
+            .input_names
+            .iter()
+            .position(|n| *n == port.port)?;
+        Some((part, input))
+    }
+}
+
+impl SimPart {
+    fn update(&mut self) {
+        match self.logic {
+            Logic::Source { output } => {
+                self.outputs.fill(output);
+                self.on = output > 0;
+            }
+            Logic::Splitter => {
+                let wired: Vec<usize> = (0..self.outputs.len())
+                    .filter(|&o| self.targets[o].is_some())
+                    .collect();
+                self.outputs.fill(0);
+                // At most three outputs, so the count always fits.
+                let count = u32::try_from(wired.len()).unwrap_or(u32::MAX);
+                let input = self.inputs[0];
+                if let (Some(share), Some(remainder)) =
+                    (input.checked_div(count), input.checked_rem(count))
+                {
+                    for (rank, &o) in (0..).zip(&wired) {
+                        self.outputs[o] = share + u32::from(rank < remainder);
+                    }
+                }
+            }
+            Logic::Branch { amount } => {
+                let input = self.inputs[0];
+                if self.targets[1].is_some() {
+                    self.outputs[0] = input.saturating_sub(amount);
+                    self.outputs[1] = input.min(amount);
+                } else {
+                    self.outputs[0] = input;
+                    self.outputs[1] = 0;
+                }
+            }
+            Logic::Combiner => {
+                self.outputs[0] = self.inputs[0].saturating_add(self.inputs[1]);
+            }
+            Logic::Consumer { consumption } => {
+                let input = self.inputs[0];
+                self.on = input > 0 && input >= consumption;
+                if let Some(out) = self.outputs.first_mut() {
+                    *out = if self.on { input - consumption } else { 0 };
+                }
+            }
+        }
+    }
+}
+
+/// Converts a validated param to a power value, clamping it into range.
+fn power(value: i64) -> u32 {
+    u32::try_from(value.max(0)).unwrap_or(u32::MAX)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Builds a circuit from `id = kind` parts and `a.out -> b.in` wires.
+    fn circuit(parts: &[(&str, &str)], wires: &[&str]) -> Circuit {
+        let mut circuit = Circuit::new();
+        for (id, kind) in parts {
+            circuit.add_part(*id, *kind).unwrap();
+        }
+        for wire in wires {
+            let (from, to) = wire.split_once("->").unwrap();
+            circuit
+                .connect(from.parse().unwrap(), to.parse().unwrap())
+                .unwrap();
+        }
+        circuit
+    }
+
+    fn settled(circuit: &Circuit) -> Simulation {
+        let mut sim = Simulation::new(circuit, Catalog::vanilla()).unwrap();
+        sim.settle(1_000).unwrap();
+        sim
+    }
+
+    fn out(sim: &Simulation, port: &str) -> u32 {
+        sim.output(&port.parse().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn splitter_gives_remainder_to_first_outputs() {
+        let sim = settled(&circuit(
+            &[
+                ("gen", "test_generator"),
+                ("s", "splitter"),
+                ("a", "simple_light"),
+                ("b", "simple_light"),
+                ("c", "simple_light"),
+            ],
+            &[
+                "gen.out1 -> s.in",
+                "s.out1 -> a.in",
+                "s.out2 -> b.in",
+                "s.out3 -> c.in",
+            ],
+        ));
+        assert_eq!(
+            [
+                out(&sim, "s.out1"),
+                out(&sim, "s.out2"),
+                out(&sim, "s.out3")
+            ],
+            [34, 33, 33]
+        );
+    }
+
+    #[test]
+    fn splitter_only_shares_with_wired_outputs() {
+        let sim = settled(&circuit(
+            &[
+                ("gen", "test_generator"),
+                ("s", "splitter"),
+                ("a", "simple_light"),
+                ("c", "simple_light"),
+            ],
+            &["gen.out1 -> s.in", "s.out1 -> a.in", "s.out3 -> c.in"],
+        ));
+        assert_eq!(
+            [
+                out(&sim, "s.out1"),
+                out(&sim, "s.out2"),
+                out(&sim, "s.out3")
+            ],
+            [50, 0, 50]
+        );
+    }
+
+    #[test]
+    fn branch_sends_its_amount_to_the_branch_output() {
+        let mut c = circuit(
+            &[
+                ("gen", "test_generator"),
+                ("br", "branch"),
+                ("a", "simple_light"),
+                ("b", "simple_light"),
+            ],
+            &["gen.out1 -> br.in", "br.branch -> a.in", "br.out -> b.in"],
+        );
+        c.part_mut("br").unwrap().set_param("amount", 20);
+        let sim = settled(&c);
+        assert_eq!([out(&sim, "br.out"), out(&sim, "br.branch")], [80, 20]);
+    }
+
+    #[test]
+    fn branch_without_a_branch_wire_passes_everything() {
+        let sim = settled(&circuit(
+            &[
+                ("gen", "test_generator"),
+                ("br", "branch"),
+                ("b", "simple_light"),
+            ],
+            &["gen.out1 -> br.in", "br.out -> b.in"],
+        ));
+        assert_eq!([out(&sim, "br.out"), out(&sim, "br.branch")], [100, 0]);
+    }
+
+    #[test]
+    fn branch_gives_everything_to_the_branch_when_input_is_short() {
+        let mut c = circuit(
+            &[
+                ("sun", "solar_panel"),
+                ("br", "branch"),
+                ("a", "simple_light"),
+                ("b", "simple_light"),
+            ],
+            &["sun.out -> br.in", "br.branch -> a.in", "br.out -> b.in"],
+        );
+        c.part_mut("br").unwrap().set_param("amount", 30);
+        let sim = settled(&c);
+        assert_eq!([out(&sim, "br.out"), out(&sim, "br.branch")], [0, 20]);
+    }
+
+    #[test]
+    fn root_combiner_adds_its_inputs() {
+        let sim = settled(&circuit(
+            &[
+                ("a", "test_generator"),
+                ("b", "solar_panel"),
+                ("rc", "root_combiner"),
+                ("x", "simple_light"),
+            ],
+            &["a.out1 -> rc.in1", "b.out -> rc.in2", "rc.out -> x.in"],
+        ));
+        assert_eq!(out(&sim, "rc.out"), 120);
+    }
+
+    #[test]
+    fn consumers_in_a_chain_are_served_in_order() {
+        // 20 rW feeds a chain of ceiling lights at 2 rW each: ten work, the eleventh doesn't.
+        let mut c = circuit(&[("sun", "solar_panel")], &[]);
+        let mut previous = Port::new("sun", "out");
+        for i in 0..11 {
+            let id = format!("light{i}");
+            c.add_part(id.clone(), "ceiling_light").unwrap();
+            c.connect(previous, Port::new(id.clone(), "in")).unwrap();
+            previous = Port::new(id, "out");
+        }
+        let sim = settled(&c);
+        assert_eq!(sim.is_on("light9"), Some(true));
+        assert_eq!(sim.is_on("light10"), Some(false));
+    }
+
+    #[test]
+    fn underpowered_consumer_passes_nothing_on() {
+        let mut c = circuit(
+            &[
+                ("wind", "wind_turbine"),
+                ("search", "search_light"),
+                ("lamp", "simple_light"),
+            ],
+            &["wind.out -> search.in", "search.out -> lamp.in"],
+        );
+        c.part_mut("wind").unwrap().set_param("output", 5);
+        let sim = settled(&c);
+        assert_eq!(sim.is_on("search"), Some(false));
+        assert_eq!(sim.input(&"lamp.in".parse().unwrap()), Some(0));
+    }
+
+    #[test]
+    fn power_moves_one_part_per_tick() {
+        let c = circuit(
+            &[
+                ("sun", "solar_panel"),
+                ("a", "simple_light"),
+                ("b", "simple_light"),
+                ("c", "simple_light"),
+            ],
+            &["sun.out -> a.in", "a.out -> b.in", "b.out -> c.in"],
+        );
+        let mut sim = Simulation::new(&c, Catalog::vanilla()).unwrap();
+        let lit = |sim: &Simulation| ["a", "b", "c"].map(|id| sim.is_on(id) == Some(true));
+
+        sim.tick();
+        assert_eq!(lit(&sim), [false, false, false]);
+        sim.tick();
+        assert_eq!(lit(&sim), [true, false, false]);
+        sim.tick();
+        assert_eq!(lit(&sim), [true, true, false]);
+        assert_eq!(sim.settle(10), Ok(1));
+        assert_eq!(lit(&sim), [true, true, true]);
+    }
+
+    #[test]
+    fn settle_gives_up_after_the_limit() {
+        let c = circuit(
+            &[
+                ("sun", "solar_panel"),
+                ("a", "simple_light"),
+                ("b", "simple_light"),
+            ],
+            &["sun.out -> a.in", "a.out -> b.in"],
+        );
+        let mut sim = Simulation::new(&c, Catalog::vanilla()).unwrap();
+        assert_eq!(sim.settle(1), Err(NotSettled { ticks: 1 }));
+    }
+
+    #[test]
+    fn invalid_circuits_are_rejected() {
+        let c = circuit(&[("wind", "wind_turbine")], &[]);
+        assert!(Simulation::new(&c, Catalog::vanilla()).is_err());
+    }
+}
