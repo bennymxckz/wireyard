@@ -167,6 +167,35 @@ impl Simulation {
         }
     }
 
+    /// Starts from the state of `previous`, a simulation of an earlier version of
+    /// the same circuit, so an edit doesn't reset power everywhere.
+    ///
+    /// Parts that kept their id and type keep their outputs, and every input
+    /// takes the value now wired into it. Every part still recalculates on the
+    /// next tick, so changes spread from the edit one part per tick.
+    pub fn carry_over(&mut self, previous: &Simulation) {
+        for (id, &i) in &self.index {
+            let Some(&j) = previous.index.get(id) else {
+                continue;
+            };
+            let (part, old) = (&mut self.parts[i], &previous.parts[j]);
+            if part.same_kind(old) {
+                part.outputs.clone_from(&old.outputs);
+                part.on = old.on;
+            }
+        }
+        for from in 0..self.parts.len() {
+            for output in 0..self.parts[from].outputs.len() {
+                if let Some((to, input)) = self.parts[from].targets[output] {
+                    if self.parts[to].cuts[input].is_none() {
+                        self.parts[to].inputs[input] = self.parts[from].outputs[output];
+                    }
+                }
+            }
+        }
+        self.ticks = previous.ticks;
+    }
+
     /// Advances the simulation by one tick (0.1 s in game).
     pub fn tick(&mut self) {
         let mut current = std::mem::take(&mut self.queue);
@@ -269,6 +298,12 @@ impl Simulation {
 }
 
 impl SimPart {
+    fn same_kind(&self, other: &SimPart) -> bool {
+        std::mem::discriminant(&self.logic) == std::mem::discriminant(&other.logic)
+            && self.input_names == other.input_names
+            && self.output_names == other.output_names
+    }
+
     fn update(&mut self) {
         match self.logic {
             Logic::Source { output } => {
@@ -634,6 +669,50 @@ mod tests {
         let sim = settled(&branch_chain(16));
         assert_eq!(sim.cut(&"rc.in1".parse().unwrap()), Some(Cut::TooDeep));
         assert_eq!(out(&sim, "rc.out"), 0);
+    }
+
+    #[test]
+    fn carry_over_keeps_power_on_unchanged_parts() {
+        let mut c = circuit(
+            &[("sun", "solar_panel"), ("a", "simple_light")],
+            &["sun.out -> a.in"],
+        );
+        let before = settled(&c);
+
+        c.add_part("b", "simple_light").unwrap();
+        let mut after = Simulation::new(&c, Catalog::vanilla()).unwrap();
+        after.carry_over(&before);
+        assert_eq!(after.ticks(), before.ticks());
+        assert_eq!(out(&after, "a.out"), 19);
+        assert_eq!(after.is_on("a"), Some(true));
+
+        after.tick();
+        assert_eq!(out(&after, "a.out"), 19, "unchanged parts don't drop out");
+    }
+
+    #[test]
+    fn carry_over_follows_the_new_wiring() {
+        let mut c = circuit(
+            &[
+                ("sun", "solar_panel"),
+                ("a", "simple_light"),
+                ("b", "simple_light"),
+            ],
+            &["sun.out -> a.in"],
+        );
+        let before = settled(&c);
+
+        c.disconnect(&"sun.out".parse().unwrap());
+        c.connect("sun.out".parse().unwrap(), "b.in".parse().unwrap())
+            .unwrap();
+        let mut after = Simulation::new(&c, Catalog::vanilla()).unwrap();
+        after.carry_over(&before);
+        assert_eq!(after.input(&"a.in".parse().unwrap()), Some(0));
+        assert_eq!(after.input(&"b.in".parse().unwrap()), Some(20));
+
+        after.settle(10).unwrap();
+        assert_eq!(after.is_on("a"), Some(false));
+        assert_eq!(after.is_on("b"), Some(true));
     }
 
     #[test]

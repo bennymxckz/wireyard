@@ -61,13 +61,14 @@ fn catalog() -> CatalogInfo {
     }
 }
 
-/// Replaces the circuit being simulated and restarts the simulation.
+/// Replaces the circuit being simulated. Power carries over from the previous
+/// version, so only the parts affected by the edit change.
 #[tauri::command]
 fn load(circuit: CircuitData, live: State<'_, Session>) -> Result<Snapshot, Vec<String>> {
     let mut live = live
         .lock()
         .map_err(|_| vec!["simulation state is poisoned".to_owned()])?;
-    let next = Live::new(circuit, Catalog::vanilla())?;
+    let next = Live::new(circuit, Catalog::vanilla(), live.as_ref())?;
     let snapshot = next.snapshot();
     *live = Some(next);
     Ok(snapshot)
