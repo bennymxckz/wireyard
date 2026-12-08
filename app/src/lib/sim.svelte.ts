@@ -1,0 +1,63 @@
+import { invoke } from '@tauri-apps/api/core';
+import type { CircuitData } from './editor.svelte';
+
+export type Cut = 'loop' | 'self_feed' | 'too_deep';
+
+export interface PartState {
+    on: boolean | null;
+    inputs: Record<string, number>;
+    outputs: Record<string, number>;
+    cuts: Record<string, Cut>;
+}
+
+export interface Snapshot {
+    ticks: number;
+    settled: boolean;
+    parts: Record<string, PartState>;
+}
+
+export const speeds = [1, 2, 5, 10];
+
+export const cutReasons: Record<Cut, string> = {
+    loop: 'Short circuit: this wire closes a loop of 8 parts or fewer',
+    self_feed: 'This root combiner is fed by its own output',
+    too_deep: 'More than 16 parts upstream of this root combiner',
+};
+
+class Sim {
+    snapshot = $state.raw<Snapshot>({ ticks: 0, settled: true, parts: {} });
+    errors = $state.raw<string[]>([]);
+    playing = $state(true);
+    speed = $state(1);
+    private busy = false;
+
+    async load(circuit: CircuitData) {
+        try {
+            this.snapshot = await invoke<Snapshot>('load', { circuit });
+            this.errors = [];
+        } catch (e) {
+            this.errors = Array.isArray(e) ? e.map(String) : [String(e)];
+        }
+    }
+
+    step(ticks = 1) {
+        return this.run('step', { ticks });
+    }
+
+    settle() {
+        return this.run('settle');
+    }
+
+    private async run(command: string, args?: Record<string, unknown>) {
+        if (this.busy) return;
+        this.busy = true;
+        try {
+            const snapshot = await invoke<Snapshot | null>(command, args);
+            if (snapshot) this.snapshot = snapshot;
+        } finally {
+            this.busy = false;
+        }
+    }
+}
+
+export const sim = new Sim();

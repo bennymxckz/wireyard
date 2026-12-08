@@ -1,6 +1,7 @@
 <script lang="ts">
     import Icon from './Icon.svelte';
     import type { Category, PartInfo } from './catalog';
+    import { dragType } from './editor.svelte';
     import { partIcon } from './icons';
 
     let { parts, error }: { parts: PartInfo[]; error?: string } = $props();
@@ -18,6 +19,11 @@
         const q = query.trim().toLowerCase();
         return q ? parts.filter((p) => p.name.toLowerCase().includes(q)) : parts;
     });
+
+    function ondragstart(event: DragEvent, part: PartInfo) {
+        event.dataTransfer?.setData(dragType, part.kind);
+        if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy';
+    }
 
     function onkeydown(event: KeyboardEvent) {
         if (event.key === '/' && document.activeElement !== search) {
@@ -50,7 +56,13 @@
                 <section>
                     <h4>{title}<span>{items.length}</span></h4>
                     {#each items as part (part.kind)}
-                        <div class="item" title={part.kind}>
+                        <div
+                            class="item"
+                            title={part.kind}
+                            role="listitem"
+                            draggable="true"
+                            ondragstart={(e) => ondragstart(e, part)}
+                        >
                             <span class="icon"><Icon name={partIcon(part)} size={14} /></span>
                             <span class="name">{part.name}</span>
                             {#if part.category === 'consumer'}
@@ -131,6 +143,7 @@
         gap: 10px;
         padding: 6px 8px;
         border-radius: var(--radius-sm);
+        cursor: grab;
     }
     .item:hover {
         background: var(--panel-2);

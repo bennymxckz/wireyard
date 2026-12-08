@@ -1,31 +1,49 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { SvelteFlowProvider } from '@xyflow/svelte';
+    import { onMount, untrack } from 'svelte';
     import Canvas from './lib/Canvas.svelte';
     import Inspector from './lib/Inspector.svelte';
     import PartsPanel from './lib/PartsPanel.svelte';
     import StatusBar from './lib/StatusBar.svelte';
     import Toolbar from './lib/Toolbar.svelte';
-    import { loadCatalog, type CatalogInfo } from './lib/catalog';
+    import { loadCatalog } from './lib/catalog';
+    import { editor } from './lib/editor.svelte';
+    import { sim } from './lib/sim.svelte';
 
-    let catalog = $state<CatalogInfo>();
     let error = $state<string>();
 
     onMount(async () => {
         try {
-            catalog = await loadCatalog();
+            editor.catalog = await loadCatalog();
         } catch (e) {
             error = String(e);
         }
     });
+
+    // Rebuild the simulation whenever the circuit changes.
+    $effect(() => {
+        const circuit = JSON.parse(editor.circuitKey);
+        untrack(() => sim.load(circuit));
+    });
+
+    // One tick is 0.1 s in game.
+    $effect(() => {
+        if (!sim.playing) return;
+        const ticks = sim.speed;
+        const timer = setInterval(() => sim.step(ticks), 100);
+        return () => clearInterval(timer);
+    });
 </script>
 
-<div class="app">
-    <Toolbar />
-    <PartsPanel parts={catalog?.parts ?? []} {error} />
-    <Canvas />
-    <Inspector />
-    <StatusBar ruleset={catalog?.ruleset} />
-</div>
+<SvelteFlowProvider>
+    <div class="app">
+        <Toolbar />
+        <PartsPanel parts={editor.catalog?.parts ?? []} {error} />
+        <Canvas />
+        <Inspector />
+        <StatusBar />
+    </div>
+</SvelteFlowProvider>
 
 <style>
     .app {

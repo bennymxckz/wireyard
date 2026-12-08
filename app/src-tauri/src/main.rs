@@ -1,8 +1,22 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod live;
+
+use std::collections::BTreeMap;
+use std::sync::Mutex;
+
 use serde::Serialize;
+use tauri::State;
 use wireyard_core::Catalog;
-use wireyard_core::catalog::Category;
+use wireyard_core::catalog::{Category, Confidence, ParamSpec};
+
+use live::{CircuitData, Live, Snapshot};
+
+/// The circuit open in the editor, once one has loaded.
+type Session = Mutex<Option<Live>>;
+
+/// Settling gives up after this many ticks (100 s in game).
+const SETTLE_LIMIT: u64 = 1_000;
 
 #[derive(Debug, Serialize)]
 struct CatalogInfo {
@@ -18,6 +32,10 @@ struct PartInfo {
     inputs: Vec<String>,
     outputs: Vec<String>,
     consumption: u32,
+    params: BTreeMap<String, ParamSpec>,
+    confidence: Confidence,
+    source: Option<String>,
+    notes: Option<String>,
 }
 
 #[tauri::command]
@@ -34,14 +52,50 @@ fn catalog() -> CatalogInfo {
                 inputs: spec.inputs.clone(),
                 outputs: spec.outputs.clone(),
                 consumption: spec.consumption,
+                params: spec.params.clone(),
+                confidence: spec.confidence,
+                source: spec.source.clone(),
+                notes: spec.notes.clone(),
             })
             .collect(),
     }
 }
 
+/// Replaces the circuit being simulated and restarts the simulation.
+#[tauri::command]
+fn load(circuit: CircuitData, live: State<'_, Session>) -> Result<Snapshot, Vec<String>> {
+    let mut live = live
+        .lock()
+        .map_err(|_| vec!["simulation state is poisoned".to_owned()])?;
+    let next = Live::new(circuit, Catalog::vanilla())?;
+    let snapshot = next.snapshot();
+    *live = Some(next);
+    Ok(snapshot)
+}
+
+#[tauri::command]
+fn step(ticks: u32, live: State<'_, Session>) -> Option<Snapshot> {
+    let mut live = live.lock().ok()?;
+    let live = live.as_mut()?;
+    for _ in 0..ticks {
+        live.sim.tick();
+    }
+    Some(live.snapshot())
+}
+
+#[tauri::command]
+fn settle(live: State<'_, Session>) -> Option<Snapshot> {
+    let mut live = live.lock().ok()?;
+    let live = live.as_mut()?;
+    // A circuit that never settles still gets a snapshot; `settled` says which.
+    let _ = live.sim.settle(SETTLE_LIMIT);
+    Some(live.snapshot())
+}
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![catalog])
+        .manage(Session::new(None))
+        .invoke_handler(tauri::generate_handler![catalog, load, step, settle])
         .run(tauri::generate_context!())
         .expect("failed to start Wireyard");
 }
