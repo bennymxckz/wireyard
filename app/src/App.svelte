@@ -35,6 +35,13 @@
     });
 </script>
 
+<!-- The webview's own menu (Back, Reload, Inspect) makes no sense in the app. -->
+<svelte:window
+    oncontextmenu={(e) => {
+        if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
+    }}
+/>
+
 <SvelteFlowProvider>
     <div class="app">
         <Toolbar />
