@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Handle, Position, type NodeProps } from '@xyflow/svelte';
     import PartIcon from './PartIcon.svelte';
+    import { isToggle } from './catalog';
     import { editor, type PartNode } from './editor.svelte';
     import { cutReasons, sim } from './sim.svelte';
 
@@ -8,7 +9,10 @@
 
     let spec = $derived(editor.spec(data.kind));
     let live = $derived(sim.snapshot.parts[id]);
-    let params = $derived(Object.entries(data.params));
+    // On/off settings show as the state dot rather than a number.
+    let params = $derived(
+        Object.entries(data.params).filter(([name]) => !(spec && isToggle(spec.params[name]))),
+    );
 </script>
 
 {#if spec}

@@ -59,6 +59,7 @@ const byKind: Record<string, IconName> = {
 const byCategory: Record<Category, IconName> = {
     source: 'generator',
     distribution: 'split',
+    logic: 'branch',
     consumer: 'plug',
 };
 

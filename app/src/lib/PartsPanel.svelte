@@ -10,6 +10,7 @@
     const groups: [Category, string][] = [
         ['source', 'Sources'],
         ['distribution', 'Distribution'],
+        ['logic', 'Logic'],
         ['consumer', 'Consumers'],
     ];
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { isToggle } from './catalog';
     import { editor } from './editor.svelte';
     import PartIcon from './PartIcon.svelte';
     import { cutReasons, sim } from './sim.svelte';
@@ -38,27 +39,37 @@
                     {@const value = node.data.params[name]}
                     <div class="field">
                         <span>{name}</span>
-                        <div class="stepper">
+                        {#if isToggle(param)}
                             <button
-                                onclick={() => set(name, value - 1)}
-                                disabled={value <= (param.min ?? -Infinity)}
-                            >
-                                −
-                            </button>
-                            <input
-                                type="number"
-                                {value}
-                                min={param.min}
-                                max={param.max}
-                                onchange={(e) => set(name, e.currentTarget.valueAsNumber)}
-                            />
-                            <button
-                                onclick={() => set(name, value + 1)}
-                                disabled={value >= (param.max ?? Infinity)}
-                            >
-                                +
-                            </button>
-                        </div>
+                                class="toggle"
+                                role="switch"
+                                aria-checked={value === 1}
+                                aria-label={name}
+                                onclick={() => set(name, 1 - value)}
+                            ></button>
+                        {:else}
+                            <div class="stepper">
+                                <button
+                                    onclick={() => set(name, value - 1)}
+                                    disabled={value <= (param.min ?? -Infinity)}
+                                >
+                                    −
+                                </button>
+                                <input
+                                    type="number"
+                                    {value}
+                                    min={param.min}
+                                    max={param.max}
+                                    onchange={(e) => set(name, e.currentTarget.valueAsNumber)}
+                                />
+                                <button
+                                    onclick={() => set(name, value + 1)}
+                                    disabled={value >= (param.max ?? Infinity)}
+                                >
+                                    +
+                                </button>
+                            </div>
+                        {/if}
                     </div>
                 {/each}
             </section>
@@ -153,6 +164,34 @@
     }
     .field + .field {
         margin-top: 8px;
+    }
+    .toggle {
+        position: relative;
+        width: 36px;
+        height: 20px;
+        border: 1px solid var(--line-2);
+        border-radius: 99px;
+        background: var(--input);
+        cursor: pointer;
+    }
+    .toggle::after {
+        content: '';
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--faint);
+        transition: transform 0.15s;
+    }
+    .toggle[aria-checked='true'] {
+        border-color: var(--power);
+        background: var(--power);
+    }
+    .toggle[aria-checked='true']::after {
+        background: var(--accent-text);
+        transform: translateX(16px);
     }
     .stepper {
         display: flex;

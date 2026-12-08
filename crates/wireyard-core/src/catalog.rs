@@ -152,6 +152,13 @@ impl PartSpec {
                 }
                 Ok(())
             }
+            Behavior::Switch => {
+                ports(&["in", "on", "off"], &["out"])?;
+                param("on")
+            }
+            Behavior::Blocker => ports(&["in", "block"], &["out"]),
+            Behavior::And | Behavior::Or | Behavior::Xor => ports(&["a", "b"], &["out"]),
+            Behavior::MemoryCell => ports(&["in", "set", "reset", "toggle"], &["out", "inv"]),
         }
     }
 }
@@ -161,6 +168,7 @@ impl PartSpec {
 pub enum Category {
     Source,
     Distribution,
+    Logic,
     Consumer,
 }
 
@@ -179,6 +187,20 @@ pub enum Behavior {
     Combiner,
     /// Uses `consumption` rW and passes the rest to `out`, if it has one.
     Consumer,
+    /// Passes `in` to `out` while switched on. `on` sets the starting position;
+    /// power arriving at the `on` and `off` inputs flips it.
+    Switch,
+    /// Passes `in` to `out` unless `block` has power.
+    Blocker,
+    /// Outputs the larger input while both have power.
+    And,
+    /// Outputs the larger input.
+    Or,
+    /// Outputs whichever input has power while exactly one does.
+    Xor,
+    /// Remembers whether it was last set or reset, and sends `in` to `out` when
+    /// set or to `inv` when reset. `toggle` flips it.
+    MemoryCell,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]

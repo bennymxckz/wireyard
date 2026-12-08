@@ -29,6 +29,8 @@ struct SimPart {
     input_names: Vec<String>,
     output_names: Vec<String>,
     inputs: Vec<u32>,
+    /// Inputs as of the part's last update, to spot power arriving.
+    previous: Vec<u32>,
     outputs: Vec<u32>,
     /// Where each output is wired: (part index, input index).
     targets: Vec<Option<(usize, usize)>>,
@@ -44,6 +46,17 @@ enum Logic {
     Branch { amount: u32 },
     Combiner,
     Consumer { consumption: u32 },
+    Switch { start: bool, on: bool },
+    Blocker,
+    Gate(Gate),
+    MemoryCell { set: bool },
+}
+
+#[derive(Debug, Clone, Copy)]
+enum Gate {
+    And,
+    Or,
+    Xor,
 }
 
 /// Why an input stays at 0 whatever is wired to it. The wire still counts as
@@ -103,6 +116,15 @@ impl Simulation {
                 Behavior::Consumer => Logic::Consumer {
                     consumption: spec.consumption,
                 },
+                Behavior::Switch => {
+                    let start = param("on") > 0;
+                    Logic::Switch { start, on: start }
+                }
+                Behavior::Blocker => Logic::Blocker,
+                Behavior::And => Logic::Gate(Gate::And),
+                Behavior::Or => Logic::Gate(Gate::Or),
+                Behavior::Xor => Logic::Gate(Gate::Xor),
+                Behavior::MemoryCell => Logic::MemoryCell { set: false },
             };
             index.insert(id.to_owned(), parts.len());
             parts.push(SimPart {
@@ -110,6 +132,7 @@ impl Simulation {
                 input_names: spec.inputs.clone(),
                 output_names: spec.outputs.clone(),
                 inputs: vec![0; spec.inputs.len()],
+                previous: vec![0; spec.inputs.len()],
                 outputs: vec![0; spec.outputs.len()],
                 targets: vec![None; spec.outputs.len()],
                 cuts: vec![None; spec.inputs.len()],
@@ -181,7 +204,9 @@ impl Simulation {
             let (part, old) = (&mut self.parts[i], &previous.parts[j]);
             if part.same_kind(old) {
                 part.outputs.clone_from(&old.outputs);
+                part.previous.clone_from(&old.previous);
                 part.on = old.on;
+                part.logic = part.logic.carried_over(old.logic);
             }
         }
         for from in 0..self.parts.len() {
@@ -268,13 +293,14 @@ impl Simulation {
         self.parts[part].cuts[input]
     }
 
-    /// Whether a part is working: a consumer with enough power, or a source
-    /// producing any. `None` for parts where on and off don't apply.
+    /// Whether a part is working: a consumer with enough power, a source
+    /// producing any, a switch or memory cell that is on or set, or a gate
+    /// giving an output. `None` for parts where on and off don't apply.
     pub fn is_on(&self, part: &str) -> Option<bool> {
         let part = &self.parts[*self.index.get(part)?];
         match part.logic {
-            Logic::Source { .. } | Logic::Consumer { .. } => Some(part.on),
-            Logic::Splitter | Logic::Branch { .. } | Logic::Combiner => None,
+            Logic::Splitter | Logic::Branch { .. } | Logic::Combiner | Logic::Blocker => None,
+            _ => Some(part.on),
         }
     }
 
@@ -297,6 +323,21 @@ impl Simulation {
     }
 }
 
+impl Logic {
+    /// The state to keep from `old`, the same part in the previous version of
+    /// the circuit. A switch keeps its position unless its starting position was
+    /// changed, and a memory cell keeps what it remembers.
+    fn carried_over(self, old: Logic) -> Logic {
+        match (self, old) {
+            (Logic::Switch { start, .. }, Logic::Switch { start: was, on }) if start == was => {
+                Logic::Switch { start, on }
+            }
+            (Logic::MemoryCell { .. }, Logic::MemoryCell { set }) => Logic::MemoryCell { set },
+            _ => self,
+        }
+    }
+}
+
 impl SimPart {
     fn same_kind(&self, other: &SimPart) -> bool {
         std::mem::discriminant(&self.logic) == std::mem::discriminant(&other.logic)
@@ -304,7 +345,38 @@ impl SimPart {
             && self.output_names == other.output_names
     }
 
+    /// Whether power arrived at input `index` since the last update.
+    fn rose(&self, index: usize) -> bool {
+        self.previous[index] == 0 && self.inputs[index] > 0
+    }
+
     fn update(&mut self) {
+        self.logic = match self.logic {
+            Logic::Switch { start, mut on } => {
+                if self.rose(1) {
+                    on = true;
+                }
+                if self.rose(2) {
+                    on = false;
+                }
+                Logic::Switch { start, on }
+            }
+            Logic::MemoryCell { mut set } => {
+                if self.rose(1) {
+                    set = true;
+                }
+                if self.rose(2) {
+                    set = false;
+                }
+                if self.rose(3) {
+                    set = !set;
+                }
+                Logic::MemoryCell { set }
+            }
+            logic => logic,
+        };
+        self.previous.clone_from(&self.inputs);
+
         match self.logic {
             Logic::Source { output } => {
                 self.outputs.fill(output);
@@ -345,6 +417,33 @@ impl SimPart {
                 if let Some(out) = self.outputs.first_mut() {
                     *out = if self.on { input - consumption } else { 0 };
                 }
+            }
+            Logic::Switch { on, .. } => {
+                self.on = on;
+                self.outputs[0] = if on { self.inputs[0] } else { 0 };
+            }
+            Logic::Blocker => {
+                self.outputs[0] = if self.inputs[1] > 0 {
+                    0
+                } else {
+                    self.inputs[0]
+                };
+            }
+            Logic::Gate(gate) => {
+                let [a, b] = [self.inputs[0], self.inputs[1]];
+                let open = match gate {
+                    Gate::And => a > 0 && b > 0,
+                    Gate::Or => true,
+                    Gate::Xor => (a > 0) != (b > 0),
+                };
+                self.outputs[0] = if open { a.max(b) } else { 0 };
+                self.on = self.outputs[0] > 0;
+            }
+            Logic::MemoryCell { set } => {
+                self.on = set;
+                let input = self.inputs[0];
+                self.outputs[0] = if set { input } else { 0 };
+                self.outputs[1] = if set { 0 } else { input };
             }
         }
     }
@@ -719,5 +818,135 @@ mod tests {
     fn invalid_circuits_are_rejected() {
         let c = circuit(&[("wind", "wind_turbine")], &[]);
         assert!(Simulation::new(&c, Catalog::vanilla()).is_err());
+    }
+
+    /// Settles `c` starting from the state of `before`, as the editor does after an edit.
+    fn resettled(c: &Circuit, before: &Simulation) -> Simulation {
+        let mut sim = Simulation::new(c, Catalog::vanilla()).unwrap();
+        sim.carry_over(before);
+        sim.settle(1_000).unwrap();
+        sim
+    }
+
+    fn generator(c: &mut Circuit, id: &str, output: i64) {
+        c.add_part(id, "test_generator")
+            .unwrap()
+            .set_param("output", output);
+    }
+
+    #[test]
+    fn switch_passes_power_only_when_on() {
+        let mut c = circuit(
+            &[("gen", "test_generator"), ("sw", "switch")],
+            &["gen.out1 -> sw.in"],
+        );
+        assert_eq!(out(&settled(&c), "sw.out"), 0);
+        c.part_mut("sw").unwrap().set_param("on", 1);
+        let sim = settled(&c);
+        assert_eq!(out(&sim, "sw.out"), 100);
+        assert_eq!(sim.is_on("sw"), Some(true));
+    }
+
+    #[test]
+    fn switch_flips_when_its_control_inputs_get_power() {
+        let mut c = circuit(
+            &[("gen", "test_generator"), ("sw", "switch")],
+            &["gen.out1 -> sw.in", "gen.out2 -> sw.on"],
+        );
+        let on = settled(&c);
+        assert_eq!(out(&on, "sw.out"), 100);
+
+        // The switch stays on after the signal goes, until `off` gets power.
+        c.disconnect(&"gen.out2".parse().unwrap());
+        let still_on = resettled(&c, &on);
+        assert_eq!(out(&still_on, "sw.out"), 100);
+
+        c.connect("gen.out3".parse().unwrap(), "sw.off".parse().unwrap())
+            .unwrap();
+        assert_eq!(out(&resettled(&c, &still_on), "sw.out"), 0);
+    }
+
+    #[test]
+    fn changing_the_starting_position_moves_the_switch() {
+        let mut c = circuit(
+            &[("gen", "test_generator"), ("sw", "switch")],
+            &["gen.out1 -> sw.in"],
+        );
+        let off = settled(&c);
+        c.part_mut("sw").unwrap().set_param("on", 1);
+        assert_eq!(out(&resettled(&c, &off), "sw.out"), 100);
+    }
+
+    #[test]
+    fn blocker_stops_power_while_blocked() {
+        let mut c = circuit(&[("blk", "blocker")], &[]);
+        generator(&mut c, "gen", 30);
+        c.connect("gen.out1".parse().unwrap(), "blk.in".parse().unwrap())
+            .unwrap();
+        let open = settled(&c);
+        assert_eq!(out(&open, "blk.out"), 30);
+        c.connect("gen.out2".parse().unwrap(), "blk.block".parse().unwrap())
+            .unwrap();
+        assert_eq!(out(&resettled(&c, &open), "blk.out"), 0);
+    }
+
+    #[test]
+    fn gates_output_the_larger_input() {
+        // (kind, a, b, expected output)
+        let cases = [
+            ("and_switch", 10, 25, 25),
+            ("and_switch", 10, 0, 0),
+            ("or_switch", 10, 25, 25),
+            ("or_switch", 0, 7, 7),
+            ("or_switch", 0, 0, 0),
+            ("xor_switch", 10, 0, 10),
+            ("xor_switch", 0, 7, 7),
+            ("xor_switch", 10, 25, 0),
+        ];
+        for (kind, a, b, expected) in cases {
+            let mut c = circuit(&[("gate", kind)], &[]);
+            generator(&mut c, "a", a);
+            generator(&mut c, "b", b);
+            c.connect("a.out1".parse().unwrap(), "gate.a".parse().unwrap())
+                .unwrap();
+            c.connect("b.out1".parse().unwrap(), "gate.b".parse().unwrap())
+                .unwrap();
+            assert_eq!(
+                out(&settled(&c), "gate.out"),
+                expected,
+                "{kind} with {a} and {b}"
+            );
+        }
+    }
+
+    #[test]
+    fn memory_cell_remembers_set_and_reset() {
+        let mut c = circuit(
+            &[("gen", "test_generator"), ("mem", "memory_cell")],
+            &["gen.out1 -> mem.in"],
+        );
+        let reset = settled(&c);
+        assert_eq!([out(&reset, "mem.out"), out(&reset, "mem.inv")], [0, 100]);
+
+        c.connect("gen.out2".parse().unwrap(), "mem.set".parse().unwrap())
+            .unwrap();
+        let set = resettled(&c, &reset);
+        assert_eq!([out(&set, "mem.out"), out(&set, "mem.inv")], [100, 0]);
+
+        c.disconnect(&"gen.out2".parse().unwrap());
+        let kept = resettled(&c, &set);
+        assert_eq!(
+            out(&kept, "mem.out"),
+            100,
+            "it remembers after the signal goes"
+        );
+
+        c.connect("gen.out3".parse().unwrap(), "mem.toggle".parse().unwrap())
+            .unwrap();
+        let toggled = resettled(&c, &kept);
+        assert_eq!(
+            [out(&toggled, "mem.out"), out(&toggled, "mem.inv")],
+            [0, 100]
+        );
     }
 }

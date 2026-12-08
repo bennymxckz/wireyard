@@ -70,6 +70,72 @@ outputs = ["out"]
 confidence = "sourced"
 source = "https://rust.facepunch.com/news/waves-of-change"
 
+# Logic
+
+[parts.switch]
+name = "Switch"
+category = "logic"
+behavior = "switch"
+inputs = ["in", "on", "off"]
+controls = ["on", "off"]
+outputs = ["out"]
+params.on = { default = 0, min = 0, max = 1 }
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+notes = "Toggled by hand in game; `on` is the position it starts in. Power arriving at the on or off input flips it."
+
+[parts.blocker]
+name = "Blocker"
+category = "logic"
+behavior = "blocker"
+inputs = ["in", "block"]
+controls = ["block"]
+outputs = ["out"]
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+notes = "Rust has no NOT gate; a blocker with constant power into `in` does the same job."
+
+[parts.and_switch]
+name = "AND Switch"
+category = "logic"
+behavior = "and"
+inputs = ["a", "b"]
+outputs = ["out"]
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+notes = "Outputs the larger input, not the sum, while both inputs have power."
+
+[parts.or_switch]
+name = "OR Switch"
+category = "logic"
+behavior = "or"
+inputs = ["a", "b"]
+outputs = ["out"]
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+notes = "Outputs the larger input, not the sum."
+
+[parts.xor_switch]
+name = "XOR Switch"
+category = "logic"
+behavior = "xor"
+inputs = ["a", "b"]
+outputs = ["out"]
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+notes = "Passes whichever input has power while exactly one does."
+
+[parts.memory_cell]
+name = "Memory Cell"
+category = "logic"
+behavior = "memory_cell"
+inputs = ["in", "set", "reset", "toggle"]
+controls = ["set", "reset", "toggle"]
+outputs = ["out", "inv"]
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+notes = "Starts reset. Sends `in` to `out` while set and to `inv` while reset."
+
 # Consumers
 
 [parts.simple_light]
