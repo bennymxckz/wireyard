@@ -4,36 +4,18 @@
         BackgroundVariant,
         Controls,
         SvelteFlow,
-        useSvelteFlow,
         type NodeTypes,
         type EdgeTypes,
     } from '@xyflow/svelte';
     import PartNode from './PartNode.svelte';
     import PowerEdge from './PowerEdge.svelte';
-    import { dragType, editor } from './editor.svelte';
+    import { editor } from './editor.svelte';
 
     const nodeTypes: NodeTypes = { part: PartNode };
     const edgeTypes: EdgeTypes = { power: PowerEdge };
-    const { screenToFlowPosition } = useSvelteFlow();
-
-    function ondragover(event: DragEvent) {
-        if (event.dataTransfer?.types.includes(dragType)) {
-            event.preventDefault();
-            event.dataTransfer.dropEffect = 'copy';
-        }
-    }
-
-    function ondrop(event: DragEvent) {
-        const kind = event.dataTransfer?.getData(dragType);
-        if (!kind) return;
-        event.preventDefault();
-        // Centre the node under the cursor rather than hanging it off the corner.
-        const position = screenToFlowPosition({ x: event.clientX - 92, y: event.clientY - 22 });
-        editor.addPart(kind, position);
-    }
 </script>
 
-<main {ondragover} {ondrop}>
+<main>
     <SvelteFlow
         bind:nodes={editor.nodes}
         bind:edges={editor.edges}
@@ -49,7 +31,7 @@
         <Controls showLock={false} />
     </SvelteFlow>
     {#if !editor.nodes.length}
-        <p class="hint">Drag a part from the left to start a circuit</p>
+        <p class="hint">Drag a part from the left, or click one, to start a circuit</p>
     {/if}
 </main>
 

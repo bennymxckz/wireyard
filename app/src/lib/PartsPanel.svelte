@@ -1,7 +1,8 @@
 <script lang="ts">
     import Icon from './Icon.svelte';
+    import { useSvelteFlow } from '@xyflow/svelte';
     import type { Category, PartInfo } from './catalog';
-    import { dragType } from './editor.svelte';
+    import { editor } from './editor.svelte';
     import { partIcon } from './icons';
 
     let { parts, error }: { parts: PartInfo[]; error?: string } = $props();
@@ -20,12 +21,48 @@
         return q ? parts.filter((p) => p.name.toLowerCase().includes(q)) : parts;
     });
 
-    function ondragstart(event: DragEvent, part: PartInfo) {
-        event.dataTransfer?.setData(dragType, part.kind);
-        if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy';
+    // Parts are dragged with pointer events rather than HTML drag and drop, which
+    // put dropped parts off screen in the Windows webview.
+    const { screenToFlowPosition } = useSvelteFlow();
+    let drag = $state<{ part: PartInfo; x: number; y: number; moved: boolean }>();
+    let start = { x: 0, y: 0 };
+
+    function place(part: PartInfo, x: number, y: number) {
+        // Centre the node on the point rather than hanging it off the corner.
+        editor.addPart(part.kind, screenToFlowPosition({ x: x - 92, y: y - 22 }));
+    }
+
+    function onpointerdown(event: PointerEvent, part: PartInfo) {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        start = { x: event.clientX, y: event.clientY };
+        drag = { part, ...start, moved: false };
+    }
+
+    function onpointermove(event: PointerEvent) {
+        if (!drag) return;
+        drag.x = event.clientX;
+        drag.y = event.clientY;
+        drag.moved ||= Math.hypot(drag.x - start.x, drag.y - start.y) > 4;
+    }
+
+    function onpointerup(event: PointerEvent) {
+        if (!drag) return;
+        const { part, moved } = drag;
+        drag = undefined;
+        const canvas = document.querySelector('.svelte-flow')?.getBoundingClientRect();
+        if (!canvas) return;
+        if (!moved) {
+            place(part, canvas.left + canvas.width / 2, canvas.top + canvas.height / 2);
+        } else if (
+            document.elementFromPoint(event.clientX, event.clientY)?.closest('.svelte-flow')
+        ) {
+            place(part, event.clientX, event.clientY);
+        }
     }
 
     function onkeydown(event: KeyboardEvent) {
+        if (event.key === 'Escape') drag = undefined;
         if (event.key === '/' && document.activeElement !== search) {
             event.preventDefault();
             search.focus();
@@ -33,7 +70,7 @@
     }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} {onpointermove} {onpointerup} />
 
 <aside>
     <label class="search">
@@ -58,10 +95,10 @@
                     {#each items as part (part.kind)}
                         <div
                             class="item"
-                            title={part.kind}
-                            role="listitem"
-                            draggable="true"
-                            ondragstart={(e) => ondragstart(e, part)}
+                            title="Drag onto the canvas, or click to add"
+                            role="button"
+                            tabindex="-1"
+                            onpointerdown={(e) => onpointerdown(e, part)}
                         >
                             <span class="icon"><Icon name={partIcon(part)} size={14} /></span>
                             <span class="name">{part.name}</span>
@@ -78,6 +115,13 @@
         {/if}
     </div>
 </aside>
+
+{#if drag?.moved}
+    <div class="ghost" style:left="{drag.x}px" style:top="{drag.y}px">
+        <Icon name={partIcon(drag.part)} size={14} />
+        {drag.part.name}
+    </div>
+{/if}
 
 <style>
     aside {
@@ -176,6 +220,21 @@
     }
     .rw::after {
         content: ' rW';
+    }
+    .ghost {
+        position: fixed;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 10px;
+        border: 1px solid var(--line-2);
+        border-radius: var(--radius-sm);
+        background: var(--panel-2);
+        box-shadow: 0 8px 24px #0006;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        cursor: grabbing;
     }
     .empty {
         padding: 12px 8px;
