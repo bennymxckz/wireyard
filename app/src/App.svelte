@@ -23,10 +23,13 @@
         }
     });
 
-    // Rebuild the simulation whenever the circuit changes.
+    // Rebuild the simulation whenever the circuit changes, and make it an undo step.
     $effect(() => {
         const circuit = JSON.parse(editor.circuitKey);
-        untrack(() => sim.load(circuit));
+        untrack(() => {
+            sim.load(circuit);
+            editor.checkpoint();
+        });
     });
 
     // One tick is 0.1 s in game.

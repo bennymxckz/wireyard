@@ -13,6 +13,9 @@ export interface CircuitData {
     wires: { from: string; to: string }[];
 }
 
+/** How many steps Undo can go back. */
+const HISTORY_LIMIT = 200;
+
 class Editor {
     catalog = $state.raw<CatalogInfo>();
     nodes = $state.raw<PartNode[]>([]);
@@ -31,6 +34,13 @@ class Editor {
 
     /** Changes only when the circuit does, not when parts are moved or selected. */
     circuitKey = $derived(JSON.stringify(this.circuit));
+
+    // Undo steps are snapshots of the canvas as JSON, so comparing them is cheap.
+    private past: string[] = [];
+    private future: string[] = [];
+    private current = this.snapshot();
+    canUndo = $state(false);
+    canRedo = $state(false);
 
     spec(kind: string): PartInfo | undefined {
         return this.specs.get(kind);
@@ -62,6 +72,7 @@ class Editor {
     clear() {
         this.nodes = [];
         this.edges = [];
+        this.resetHistory();
     }
 
     /** Replaces everything on the canvas, e.g. with a circuit from a file. */
@@ -86,6 +97,66 @@ class Editor {
                 target,
                 targetHandle,
             };
+        });
+        this.resetHistory();
+    }
+
+    /** Records the canvas as an undo step if it changed since the last one. */
+    checkpoint() {
+        const next = this.snapshot();
+        if (next === this.current) return;
+        this.past.push(this.current);
+        if (this.past.length > HISTORY_LIMIT) this.past.shift();
+        this.future = [];
+        this.current = next;
+        this.updateHistoryFlags();
+    }
+
+    undo() {
+        const previous = this.past.pop();
+        if (previous === undefined) return;
+        this.future.push(this.current);
+        this.restore(previous);
+    }
+
+    redo() {
+        const next = this.future.pop();
+        if (next === undefined) return;
+        this.past.push(this.current);
+        this.restore(next);
+    }
+
+    private resetHistory() {
+        this.past = [];
+        this.future = [];
+        this.current = this.snapshot();
+        this.updateHistoryFlags();
+    }
+
+    private restore(snapshot: string) {
+        const { nodes, edges } = JSON.parse(snapshot);
+        this.nodes = nodes;
+        this.edges = edges;
+        this.current = snapshot;
+        this.updateHistoryFlags();
+    }
+
+    private updateHistoryFlags() {
+        this.canUndo = this.past.length > 0;
+        this.canRedo = this.future.length > 0;
+    }
+
+    private snapshot(): string {
+        return JSON.stringify({
+            nodes: this.nodes.map(({ id, type, position, data }) => ({ id, type, position, data })),
+            edges: this.edges.map(({ id, type, source, sourceHandle, target, targetHandle }) => ({
+                id,
+                type,
+                source,
+                sourceHandle,
+                target,
+                targetHandle,
+            })),
         });
     }
 
