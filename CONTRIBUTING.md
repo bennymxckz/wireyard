@@ -41,6 +41,10 @@ cargo test --workspace --all-features
 cd app && npm run lint && npm run check
 ```
 
+The user guide in `book/` is built with [mdBook](https://rust-lang.github.io/mdBook/)
+(`mdbook serve book`). Every circuit in it is loaded and simulated by `cargo test`, so examples
+can't go stale.
+
 Benchmarks run the engine on generated circuits of about 10,000 parts:
 
 ```sh
@@ -65,6 +69,7 @@ app/               desktop editor: Svelte frontend
   src-tauri/       Tauri backend that runs the engine
 crates/
   wireyard-core/   simulation engine: circuit model, rules, tick loop
+book/              user guide (mdBook)
 fuzz/              fuzz targets for the file and rules parsers and the engine
 ```
 
