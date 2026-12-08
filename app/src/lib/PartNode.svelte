@@ -22,7 +22,13 @@
             <span class="state" title={live.on ? 'On' : 'Off'}></span>
         {/if}
         <b class="name">{editor.label(id, data.kind)}</b>
-        {#if spec.consumption || params.length}
+        {#if spec.battery && live?.charge != null}
+            <div class="sub">
+                <span>
+                    Charge <b>{Math.floor((live.charge / spec.battery.capacity) * 100)}%</b>
+                </span>
+            </div>
+        {:else if spec.consumption || params.length}
             <div class="sub">
                 {#if spec.consumption}
                     <span>Uses <b>{spec.consumption} rW</b></span>

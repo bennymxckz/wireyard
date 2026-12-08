@@ -29,6 +29,8 @@ struct PartState {
     inputs: BTreeMap<String, u32>,
     outputs: BTreeMap<String, u32>,
     cuts: BTreeMap<String, Cut>,
+    /// Battery charge in rW·min.
+    charge: Option<f64>,
 }
 
 impl Live {
@@ -62,6 +64,7 @@ impl Live {
                 inputs: BTreeMap::new(),
                 outputs: BTreeMap::new(),
                 cuts: BTreeMap::new(),
+                charge: self.sim.charge(id),
             };
             for name in &spec.inputs {
                 let port = Port::new(id, name.as_str());

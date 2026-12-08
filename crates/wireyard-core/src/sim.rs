@@ -20,6 +20,7 @@ pub struct Simulation {
     /// Parts to recalculate on the next tick, and whether each part is queued.
     queue: Vec<usize>,
     queued: Vec<bool>,
+    batteries: Vec<usize>,
     ticks: u64,
 }
 
@@ -34,6 +35,8 @@ struct SimPart {
     outputs: Vec<u32>,
     /// Where each output is wired: (part index, input index).
     targets: Vec<Option<(usize, usize)>>,
+    /// Inputs that only carry a control signal.
+    controls: Vec<bool>,
     /// Inputs the game zeroes, and why.
     cuts: Vec<Option<Cut>>,
     on: bool,
@@ -50,6 +53,18 @@ enum Logic {
     Blocker,
     Gate(Gate),
     MemoryCell { set: bool },
+    Battery(Battery),
+}
+
+/// Charge is kept in thousandths of a rW·s so it stays an integer.
+#[derive(Debug, Clone, Copy)]
+struct Battery {
+    output: u32,
+    capacity: u64,
+    start: u64,
+    charge: u64,
+    /// Ticks left before an emptied battery tries again.
+    cooldown: u32,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -72,6 +87,17 @@ pub enum Cut {
     /// A root combiner input with more than 16 parts upstream, counting the source.
     TooDeep,
 }
+
+const TICKS_PER_SECOND: u64 = 10;
+/// Thousandths of a rW·s in a rW·min.
+const MILLI_PER_RW_MIN: u64 = 60_000;
+/// A battery below 5 rW·s counts as empty.
+const BATTERY_EMPTY: u64 = 5_000;
+/// An emptied battery gives nothing for 2 s before trying again.
+const BATTERY_COOLDOWN: u32 = 20;
+/// Charging keeps 80% of what comes in, and takes at most 4× the battery's output.
+const CHARGE_KEPT_PER_MILLE: u64 = 800;
+const CHARGE_RATE_FACTOR: u32 = 4;
 
 const LOOP_LIMIT: usize = 8;
 const COMBINER_DEPTH: usize = 16;
@@ -125,6 +151,18 @@ impl Simulation {
                 Behavior::Or => Logic::Gate(Gate::Or),
                 Behavior::Xor => Logic::Gate(Gate::Xor),
                 Behavior::MemoryCell => Logic::MemoryCell { set: false },
+                Behavior::Battery => {
+                    let spec = spec.battery.expect("validated battery");
+                    let start = u64::from(param("charge")) * MILLI_PER_RW_MIN;
+                    let capacity = u64::from(spec.capacity) * MILLI_PER_RW_MIN;
+                    Logic::Battery(Battery {
+                        output: spec.output,
+                        capacity,
+                        start: start.min(capacity),
+                        charge: start.min(capacity),
+                        cooldown: 0,
+                    })
+                }
             };
             index.insert(id.to_owned(), parts.len());
             parts.push(SimPart {
@@ -135,6 +173,11 @@ impl Simulation {
                 previous: vec![0; spec.inputs.len()],
                 outputs: vec![0; spec.outputs.len()],
                 targets: vec![None; spec.outputs.len()],
+                controls: spec
+                    .inputs
+                    .iter()
+                    .map(|i| spec.controls.contains(i))
+                    .collect(),
                 cuts: vec![None; spec.inputs.len()],
                 on: false,
             });
@@ -143,6 +186,9 @@ impl Simulation {
         let mut sim = Simulation {
             queue: (0..parts.len()).collect(),
             queued: vec![true; parts.len()],
+            batteries: (0..parts.len())
+                .filter(|&i| matches!(parts[i].logic, Logic::Battery(_)))
+                .collect(),
             parts,
             index,
             ticks: 0,
@@ -159,21 +205,23 @@ impl Simulation {
         Ok(sim)
     }
 
+    /// Batteries break loops, since their output doesn't follow their input.
     fn cut_short_loops(&mut self, links: &[Link]) {
         let mut downstream = vec![Vec::new(); self.parts.len()];
         for link in links {
             if reaches(&downstream, link.to, link.from, LOOP_LIMIT - 1) {
                 self.parts[link.to].cuts[link.input] = Some(Cut::Loop);
-            } else {
+            } else if !self.parts[link.from].is_battery() {
                 downstream[link.from].push(link.to);
             }
         }
     }
 
     fn cut_combiner_inputs(&mut self, links: &[Link]) {
+        // Counting upstream parts stops at batteries, like it does at sources.
         let mut upstream = vec![Vec::new(); self.parts.len()];
         for link in links {
-            if self.parts[link.to].cuts[link.input].is_none() {
+            if self.parts[link.to].cuts[link.input].is_none() && !self.parts[link.to].is_battery() {
                 upstream[link.to].push(link.from);
             }
         }
@@ -223,6 +271,7 @@ impl Simulation {
 
     /// Advances the simulation by one tick (0.1 s in game).
     pub fn tick(&mut self) {
+        self.run_batteries();
         let mut current = std::mem::take(&mut self.queue);
         current.sort_unstable();
 
@@ -245,13 +294,97 @@ impl Simulation {
         for (to, input, value) in writes {
             if self.parts[to].cuts[input].is_none() && self.parts[to].inputs[input] != value {
                 self.parts[to].inputs[input] = value;
-                if !self.queued[to] {
-                    self.queued[to] = true;
-                    self.queue.push(to);
-                }
+                self.enqueue(to);
             }
         }
         self.ticks += 1;
+    }
+
+    fn enqueue(&mut self, part: usize) {
+        if !self.queued[part] {
+            self.queued[part] = true;
+            self.queue.push(part);
+        }
+    }
+
+    /// Counts down emptied batteries and, once a second, charges and drains
+    /// every battery. A battery whose output should change is queued.
+    fn run_batteries(&mut self) {
+        let second = self.ticks % TICKS_PER_SECOND == 0;
+        for k in 0..self.batteries.len() {
+            let i = self.batteries[k];
+            let usage = if second { self.active_usage(i) } else { 0 };
+            let part = &mut self.parts[i];
+            let Logic::Battery(battery) = &mut part.logic else {
+                continue;
+            };
+            battery.cooldown = battery.cooldown.saturating_sub(1);
+            if second {
+                let taken = part.inputs[0].min(battery.output * CHARGE_RATE_FACTOR);
+                let gained = u64::from(taken) * CHARGE_KEPT_PER_MILLE;
+                let drained = if part.outputs[0] > 0 {
+                    u64::from(usage) * 1_000
+                } else {
+                    0
+                };
+                battery.charge = (battery.charge + gained)
+                    .saturating_sub(drained)
+                    .min(battery.capacity);
+                if part.outputs[0] > 0 && battery.charge < BATTERY_EMPTY {
+                    battery.cooldown = BATTERY_COOLDOWN;
+                }
+            }
+            if battery.output_now() != part.outputs[0] {
+                self.enqueue(i);
+            }
+        }
+    }
+
+    /// The battery's Active Usage: what the powered parts downstream of it use,
+    /// up to its output. Control inputs, gate inputs that aren't winning and
+    /// anything past another battery add nothing; a battery downstream that is
+    /// charging counts as 4× its output.
+    fn active_usage(&self, battery: usize) -> u32 {
+        let mut usage = 0u32;
+        let mut seen = vec![false; self.parts.len()];
+        let mut stack: Vec<(usize, usize)> = self.parts[battery]
+            .targets
+            .iter()
+            .flatten()
+            .copied()
+            .collect();
+        while let Some((i, input)) = stack.pop() {
+            let part = &self.parts[i];
+            if seen[i] || part.controls[input] || part.cuts[input].is_some() {
+                continue;
+            }
+            match part.logic {
+                Logic::Consumer { consumption } if part.on => {
+                    usage = usage.saturating_add(consumption);
+                }
+                // An unpowered part passes nothing on, so nothing past it draws from here.
+                Logic::Consumer { .. } => continue,
+                Logic::Battery(b) => {
+                    if part.inputs[0] > 0 && b.charge < b.capacity {
+                        usage = usage.saturating_add(b.output * CHARGE_RATE_FACTOR);
+                    }
+                    continue;
+                }
+                Logic::Gate(_) => {
+                    let winning = usize::from(part.inputs[1] > part.inputs[0]);
+                    if input != winning || part.outputs[0] == 0 {
+                        continue;
+                    }
+                }
+                _ => {}
+            }
+            seen[i] = true;
+            stack.extend(part.targets.iter().flatten().copied());
+        }
+        let Logic::Battery(b) = self.parts[battery].logic else {
+            return 0;
+        };
+        usage.min(b.output)
     }
 
     /// Ticks until nothing changes and returns how many ticks that took.
@@ -285,6 +418,14 @@ impl Simulation {
     pub fn input(&self, port: &Port) -> Option<u32> {
         let (part, input) = self.locate_input(port)?;
         Some(self.parts[part].inputs[input])
+    }
+
+    /// Charge held by a battery, in rW·min.
+    pub fn charge(&self, part: &str) -> Option<f64> {
+        match self.parts[*self.index.get(part)?].logic {
+            Logic::Battery(b) => Some(b.charge as f64 / MILLI_PER_RW_MIN as f64),
+            _ => None,
+        }
     }
 
     /// Why an input is held at 0, if it is.
@@ -333,12 +474,33 @@ impl Logic {
                 Logic::Switch { start, on }
             }
             (Logic::MemoryCell { .. }, Logic::MemoryCell { set }) => Logic::MemoryCell { set },
+            (Logic::Battery(new), Logic::Battery(old)) if new.start == old.start => {
+                Logic::Battery(Battery {
+                    charge: old.charge.min(new.capacity),
+                    cooldown: old.cooldown,
+                    ..new
+                })
+            }
             _ => self,
         }
     }
 }
 
+impl Battery {
+    fn output_now(&self) -> u32 {
+        if self.cooldown == 0 && self.charge >= BATTERY_EMPTY {
+            self.output
+        } else {
+            0
+        }
+    }
+}
+
 impl SimPart {
+    fn is_battery(&self) -> bool {
+        matches!(self.logic, Logic::Battery(_))
+    }
+
     fn same_kind(&self, other: &SimPart) -> bool {
         std::mem::discriminant(&self.logic) == std::mem::discriminant(&other.logic)
             && self.input_names == other.input_names
@@ -437,6 +599,10 @@ impl SimPart {
                     Gate::Xor => (a > 0) != (b > 0),
                 };
                 self.outputs[0] = if open { a.max(b) } else { 0 };
+                self.on = self.outputs[0] > 0;
+            }
+            Logic::Battery(battery) => {
+                self.outputs[0] = battery.output_now();
                 self.on = self.outputs[0] > 0;
             }
             Logic::MemoryCell { set } => {
@@ -948,5 +1114,148 @@ mod tests {
             [out(&toggled, "mem.out"), out(&toggled, "mem.inv")],
             [0, 100]
         );
+    }
+
+    fn battery(c: &mut Circuit, id: &str, kind: &str, charge: i64) {
+        c.add_part(id, kind).unwrap().set_param("charge", charge);
+    }
+
+    fn run(sim: &mut Simulation, ticks: u64) {
+        for _ in 0..ticks {
+            sim.tick();
+        }
+    }
+
+    /// Charge in rW·s, to keep the numbers in tests whole.
+    fn charge_seconds(sim: &Simulation, part: &str) -> f64 {
+        (sim.charge(part).unwrap() * 60.0 * 1000.0).round() / 1000.0
+    }
+
+    #[test]
+    fn a_charged_battery_gives_its_full_output() {
+        let mut c = circuit(&[("lamp", "ceiling_light")], &[]);
+        battery(&mut c, "bat", "medium_battery", 100);
+        c.connect("bat.out".parse().unwrap(), "lamp.in".parse().unwrap())
+            .unwrap();
+        let sim = settled(&c);
+        assert_eq!(out(&sim, "bat.out"), 50);
+        assert_eq!(out(&sim, "lamp.out"), 48);
+    }
+
+    #[test]
+    fn an_empty_battery_gives_nothing() {
+        let mut c = Circuit::new();
+        battery(&mut c, "bat", "small_battery", 0);
+        assert_eq!(out(&settled(&c), "bat.out"), 0);
+    }
+
+    #[test]
+    fn charging_keeps_80_percent_of_the_input() {
+        let mut c = circuit(&[("sun", "solar_panel")], &[]);
+        battery(&mut c, "bat", "small_battery", 0);
+        c.connect("sun.out".parse().unwrap(), "bat.in".parse().unwrap())
+            .unwrap();
+        let mut sim = Simulation::new(&c, Catalog::vanilla()).unwrap();
+        // Power reaches the battery on tick 1; it charges once a second, on tick 10.
+        run(&mut sim, 11);
+        assert_eq!(charge_seconds(&sim, "bat"), 16.0);
+    }
+
+    #[test]
+    fn charging_takes_at_most_four_times_the_output() {
+        let mut c = circuit(&[("gen", "test_generator")], &[]);
+        battery(&mut c, "bat", "small_battery", 0);
+        c.connect("gen.out1".parse().unwrap(), "bat.in".parse().unwrap())
+            .unwrap();
+        let mut sim = Simulation::new(&c, Catalog::vanilla()).unwrap();
+        run(&mut sim, 11);
+        assert_eq!(charge_seconds(&sim, "bat"), 48.0, "80% of 60");
+    }
+
+    #[test]
+    fn drain_is_what_powered_parts_downstream_use() {
+        let mut c = circuit(
+            &[
+                ("bat", "small_battery"),
+                ("split", "splitter"),
+                ("lamp", "ceiling_light"),
+                ("heater", "electric_heater"),
+                ("blk", "blocker"),
+            ],
+            &[
+                "bat.out -> split.in",
+                "split.out1 -> lamp.in",
+                "split.out2 -> heater.in",
+                "split.out3 -> blk.block",
+            ],
+        );
+        c.part_mut("bat").unwrap().set_param("charge", 1);
+        let mut sim = settled(&c);
+        let before = charge_seconds(&sim, "bat");
+        let lamp = 2.0;
+        let heater = 3.0;
+        // The blocker's `block` input is a control input and adds nothing.
+        run(&mut sim, TICKS_PER_SECOND);
+        assert_eq!(before - charge_seconds(&sim, "bat"), lamp + heater);
+    }
+
+    #[test]
+    fn unpowered_parts_add_no_drain() {
+        let mut c = circuit(
+            &[
+                ("bat", "small_battery"),
+                ("sw", "switch"),
+                ("lamp", "ceiling_light"),
+            ],
+            &["bat.out -> sw.in", "sw.out -> lamp.in"],
+        );
+        c.part_mut("bat").unwrap().set_param("charge", 1);
+        let mut sim = settled(&c);
+        let before = charge_seconds(&sim, "bat");
+        run(&mut sim, TICKS_PER_SECOND);
+        assert_eq!(sim.is_on("lamp"), Some(false));
+        assert_eq!(charge_seconds(&sim, "bat"), before);
+    }
+
+    #[test]
+    fn a_battery_that_runs_empty_switches_off() {
+        let mut c = circuit(
+            &[("bat", "small_battery"), ("heater", "electric_heater")],
+            &["bat.out -> heater.in"],
+        );
+        c.part_mut("bat").unwrap().set_param("charge", 1);
+        let mut sim = settled(&c);
+        // 60 rW·s at 3 rW lasts 19 seconds before dropping below 5 rW·s.
+        run(&mut sim, 20 * TICKS_PER_SECOND);
+        sim.settle(10).unwrap();
+        assert_eq!(out(&sim, "bat.out"), 0);
+        assert_eq!(sim.is_on("heater"), Some(false));
+    }
+
+    #[test]
+    fn batteries_break_loops() {
+        let mut c = circuit(
+            &[("bat", "small_battery"), ("lamp", "ceiling_light")],
+            &["bat.out -> lamp.in", "lamp.out -> bat.in"],
+        );
+        c.part_mut("bat").unwrap().set_param("charge", 10);
+        let sim = settled(&c);
+        assert_eq!(sim.cut(&"bat.in".parse().unwrap()), None);
+        assert_eq!(sim.cut(&"lamp.in".parse().unwrap()), None);
+    }
+
+    #[test]
+    fn a_battery_keeps_its_charge_across_edits() {
+        let mut c = circuit(&[("gen", "test_generator")], &[]);
+        battery(&mut c, "bat", "small_battery", 0);
+        c.connect("gen.out1".parse().unwrap(), "bat.in".parse().unwrap())
+            .unwrap();
+        let mut before = Simulation::new(&c, Catalog::vanilla()).unwrap();
+        run(&mut before, 11);
+
+        c.add_part("lamp", "ceiling_light").unwrap();
+        let mut after = Simulation::new(&c, Catalog::vanilla()).unwrap();
+        after.carry_over(&before);
+        assert_eq!(charge_seconds(&after, "bat"), 48.0);
     }
 }

@@ -77,6 +77,8 @@ pub struct PartSpec {
     pub consumption: u32,
     #[serde(default)]
     pub params: BTreeMap<String, ParamSpec>,
+    /// Output and capacity, for batteries.
+    pub battery: Option<BatterySpec>,
     pub confidence: Confidence,
     pub source: Option<String>,
     pub notes: Option<String>,
@@ -159,6 +161,13 @@ impl PartSpec {
             Behavior::Blocker => ports(&["in", "block"], &["out"]),
             Behavior::And | Behavior::Or | Behavior::Xor => ports(&["a", "b"], &["out"]),
             Behavior::MemoryCell => ports(&["in", "set", "reset", "toggle"], &["out", "inv"]),
+            Behavior::Battery => {
+                ports(&["in"], &["out"])?;
+                if self.battery.is_none() {
+                    return Err("battery needs a `battery` table".into());
+                }
+                param("charge")
+            }
         }
     }
 }
@@ -201,6 +210,19 @@ pub enum Behavior {
     /// Remembers whether it was last set or reset, and sends `in` to `out` when
     /// set or to `inv` when reset. `toggle` flips it.
     MemoryCell,
+    /// Stores power from `in` and gives its full output while it holds charge.
+    /// `charge` is how full it starts, in rW·min.
+    Battery,
+}
+
+/// What a battery can give and hold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BatterySpec {
+    /// rW given out whenever the battery holds charge.
+    pub output: u32,
+    /// Charge held when full, in rW·min.
+    pub capacity: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]

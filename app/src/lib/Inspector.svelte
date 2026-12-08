@@ -89,6 +89,10 @@
                     <dt>{name}</dt>
                     <dd>{live?.outputs[name] ?? 0} rW</dd>
                 {/each}
+                {#if spec.battery && live?.charge != null}
+                    <dt>charge</dt>
+                    <dd>{Math.floor(live.charge)} / {spec.battery.capacity} rW·min</dd>
+                {/if}
                 {#if spec.consumption}
                     <dt>uses</dt>
                     <dd>{spec.consumption} rW</dd>

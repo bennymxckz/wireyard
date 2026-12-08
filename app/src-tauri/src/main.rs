@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use serde::Serialize;
 use tauri::State;
 use wireyard_core::Catalog;
-use wireyard_core::catalog::{Category, Confidence, ParamSpec};
+use wireyard_core::catalog::{BatterySpec, Category, Confidence, ParamSpec};
 
 use document::{CircuitData, Document};
 use live::{Live, Snapshot};
@@ -36,6 +36,7 @@ struct PartInfo {
     outputs: Vec<String>,
     consumption: u32,
     params: BTreeMap<String, ParamSpec>,
+    battery: Option<BatterySpec>,
     confidence: Confidence,
     source: Option<String>,
     notes: Option<String>,
@@ -56,6 +57,7 @@ fn catalog() -> CatalogInfo {
                 outputs: spec.outputs.clone(),
                 consumption: spec.consumption,
                 params: spec.params.clone(),
+                battery: spec.battery,
                 confidence: spec.confidence,
                 source: spec.source.clone(),
                 notes: spec.notes.clone(),
