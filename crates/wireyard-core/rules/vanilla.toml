@@ -1,0 +1,456 @@
+# Vanilla electricity rules, as of the December 2026 game update.
+#
+# Every part lists where its numbers come from. `confidence` is "verified" once a
+# value has been checked in game, "sourced" when it comes from patch notes, the
+# official wiki or a well-maintained community reference, and "unverified" when
+# sources disagree or only one secondary source exists.
+
+ruleset = "vanilla-2026-12"
+
+# Sources
+
+[parts.test_generator]
+name = "Test Generator"
+category = "source"
+behavior = "source"
+outputs = ["out1", "out2", "out3"]
+params.output = { default = 100, min = 0 }
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+notes = "Creative and admin only. Each output gives the full amount."
+
+[parts.solar_panel]
+name = "Large Solar Panel"
+category = "source"
+behavior = "source"
+outputs = ["out"]
+params.output = { default = 20, min = 0, max = 20 }
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+notes = "Output depends on the angle to the sun; 0 at night."
+
+[parts.wind_turbine]
+name = "Wind Turbine"
+category = "source"
+behavior = "source"
+outputs = ["out"]
+params.output = { min = 0, max = 150 }
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+notes = "Output follows the wind and rises with height, so it has no sensible default."
+
+# Distribution
+
+[parts.splitter]
+name = "Splitter"
+category = "distribution"
+behavior = "splitter"
+inputs = ["in"]
+outputs = ["out1", "out2", "out3"]
+confidence = "sourced"
+source = "https://rust.facepunch.com/news/waves-of-change"
+notes = "Splits evenly across connected outputs; the remainder goes to the earliest ones."
+
+[parts.branch]
+name = "Electrical Branch"
+category = "distribution"
+behavior = "branch"
+inputs = ["in"]
+outputs = ["out", "branch"]
+params.amount = { default = 2, min = 1, max = 10000000 }
+confidence = "sourced"
+source = "https://www.rustafied.com/updates/2024/4/11/fixes-and-forward-progress"
+
+[parts.root_combiner]
+name = "Root Combiner"
+category = "distribution"
+behavior = "combiner"
+inputs = ["in1", "in2"]
+outputs = ["out"]
+confidence = "sourced"
+source = "https://rust.facepunch.com/news/waves-of-change"
+
+# Consumers
+
+[parts.simple_light]
+name = "Simple Light"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.flasher_light]
+name = "Flasher Light"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.siren_light]
+name = "Siren Light"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.industrial_light]
+name = "Industrial Wall Light"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.fluorescent_light]
+name = "Fluorescent Light"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.table_lamp]
+name = "Table Lamp"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.ceiling_light]
+name = "Ceiling Light"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 2
+confidence = "sourced"
+source = "https://rust.facepunch.com/news/waves-of-change"
+
+[parts.ceiling_fluorescent]
+name = "Ceiling Fluorescent Light"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 2
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.neon_sign_small]
+name = "Small Neon Sign"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 2
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.chandelier]
+name = "Chandelier"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 4
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.neon_sign_medium]
+name = "Medium Neon Sign"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 4
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.neon_sign_medium_animated]
+name = "Medium Animated Neon Sign"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 5
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.neon_sign_large]
+name = "Large Neon Sign"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 6
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.neon_sign_large_animated]
+name = "Large Animated Neon Sign"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 7
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.deluxe_christmas_lights]
+name = "Deluxe Christmas Lights"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 5
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.fairy_lights]
+name = "Fairy Lights"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 5
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.spot_light]
+name = "Spot Light"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 5
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.search_light]
+name = "Search Light"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 10
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+notes = "Pulsing it faster than once a second damages it."
+
+[parts.igniter]
+name = "Igniter"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 2
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.electric_heater]
+name = "Electric Heater"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 3
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.electric_furnace]
+name = "Electric Furnace"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 3
+confidence = "sourced"
+source = "https://wiki.facepunch.com/rust/item/electric.furnace"
+
+[parts.cctv_camera]
+name = "CCTV Camera"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 3
+confidence = "sourced"
+source = "https://wiki.facepunch.com/rust/item/cctv.camera"
+
+[parts.ptz_cctv_camera]
+name = "PTZ CCTV Camera"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 3
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.computer_station]
+name = "Computer Station"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 0
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.audio_alarm]
+name = "Audio Alarm"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.smart_alarm]
+name = "Smart Alarm"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.elevator]
+name = "Elevator"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 5
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+notes = "One powered floor runs the whole shaft."
+
+[parts.modular_car_lift]
+name = "Modular Car Lift"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 5
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.powered_water_purifier]
+name = "Powered Water Purifier"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 5
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.industrial_conveyor]
+name = "Industrial Conveyor"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://rustrician.io/handbook/"
+
+[parts.industrial_crafter]
+name = "Industrial Crafter"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://rust.facepunch.com/news/waves-of-change"
+
+[parts.water_pump]
+name = "Water Pump"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 5
+confidence = "unverified"
+source = "https://rustrician.io/handbook/"
+notes = "Passthrough output not confirmed."
+
+[parts.fluid_switch]
+name = "Fluid Switch & Pump"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "unverified"
+source = "https://rustrician.io/handbook/"
+
+[parts.storage_adaptor]
+name = "Storage Adaptor"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "unverified"
+source = "https://rustrician.io/handbook/"
+
+[parts.wall_cabinet]
+name = "Wall Cabinet"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "unverified"
+source = "https://rustrician.io/handbook/"
+
+[parts.weapon_rack]
+name = "Weapon Rack"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "unverified"
+source = "https://rustrician.io/handbook/"
+
+[parts.fridge]
+name = "Fridge"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 5
+confidence = "unverified"
+source = "https://rustrician.io/handbook/"
+
+[parts.mini_fridge]
+name = "Mini Fridge"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 2
+confidence = "unverified"
+source = "https://rustrician.io/handbook/"
+
+[parts.vending_machine]
+name = "Vending Machine"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 5
+confidence = "unverified"
+source = "https://rustrician.io/handbook/"

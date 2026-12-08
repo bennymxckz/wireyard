@@ -9,6 +9,11 @@ rust-version = "1.85"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/bennymxckz/wireyard"
 
+[workspace.dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+thiserror = "2.0.21"
+toml = "1.2.3"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_debug_implementations = "warn"
