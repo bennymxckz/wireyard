@@ -16,4 +16,7 @@ Unless you explicitly state otherwise, any contribution intentionally submitted 
 Wireyard by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without
 any additional terms or conditions.
 
+The item icons in [app/public/parts](app/public/parts) are © Facepunch Studios and are not
+covered by this license; see the [notice](app/public/parts/NOTICE.md) there.
+
 Wireyard is a fan project and is not affiliated with or endorsed by Facepunch Studios.

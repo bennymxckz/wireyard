@@ -1,7 +1,6 @@
 <script lang="ts">
-    import Icon from './Icon.svelte';
     import { editor } from './editor.svelte';
-    import { partIcon } from './icons';
+    import PartIcon from './PartIcon.svelte';
     import { cutReasons, sim } from './sim.svelte';
 
     let node = $derived(editor.selected);
@@ -28,7 +27,7 @@
 <aside>
     {#if node && spec}
         <section class="head">
-            <span class="icon"><Icon name={partIcon(spec)} size={18} /></span>
+            <span class="icon"><PartIcon part={spec} size={30} /></span>
             <div>
                 <b>{spec.name}</b>
                 <small title={spec.kind}>{node.id}</small>

@@ -1,0 +1,73 @@
+// Downloads the game's item icons and writes them to public/parts as 128 px WebP.
+// Run it when parts are added to the catalog: `npm run icons`.
+
+import { mkdir, writeFile } from 'node:fs/promises';
+import sharp from 'sharp';
+
+const shortnames = {
+    test_generator: 'electric.generator.small',
+    solar_panel: 'electric.solarpanel.large',
+    wind_turbine: 'generator.wind.scrap',
+    splitter: 'electric.splitter',
+    branch: 'electrical.branch',
+    root_combiner: 'electrical.combiner',
+    simple_light: 'electric.simplelight',
+    flasher_light: 'electric.flasherlight',
+    siren_light: 'electric.sirenlight',
+    industrial_light: 'industrial.wall.light',
+    fluorescent_light: 'electric.fluorescentlight',
+    table_lamp: 'electric.tablelight',
+    ceiling_light: 'ceilinglight',
+    ceiling_fluorescent: 'electric.fluorescentlight.ceiling',
+    neon_sign_small: 'sign.neon.125x125',
+    chandelier: 'electric.chandelier',
+    neon_sign_medium: 'sign.neon.125x215',
+    neon_sign_medium_animated: 'sign.neon.125x215.animated',
+    neon_sign_large: 'sign.neon.xl',
+    neon_sign_large_animated: 'sign.neon.xl.animated',
+    deluxe_christmas_lights: 'xmas.lightstring.advanced',
+    fairy_lights: 'electric.fairylights',
+    spot_light: 'electric.spotlight',
+    search_light: 'searchlight',
+    igniter: 'electric.igniter',
+    electric_heater: 'electric.heater',
+    electric_furnace: 'electric.furnace',
+    cctv_camera: 'cctv.camera',
+    ptz_cctv_camera: 'ptz.cctv.camera',
+    computer_station: 'computerstation',
+    audio_alarm: 'electric.audioalarm',
+    smart_alarm: 'smart.alarm',
+    elevator: 'elevator',
+    modular_car_lift: 'modularcarlift',
+    powered_water_purifier: 'powered.water.purifier',
+    industrial_conveyor: 'industrial.conveyor',
+    industrial_crafter: 'industrial.crafter',
+    water_pump: 'waterpump',
+    fluid_switch: 'fluid.switch',
+    storage_adaptor: 'storageadaptor',
+    wall_cabinet: 'electric.wallcabinet',
+    weapon_rack: 'gunrack.horizontal',
+    fridge: 'fridge',
+    mini_fridge: 'mini fridge',
+    vending_machine: 'vending.machine',
+};
+
+const out = new URL('../public/parts/', import.meta.url);
+await mkdir(out, { recursive: true });
+
+let failed = 0;
+for (const [kind, shortname] of Object.entries(shortnames)) {
+    const url = `https://files.facepunch.com/rust/item/${encodeURIComponent(shortname)}`;
+    let response = await fetch(`${url}_256.png`);
+    if (!response.ok) response = await fetch(`${url}_512.png`);
+    if (!response.ok) {
+        console.error(`${kind}: no icon at ${url}_256.png or _512.png`);
+        failed++;
+        continue;
+    }
+    const png = Buffer.from(await response.arrayBuffer());
+    const webp = await sharp(png).resize(128, 128).webp({ quality: 82, effort: 6 }).toBuffer();
+    await writeFile(new URL(`${kind}.webp`, out), webp);
+    console.log(`${kind}: ${(webp.length / 1024).toFixed(1)} KB`);
+}
+process.exitCode = failed ? 1 : 0;
