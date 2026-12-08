@@ -41,6 +41,12 @@ cargo test --workspace --all-features
 cd app && npm run lint && npm run check
 ```
 
+Benchmarks run the engine on generated circuits of about 10,000 parts:
+
+```sh
+cargo bench -p wireyard-core
+```
+
 The fuzz targets need a nightly toolchain and
 [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz). CI runs them every night, but you can run
 one yourself on Linux or macOS:
