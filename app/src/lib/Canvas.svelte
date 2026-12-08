@@ -45,6 +45,7 @@
         deleteKey={['Backspace', 'Delete']}
         snapGrid={[11, 11]}
         forceColorMode="dark"
+        onnodedragstop={() => editor.checkpoint()}
         onnodecontextmenu={({ event, node }) => {
             const selected = editor.nodes.filter((n) => n.selected);
             open(event, [deletePartsItem(node.selected ? selected : [node])]);

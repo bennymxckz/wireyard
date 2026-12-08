@@ -1,6 +1,7 @@
 <script lang="ts">
     import Icon from './Icon.svelte';
     import { circuitDocument } from './document.svelte';
+    import { editor } from './editor.svelte';
     import { sim, speeds } from './sim.svelte';
 
     function cycleSpeed() {
@@ -13,14 +14,22 @@
         s: (shift) => circuitDocument.save(shift),
     };
 
+    const editShortcuts: Record<string, (shift: boolean) => unknown> = {
+        z: (shift) => (shift ? editor.redo() : editor.undo()),
+        y: () => editor.redo(),
+    };
+
     function onkeydown(event: KeyboardEvent) {
-        const shortcut = fileShortcuts[event.key.toLowerCase()];
+        const key = event.key.toLowerCase();
+        const typing = event.target instanceof HTMLInputElement;
+        // Inputs keep their own undo.
+        const shortcut = fileShortcuts[key] ?? (typing ? undefined : editShortcuts[key]);
         if ((event.ctrlKey || event.metaKey) && shortcut) {
             event.preventDefault();
             shortcut(event.shiftKey);
             return;
         }
-        if (event.target instanceof HTMLInputElement) return;
+        if (typing) return;
         if (event.code === 'Space') {
             event.preventDefault();
             sim.playing = !sim.playing;
@@ -58,6 +67,17 @@
     </div>
 
     <div class="files">
+        <button title="Undo (Ctrl+Z)" disabled={!editor.canUndo} onclick={() => editor.undo()}>
+            <Icon name="undo" size={15} />
+        </button>
+        <button
+            title="Redo (Ctrl+Shift+Z)"
+            disabled={!editor.canRedo}
+            onclick={() => editor.redo()}
+        >
+            <Icon name="redo" size={15} />
+        </button>
+        <span class="divider"></span>
         <button title="New circuit (Ctrl+N)" onclick={() => circuitDocument.newCircuit()}>
             <Icon name="file" size={15} />
         </button>
@@ -104,7 +124,14 @@
     }
     .files {
         display: flex;
+        align-items: center;
         gap: 2px;
+    }
+    .divider {
+        width: 1px;
+        height: 18px;
+        margin: 0 6px;
+        background: var(--line);
     }
     .transport {
         display: flex;
