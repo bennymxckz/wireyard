@@ -1,0 +1,74 @@
+:root {
+    --font-ui: 'Inter Variable', system-ui, sans-serif;
+    --font-num: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+    --app: #161618;
+    --panel: #1c1c1f;
+    --panel-2: #232327;
+    --node: #1f1f22;
+    --node-head: #222226;
+    --node-line: #313136;
+    --line: #2a2a2e;
+    --line-2: #34343a;
+    --input: #18181b;
+
+    --text: #ededef;
+    --dim: #9a9aa2;
+    --faint: #63636b;
+
+    --accent: #f4f4f5;
+    --accent-text: #18181b;
+    --power: #e4e4e7;
+    --wire-off: #3a3a40;
+    --grid: #2e2e33;
+    --warn: #e8c468;
+    --bad: #ef6461;
+
+    --radius: 8px;
+    --radius-sm: 6px;
+
+    color-scheme: dark;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html,
+body,
+#app {
+    height: 100%;
+}
+
+body {
+    font: 13px/1.4 var(--font-ui);
+    background: var(--app);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    user-select: none;
+}
+
+button,
+input {
+    font: inherit;
+    color: inherit;
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--line-2);
+    border: 3px solid transparent;
+    border-radius: 99px;
+    background-clip: padding-box;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
