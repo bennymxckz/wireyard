@@ -29,7 +29,7 @@
 
     function place(part: PartInfo, x: number, y: number) {
         // Centre the node on the point rather than hanging it off the corner.
-        editor.addPart(part.kind, screenToFlowPosition({ x: x - 92, y: y - 22 }));
+        editor.addPart(part.kind, screenToFlowPosition({ x: x - 86, y: y - 50 }));
     }
 
     function onpointerdown(event: PointerEvent, part: PartInfo) {

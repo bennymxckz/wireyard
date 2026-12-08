@@ -36,6 +36,13 @@ class Editor {
         return this.specs.get(kind);
     }
 
+    /** The part's name, numbered from the second of its kind: "Ceiling Light 2". */
+    label(id: string, kind: string): string {
+        const name = this.spec(kind)?.name ?? kind;
+        const number = id.slice(kind.length);
+        return number ? `${name} ${number}` : name;
+    }
+
     addPart(kind: string, position: XYPosition) {
         const spec = this.spec(kind);
         if (!spec) return;
