@@ -45,6 +45,4 @@ fn run_one_second(mut sim: Simulation) -> Simulation {
 
 library_benchmark_group!(name = engine, benchmarks = [load, settle, run_one_second]);
 
-fn main() {
-    main!(library_benchmark_groups = engine);
-}
+main!(library_benchmark_groups = engine);
