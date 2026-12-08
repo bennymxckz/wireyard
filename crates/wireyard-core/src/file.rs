@@ -1,0 +1,272 @@
+//! The `.wyc` circuit file.
+//!
+//! A circuit is saved as TOML that reads well in a diff and is easy for people
+//! and AI tools to write by hand:
+//!
+//! ```toml
+//! format = 1
+//! rules = "vanilla-2026-12"
+//! name = "Auto furnace"
+//! wires = [
+//!     "sun.out -> br.in",
+//!     "br.branch -> furnace.in",
+//! ]
+//!
+//! [parts]
+//! sun = { type = "solar_panel" }
+//! br = { type = "branch", amount = 3 }
+//! furnace = { type = "electric_furnace" }
+//!
+//! [layout]
+//! sun = [40, 40]
+//! ```
+
+use std::collections::BTreeMap;
+use std::fmt::Write;
+
+use serde::Deserialize;
+
+use crate::circuit::{Circuit, CircuitError, Port};
+
+/// The format version this crate writes. Files with a newer one are refused
+/// rather than misread.
+pub const FORMAT: i64 = 1;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CircuitFile {
+    pub name: Option<String>,
+    /// The ruleset the circuit was built under, e.g. `vanilla-2026-12`.
+    pub rules: String,
+    pub circuit: Circuit,
+    /// Editor positions by part id. Parts without one are placed by the editor.
+    pub layout: BTreeMap<String, [i32; 2]>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Raw {
+    #[serde(rename = "format")]
+    _format: i64,
+    rules: String,
+    name: Option<String>,
+    #[serde(default)]
+    wires: Vec<String>,
+    #[serde(default)]
+    parts: BTreeMap<String, RawPart>,
+    #[serde(default)]
+    layout: BTreeMap<String, [i32; 2]>,
+}
+
+#[derive(Deserialize)]
+struct RawPart {
+    #[serde(rename = "type")]
+    kind: String,
+    #[serde(flatten)]
+    params: BTreeMap<String, i64>,
+}
+
+impl CircuitFile {
+    pub fn from_toml(source: &str) -> Result<CircuitFile, FileError> {
+        let table: toml::Table = toml::from_str(source)?;
+        match table.get("format").and_then(toml::Value::as_integer) {
+            Some(FORMAT) => {}
+            Some(format) => return Err(FileError::UnsupportedFormat(format)),
+            None => return Err(FileError::MissingFormat),
+        }
+        let raw: Raw = table.try_into()?;
+
+        let mut circuit = Circuit::new();
+        for (id, part) in raw.parts {
+            let added = circuit.add_part(id, part.kind)?;
+            for (name, value) in part.params {
+                added.set_param(name, value);
+            }
+        }
+        for wire in &raw.wires {
+            let (from, to) = wire
+                .split_once("->")
+                .ok_or_else(|| FileError::InvalidWire(wire.clone()))?;
+            let parse = |s: &str| {
+                s.parse::<Port>()
+                    .map_err(|_| FileError::InvalidWire(wire.clone()))
+            };
+            circuit.connect(parse(from)?, parse(to)?)?;
+        }
+        if let Some(id) = raw.layout.keys().find(|id| circuit.part(id).is_none()) {
+            return Err(FileError::UnknownLayoutPart(id.clone()));
+        }
+
+        Ok(CircuitFile {
+            name: raw.name,
+            rules: raw.rules,
+            circuit,
+            layout: raw.layout,
+        })
+    }
+
+    pub fn to_toml(&self) -> String {
+        let mut out = format!("format = {FORMAT}\nrules = {}\n", quote(&self.rules));
+        if let Some(name) = &self.name {
+            let _ = writeln!(out, "name = {}", quote(name));
+        }
+        let wires = self.circuit.wires();
+        if !wires.is_empty() {
+            out.push_str("wires = [\n");
+            for wire in wires {
+                let _ = writeln!(out, "    {},", quote(&wire.to_string()));
+            }
+            out.push_str("]\n");
+        }
+
+        out.push_str("\n[parts]\n");
+        for (id, part) in self.circuit.parts() {
+            let _ = write!(out, "{} = {{ type = {}", key(id), quote(&part.kind));
+            for (name, value) in &part.params {
+                let _ = write!(out, ", {} = {value}", key(name));
+            }
+            out.push_str(" }\n");
+        }
+
+        if !self.layout.is_empty() {
+            out.push_str("\n[layout]\n");
+            for (id, [x, y]) in &self.layout {
+                let _ = writeln!(out, "{} = [{x}, {y}]", key(id));
+            }
+        }
+        out
+    }
+}
+
+fn quote(s: &str) -> String {
+    toml::Value::String(s.to_owned()).to_string()
+}
+
+fn key(s: &str) -> String {
+    let bare = !s.is_empty()
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+    if bare { s.to_owned() } else { quote(s) }
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum FileError {
+    #[error(transparent)]
+    Parse(#[from] toml::de::Error),
+    #[error("the file has no `format` number")]
+    MissingFormat,
+    #[error("the file uses format {0}, but this version of Wireyard reads format {FORMAT}")]
+    UnsupportedFormat(i64),
+    #[error("`{0}` is not a wire; write it as `part.port -> part.port`")]
+    InvalidWire(String),
+    #[error("the layout has a position for `{0}`, which is not a part")]
+    UnknownLayoutPart(String),
+    #[error(transparent)]
+    Circuit(#[from] CircuitError),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Catalog;
+
+    const FURNACE: &str = r#"format = 1
+rules = "vanilla-2026-12"
+name = "Auto furnace"
+wires = [
+    "sun.out -> br.in",
+    "br.branch -> furnace.in",
+]
+
+[parts]
+br = { type = "branch", amount = 3 }
+furnace = { type = "electric_furnace" }
+sun = { type = "solar_panel" }
+
+[layout]
+br = [200, 40]
+sun = [40, 40]
+"#;
+
+    #[test]
+    fn reads_a_circuit() {
+        let file = CircuitFile::from_toml(FURNACE).unwrap();
+        assert_eq!(file.name.as_deref(), Some("Auto furnace"));
+        assert_eq!(file.rules, "vanilla-2026-12");
+        assert_eq!(file.circuit.part("br").unwrap().params["amount"], 3);
+        assert_eq!(file.circuit.wires().len(), 2);
+        assert_eq!(file.layout["sun"], [40, 40]);
+        assert_eq!(file.circuit.validate(Catalog::vanilla()), Ok(()));
+    }
+
+    #[test]
+    fn writes_what_it_reads() {
+        let file = CircuitFile::from_toml(FURNACE).unwrap();
+        assert_eq!(file.to_toml(), FURNACE);
+    }
+
+    #[test]
+    fn quotes_names_that_need_it() {
+        let mut circuit = Circuit::new();
+        circuit.add_part("lamp#1", "ceiling_light").unwrap();
+        let file = CircuitFile {
+            name: Some("Say \"hi\"".into()),
+            rules: "vanilla-2026-12".into(),
+            circuit,
+            layout: BTreeMap::from([("lamp#1".into(), [-11, 0])]),
+        };
+        assert_eq!(CircuitFile::from_toml(&file.to_toml()).unwrap(), file);
+    }
+
+    #[test]
+    fn an_empty_circuit_round_trips() {
+        let file = CircuitFile {
+            name: None,
+            rules: "vanilla-2026-12".into(),
+            circuit: Circuit::new(),
+            layout: BTreeMap::new(),
+        };
+        assert_eq!(CircuitFile::from_toml(&file.to_toml()).unwrap(), file);
+    }
+
+    #[test]
+    fn refuses_newer_and_missing_formats() {
+        let newer = FURNACE.replace("format = 1", "format = 2");
+        assert!(matches!(
+            CircuitFile::from_toml(&newer),
+            Err(FileError::UnsupportedFormat(2))
+        ));
+        let missing = FURNACE.replace("format = 1\n", "");
+        assert!(matches!(
+            CircuitFile::from_toml(&missing),
+            Err(FileError::MissingFormat)
+        ));
+    }
+
+    #[test]
+    fn reports_bad_wires_and_layout() {
+        let wire = FURNACE.replace("br.branch -> furnace.in", "br.branch furnace.in");
+        assert!(matches!(
+            CircuitFile::from_toml(&wire),
+            Err(FileError::InvalidWire(_))
+        ));
+        let taken = FURNACE.replace("br.branch -> furnace.in", "br.branch -> br.in");
+        assert!(matches!(
+            CircuitFile::from_toml(&taken),
+            Err(FileError::Circuit(_))
+        ));
+        let layout = FURNACE.replace("sun = [40, 40]", "moon = [40, 40]");
+        assert!(matches!(
+            CircuitFile::from_toml(&layout),
+            Err(FileError::UnknownLayoutPart(id)) if id == "moon"
+        ));
+    }
+
+    #[test]
+    fn rejects_unknown_keys() {
+        let extra = FURNACE.replace("name = ", "colour = \"red\"\nname = ");
+        assert!(matches!(
+            CircuitFile::from_toml(&extra),
+            Err(FileError::Parse(_))
+        ));
+    }
+}
