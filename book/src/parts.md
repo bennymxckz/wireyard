@@ -1,0 +1,83 @@
+# Parts
+
+Every part Wireyard knows, from the `vanilla-2026-12` rules. This page is generated from
+[`rules/vanilla.toml`](https://github.com/bennymxckz/wireyard/blob/main/crates/wireyard-core/rules/vanilla.toml); edit that and run
+`UPDATE_BOOK=1 cargo test --test book` to update it.
+
+*Confidence* says how sure we are of a part's numbers: **verified** means checked in game,
+**sourced** means taken from patch notes, the official wiki or a well-maintained
+community reference, and **unverified** means sources disagree or there's only one.
+
+## Sources
+
+| Part | Type | Inputs | Outputs | Power | Settings | Confidence | Notes |
+|---|---|---|---|---|---|---|---|
+| Large Rechargeable Battery | `large_battery` | `in` | `out` | gives 100 rW, holds 24000 rW·min | `charge` (default 0, 0–24000) | [sourced](https://rustrician.io/handbook/) | Charge is in rW·min. Gives its full output while it holds charge and drains by what's in use downstream; charging keeps 80% of up to 400 rW in. |
+| Medium Rechargeable Battery | `medium_battery` | `in` | `out` | gives 50 rW, holds 9000 rW·min | `charge` (default 0, 0–9000) | [sourced](https://rustrician.io/handbook/) | Charge is in rW·min. Gives its full output while it holds charge and drains by what's in use downstream; charging keeps 80% of up to 200 rW in. |
+| Small Rechargeable Battery | `small_battery` | `in` | `out` | gives 15 rW, holds 400 rW·min | `charge` (default 0, 0–400) | [sourced](https://rustrician.io/handbook/) | Charge is in rW·min. Gives its full output while it holds charge and drains by what's in use downstream; charging keeps 80% of up to 60 rW in. |
+| Large Solar Panel | `solar_panel` |  | `out` |  | `output` (default 20, 0–20) | [sourced](https://rustrician.io/handbook/) | Output depends on the angle to the sun; 0 at night. |
+| Test Generator | `test_generator` |  | `out1`, `out2`, `out3` |  | `output` (default 100, at least 0) | [sourced](https://rustrician.io/handbook/) | Creative and admin only. Each output gives the full amount. |
+| Wind Turbine | `wind_turbine` |  | `out` |  | `output` (0–150) | [sourced](https://rustrician.io/handbook/) | Output follows the wind and rises with height, so it has no sensible default. |
+
+## Distribution
+
+| Part | Type | Inputs | Outputs | Power | Settings | Confidence | Notes |
+|---|---|---|---|---|---|---|---|
+| Electrical Branch | `branch` | `in` | `out`, `branch` |  | `amount` (default 2, 1–10000000) | [sourced](https://www.rustafied.com/updates/2024/4/11/fixes-and-forward-progress) |  |
+| Root Combiner | `root_combiner` | `in1`, `in2` | `out` |  |  | [sourced](https://rust.facepunch.com/news/waves-of-change) |  |
+| Splitter | `splitter` | `in` | `out1`, `out2`, `out3` |  |  | [sourced](https://rust.facepunch.com/news/waves-of-change) | Splits evenly across connected outputs; the remainder goes to the earliest ones. |
+
+## Logic
+
+| Part | Type | Inputs | Outputs | Power | Settings | Confidence | Notes |
+|---|---|---|---|---|---|---|---|
+| AND Switch | `and_switch` | `a`, `b` | `out` |  |  | [sourced](https://rustrician.io/handbook/) | Outputs the larger input, not the sum, while both inputs have power. |
+| Blocker | `blocker` | `in`, `block` | `out` |  |  | [sourced](https://rustrician.io/handbook/) | Rust has no NOT gate; a blocker with constant power into `in` does the same job. |
+| Memory Cell | `memory_cell` | `in`, `set`, `reset`, `toggle` | `out`, `inv` |  |  | [sourced](https://rustrician.io/handbook/) | Starts reset. Sends `in` to `out` while set and to `inv` while reset. |
+| OR Switch | `or_switch` | `a`, `b` | `out` |  |  | [sourced](https://rustrician.io/handbook/) | Outputs the larger input, not the sum. |
+| Switch | `switch` | `in`, `on`, `off` | `out` |  | `on` (default 0, 0–1) | [sourced](https://rustrician.io/handbook/) | Toggled by hand in game; `on` is the position it starts in. Power arriving at the on or off input flips it. |
+| XOR Switch | `xor_switch` | `a`, `b` | `out` |  |  | [sourced](https://rustrician.io/handbook/) | Passes whichever input has power while exactly one does. |
+
+## Consumers
+
+| Part | Type | Inputs | Outputs | Power | Settings | Confidence | Notes |
+|---|---|---|---|---|---|---|---|
+| Audio Alarm | `audio_alarm` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| CCTV Camera | `cctv_camera` | `in` |  | uses 3 rW |  | [sourced](https://wiki.facepunch.com/rust/item/cctv.camera) |  |
+| Ceiling Fluorescent Light | `ceiling_fluorescent` | `in` | `out` | uses 2 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Ceiling Light | `ceiling_light` | `in` | `out` | uses 2 rW |  | [sourced](https://rust.facepunch.com/news/waves-of-change) |  |
+| Chandelier | `chandelier` | `in` | `out` | uses 4 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Computer Station | `computer_station` | `in` |  |  |  | [sourced](https://rustrician.io/handbook/) |  |
+| Deluxe Christmas Lights | `deluxe_christmas_lights` | `in` | `out` | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Electric Furnace | `electric_furnace` | `in` |  | uses 3 rW |  | [sourced](https://wiki.facepunch.com/rust/item/electric.furnace) |  |
+| Electric Heater | `electric_heater` | `in` | `out` | uses 3 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Elevator | `elevator` | `in` |  | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) | One powered floor runs the whole shaft. |
+| Fairy Lights | `fairy_lights` | `in` | `out` | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Flasher Light | `flasher_light` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Fluid Switch & Pump | `fluid_switch` | `in` | `out` | uses 1 rW |  | [unverified](https://rustrician.io/handbook/) |  |
+| Fluorescent Light | `fluorescent_light` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Fridge | `fridge` | `in` |  | uses 5 rW |  | [unverified](https://rustrician.io/handbook/) |  |
+| Igniter | `igniter` | `in` | `out` | uses 2 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Industrial Conveyor | `industrial_conveyor` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Industrial Crafter | `industrial_crafter` | `in` | `out` | uses 1 rW |  | [sourced](https://rust.facepunch.com/news/waves-of-change) |  |
+| Industrial Wall Light | `industrial_light` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Mini Fridge | `mini_fridge` | `in` |  | uses 2 rW |  | [unverified](https://rustrician.io/handbook/) |  |
+| Modular Car Lift | `modular_car_lift` | `in` |  | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Large Neon Sign | `neon_sign_large` | `in` | `out` | uses 6 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Large Animated Neon Sign | `neon_sign_large_animated` | `in` | `out` | uses 7 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Medium Neon Sign | `neon_sign_medium` | `in` | `out` | uses 4 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Medium Animated Neon Sign | `neon_sign_medium_animated` | `in` | `out` | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Small Neon Sign | `neon_sign_small` | `in` | `out` | uses 2 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Powered Water Purifier | `powered_water_purifier` | `in` |  | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| PTZ CCTV Camera | `ptz_cctv_camera` | `in` |  | uses 3 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Search Light | `search_light` | `in` | `out` | uses 10 rW |  | [sourced](https://rustrician.io/handbook/) | Pulsing it faster than once a second damages it. |
+| Simple Light | `simple_light` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Siren Light | `siren_light` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Smart Alarm | `smart_alarm` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Spot Light | `spot_light` | `in` | `out` | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Storage Adaptor | `storage_adaptor` | `in` | `out` | uses 1 rW |  | [unverified](https://rustrician.io/handbook/) |  |
+| Table Lamp | `table_lamp` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Vending Machine | `vending_machine` | `in` |  | uses 5 rW |  | [unverified](https://rustrician.io/handbook/) |  |
+| Wall Cabinet | `wall_cabinet` | `in` | `out` | uses 1 rW |  | [unverified](https://rustrician.io/handbook/) |  |
+| Water Pump | `water_pump` | `in` | `out` | uses 5 rW |  | [unverified](https://rustrician.io/handbook/) | Passthrough output not confirmed. |
+| Weapon Rack | `weapon_rack` | `in` | `out` | uses 1 rW |  | [unverified](https://rustrician.io/handbook/) |  |

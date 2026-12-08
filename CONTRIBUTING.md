@@ -43,7 +43,8 @@ cd app && npm run lint && npm run check
 
 The user guide in `book/` is built with [mdBook](https://rust-lang.github.io/mdBook/)
 (`mdbook serve book`). Every circuit in it is loaded and simulated by `cargo test`, so examples
-can't go stale.
+can't go stale. The parts page is generated from the rules; after changing
+`rules/vanilla.toml`, run `UPDATE_BOOK=1 cargo test --test book` to update it.
 
 Benchmarks run the engine on generated circuits of about 10,000 parts:
 
