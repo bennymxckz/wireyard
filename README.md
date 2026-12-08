@@ -7,6 +7,22 @@ Wireyard is in early development. The plan is a fast simulation engine that foll
 current rules, a node editor for desktop and the browser, and an optional
 [MCP](https://modelcontextprotocol.io) server so AI tools can design and test circuits with you.
 
+## What works so far
+
+- **Engine:** sources, batteries, splitters, branches, root combiners, switches, logic gates,
+  memory cells and about 40 consumers, simulated in the game's 0.1 s ticks. It handles 10,000
+  parts with plenty of room to spare.
+- **Desktop editor:** drag parts in, wire them up and watch the power live. Circuits save as
+  plain-text `.wyc` files, with undo and redo.
+
+There are no releases yet. To try it, build it from source as described in
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Documentation
+
+The user guide lives in [book/src](book/src/introduction.md): how power works, the circuit file
+format and a reference for every part, with where each number comes from.
+
 ## License
 
 Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
