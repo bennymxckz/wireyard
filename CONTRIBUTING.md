@@ -44,8 +44,11 @@ cd app && npm run lint && npm run check
 Benchmarks run the engine on generated circuits of about 10,000 parts:
 
 ```sh
-cargo bench -p wireyard-core
+cargo bench -p wireyard-core --bench sim
 ```
+
+CI also counts instructions with [Gungraun](https://github.com/gungraun/gungraun) (`--bench
+instructions`, Linux only) and fails a pull request that makes a benchmark more than 10% slower.
 
 The fuzz targets need a nightly toolchain and
 [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz). CI runs them every night, but you can run
