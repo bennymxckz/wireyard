@@ -1,0 +1,80 @@
+name: PR title
+
+# Pull requests are squash-merged and the PR title becomes the commit message
+# on main, so it must follow Conventional Commits.
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  # Dependabot capitalises its subject ("build(deps): Bump serde ...") and has no
+  # setting for it, so the title is lowercased here. Nothing from the pull request
+  # is checked out, and the title is passed as data, never as script.
+  dependabot:
+    name: Lowercase Dependabot title
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    outputs:
+      renamed: ${{ steps.rename.outputs.renamed }}
+    steps:
+      - id: rename
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TITLE: ${{ github.event.pull_request.title }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          new=$(printf '%s' "$TITLE" | sed -E 's/^([a-z]+(\([^)]*\))?!?: )([A-Z])/\1\l\3/')
+          if [ "$new" != "$TITLE" ]; then
+            gh pr edit "$NUMBER" --repo "$REPO" --title "$new"
+            echo "renamed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  conventional:
+    name: Conventional Commits
+    needs: dependabot
+    # Runs when the dependabot job is skipped (any other author). After a rename
+    # it's skipped: edits made with GITHUB_TOKEN start no new run, and the new
+    # title only differs by the case of its first letter.
+    if: ${{ !failure() && !cancelled() && needs.dependabot.outputs.renamed != 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            refactor
+            docs
+            test
+            build
+            ci
+            chore
+            revert
+          scopes: |
+            core
+            rules
+            solver
+            mcp
+            app
+            web
+            cli
+            format
+            deps
+            release
+          requireScope: false
+          # Lowercase, or a release title ("chore(release): 0.2.0").
+          subjectPattern: ^([a-z].*[^.]|\d+\.\d+\.\d+(-[0-9A-Za-z.-]*[0-9A-Za-z])?)$
+          subjectPatternError: |
+            The subject "{subject}" should start with a lowercase letter (or be a version
+            number, for releases) and not end with a period,
+            e.g. "fix(core): give the splitter remainder to the first output".
