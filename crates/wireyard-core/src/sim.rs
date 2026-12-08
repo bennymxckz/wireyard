@@ -48,7 +48,8 @@ enum Logic {
 
 /// Why an input stays at 0 whatever is wired to it. The wire still counts as
 /// connected, so a splitter feeding it still gives it a share.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Cut {
     /// The wire closes a loop of 8 parts or fewer, which short-circuits. When
     /// wires are placed in order, this is the one placed last.

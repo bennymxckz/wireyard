@@ -181,7 +181,7 @@ pub enum Behavior {
     Consumer,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Confidence {
     /// Checked in game.
@@ -194,7 +194,7 @@ pub enum Confidence {
 
 /// An integer setting on a part, such as a branch's amount. A param without a
 /// default must be set by every circuit that uses the part.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ParamSpec {
     pub default: Option<i64>,
