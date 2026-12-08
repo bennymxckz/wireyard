@@ -1,9 +1,9 @@
 <script lang="ts">
     import Icon from './Icon.svelte';
+    import PartIcon from './PartIcon.svelte';
     import { useSvelteFlow } from '@xyflow/svelte';
     import type { Category, PartInfo } from './catalog';
     import { editor } from './editor.svelte';
-    import { partIcon } from './icons';
 
     let { parts, error }: { parts: PartInfo[]; error?: string } = $props();
 
@@ -100,7 +100,7 @@
                             tabindex="-1"
                             onpointerdown={(e) => onpointerdown(e, part)}
                         >
-                            <span class="icon"><Icon name={partIcon(part)} size={14} /></span>
+                            <span class="icon"><PartIcon {part} size={24} /></span>
                             <span class="name">{part.name}</span>
                             {#if part.category === 'consumer'}
                                 <span class="rw">{part.consumption}</span>
@@ -118,7 +118,7 @@
 
 {#if drag?.moved}
     <div class="ghost" style:left="{drag.x}px" style:top="{drag.y}px">
-        <Icon name={partIcon(drag.part)} size={14} />
+        <PartIcon part={drag.part} size={20} />
         {drag.part.name}
     </div>
 {/if}
@@ -196,8 +196,8 @@
         display: grid;
         place-items: center;
         flex: none;
-        width: 24px;
-        height: 24px;
+        width: 28px;
+        height: 28px;
         border-radius: 6px;
         background: var(--panel-2);
         color: var(--dim);
