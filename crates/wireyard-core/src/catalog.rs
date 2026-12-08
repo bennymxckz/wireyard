@@ -1,0 +1,326 @@
+//! Part definitions loaded from rules data.
+//!
+//! The engine implements one behaviour per kind of part (a splitter, a consumer,
+//! and so on); the numbers each part uses come from a TOML ruleset. The bundled
+//! vanilla ruleset lives in `rules/vanilla.toml`, and modded servers can supply
+//! their own with [`Catalog::from_toml`].
+
+use std::collections::BTreeMap;
+use std::sync::LazyLock;
+
+use serde::Deserialize;
+
+static VANILLA: LazyLock<Catalog> = LazyLock::new(|| {
+    Catalog::from_toml(include_str!("../rules/vanilla.toml"))
+        .expect("bundled vanilla rules are valid")
+});
+
+/// Every part a ruleset knows about, keyed by part type (`"splitter"`).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Catalog {
+    ruleset: String,
+    parts: BTreeMap<String, PartSpec>,
+}
+
+impl Catalog {
+    /// The rules of the unmodded game, bundled with the crate.
+    pub fn vanilla() -> &'static Catalog {
+        &VANILLA
+    }
+
+    pub fn from_toml(source: &str) -> Result<Catalog, CatalogError> {
+        let catalog: Catalog = toml::from_str(source)?;
+        for (key, part) in &catalog.parts {
+            part.validate()
+                .map_err(|reason| CatalogError::InvalidPart {
+                    part: key.clone(),
+                    reason,
+                })?;
+        }
+        Ok(catalog)
+    }
+
+    /// Identifier of this ruleset, e.g. `vanilla-2026-12`. Circuits record it so
+    /// they can be re-checked when the rules change.
+    pub fn ruleset(&self) -> &str {
+        &self.ruleset
+    }
+
+    pub fn get(&self, part_type: &str) -> Option<&PartSpec> {
+        self.parts.get(part_type)
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &PartSpec)> {
+        self.parts.iter().map(|(key, part)| (key.as_str(), part))
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PartSpec {
+    /// Name as shown in game.
+    pub name: String,
+    pub category: Category,
+    pub behavior: Behavior,
+    #[serde(default)]
+    pub inputs: Vec<String>,
+    /// Inputs that only carry a control signal. Power arriving here never counts
+    /// towards a battery's drain.
+    #[serde(default)]
+    pub controls: Vec<String>,
+    #[serde(default)]
+    pub outputs: Vec<String>,
+    /// Power the part uses to run, in rW. It also needs at least this much input
+    /// to switch on.
+    #[serde(default)]
+    pub consumption: u32,
+    #[serde(default)]
+    pub params: BTreeMap<String, ParamSpec>,
+    pub confidence: Confidence,
+    pub source: Option<String>,
+    pub notes: Option<String>,
+}
+
+impl PartSpec {
+    pub fn has_input(&self, port: &str) -> bool {
+        self.inputs.iter().any(|p| p == port)
+    }
+
+    pub fn has_output(&self, port: &str) -> bool {
+        self.outputs.iter().any(|p| p == port)
+    }
+
+    fn validate(&self) -> Result<(), String> {
+        for port in self.inputs.iter().chain(&self.outputs) {
+            let count = self
+                .inputs
+                .iter()
+                .chain(&self.outputs)
+                .filter(|p| *p == port)
+                .count();
+            if count > 1 {
+                return Err(format!("port `{port}` is listed more than once"));
+            }
+        }
+        if let Some(control) = self.controls.iter().find(|c| !self.has_input(c)) {
+            return Err(format!("control `{control}` is not one of the inputs"));
+        }
+        for (name, param) in &self.params {
+            param
+                .validate()
+                .map_err(|reason| format!("param `{name}`: {reason}"))?;
+        }
+        self.validate_shape()
+    }
+
+    /// Checks the ports and params the behaviour relies on.
+    fn validate_shape(&self) -> Result<(), String> {
+        let ports = |inputs: &[&str], outputs: &[&str]| {
+            if self.inputs == inputs && self.outputs == outputs {
+                Ok(())
+            } else {
+                Err(format!(
+                    "{:?} needs inputs {inputs:?} and outputs {outputs:?}",
+                    self.behavior
+                ))
+            }
+        };
+        let param = |name: &str| {
+            if self.params.contains_key(name) {
+                Ok(())
+            } else {
+                Err(format!("{:?} needs a `{name}` param", self.behavior))
+            }
+        };
+        match self.behavior {
+            Behavior::Source => {
+                if !self.inputs.is_empty() || self.outputs.is_empty() {
+                    return Err("source needs outputs and no inputs".into());
+                }
+                param("output")
+            }
+            Behavior::Splitter => ports(&["in"], &["out1", "out2", "out3"]),
+            Behavior::Branch => {
+                ports(&["in"], &["out", "branch"])?;
+                param("amount")
+            }
+            Behavior::Combiner => ports(&["in1", "in2"], &["out"]),
+            Behavior::Consumer => {
+                if self.inputs != ["in"] || !(self.outputs.is_empty() || self.outputs == ["out"]) {
+                    return Err("consumer needs input `in` and at most output `out`".into());
+                }
+                Ok(())
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Category {
+    Source,
+    Distribution,
+    Consumer,
+}
+
+/// How a part turns its inputs into outputs. Each variant is implemented by the
+/// simulator; the catalog only supplies its numbers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Behavior {
+    /// Every output gives `output` rW, whatever the load.
+    Source,
+    /// Splits its input evenly across the connected outputs.
+    Splitter,
+    /// Sends up to `amount` rW to `branch` and the rest to `out`.
+    Branch,
+    /// Adds its two inputs.
+    Combiner,
+    /// Uses `consumption` rW and passes the rest to `out`, if it has one.
+    Consumer,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Confidence {
+    /// Checked in game.
+    Verified,
+    /// From patch notes, the official wiki or a well-maintained reference.
+    Sourced,
+    /// Sources disagree, or only one secondary source exists.
+    Unverified,
+}
+
+/// An integer setting on a part, such as a branch's amount. A param without a
+/// default must be set by every circuit that uses the part.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ParamSpec {
+    pub default: Option<i64>,
+    pub min: Option<i64>,
+    pub max: Option<i64>,
+}
+
+impl ParamSpec {
+    /// Checks `value` against the allowed range.
+    pub fn check(&self, value: i64) -> Result<(), String> {
+        match (self.min, self.max) {
+            (Some(min), _) if value < min => Err(format!("{value} is below the minimum of {min}")),
+            (_, Some(max)) if value > max => Err(format!("{value} is above the maximum of {max}")),
+            _ => Ok(()),
+        }
+    }
+
+    fn validate(&self) -> Result<(), String> {
+        if let (Some(min), Some(max)) = (self.min, self.max) {
+            if min > max {
+                return Err(format!("minimum {min} is above maximum {max}"));
+            }
+        }
+        match self.default {
+            Some(default) => self
+                .check(default)
+                .map_err(|reason| format!("default {reason}")),
+            None => Ok(()),
+        }
+    }
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum CatalogError {
+    #[error("invalid rules file: {0}")]
+    Parse(#[from] toml::de::Error),
+    #[error("part `{part}`: {reason}")]
+    InvalidPart { part: String, reason: String },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn part(body: &str) -> Result<Catalog, CatalogError> {
+        Catalog::from_toml(&format!(
+            "ruleset = \"test\"\n[parts.thing]\nname = \"Thing\"\nconfidence = \"sourced\"\n{body}"
+        ))
+    }
+
+    #[test]
+    fn vanilla_rules_load() {
+        let catalog = Catalog::vanilla();
+        assert_eq!(catalog.ruleset(), "vanilla-2026-12");
+        assert!(catalog.iter().count() > 40);
+    }
+
+    #[test]
+    fn distribution_parts_use_no_power() {
+        for key in ["splitter", "branch", "root_combiner"] {
+            let part = Catalog::vanilla().get(key).expect(key);
+            assert_eq!(part.consumption, 0, "{key}");
+        }
+    }
+
+    #[test]
+    fn ceiling_light_needs_two() {
+        assert_eq!(
+            Catalog::vanilla()
+                .get("ceiling_light")
+                .map(|p| p.consumption),
+            Some(2)
+        );
+    }
+
+    #[test]
+    fn wind_turbine_output_must_be_set() {
+        let wind = Catalog::vanilla()
+            .get("wind_turbine")
+            .expect("wind_turbine");
+        assert_eq!(wind.params["output"].default, None);
+    }
+
+    #[test]
+    fn rejects_unknown_fields() {
+        let err =
+            part("category = \"consumer\"\nbehavior = \"consumer\"\ninputs = [\"in\"]\nwatts = 3");
+        assert!(matches!(err, Err(CatalogError::Parse(_))));
+    }
+
+    #[test]
+    fn rejects_control_that_is_not_an_input() {
+        let err = part(
+            "category = \"consumer\"\nbehavior = \"consumer\"\ninputs = [\"in\"]\ncontrols = [\"toggle\"]",
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("control `toggle`"), "{err}");
+    }
+
+    #[test]
+    fn rejects_default_outside_range() {
+        let err = part(
+            "category = \"source\"\nbehavior = \"source\"\noutputs = [\"out\"]\nparams.output = { default = 30, max = 20 }",
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("above the maximum"), "{err}");
+    }
+
+    #[test]
+    fn rejects_branch_without_branch_output() {
+        let err = part(
+            "category = \"distribution\"\nbehavior = \"branch\"\ninputs = [\"in\"]\noutputs = [\"out\"]\nparams.amount = { default = 2 }",
+        )
+        .unwrap_err();
+        assert!(err.to_string().contains("needs inputs"), "{err}");
+    }
+
+    #[test]
+    fn param_check_reports_range() {
+        let spec = ParamSpec {
+            default: None,
+            min: Some(1),
+            max: Some(10),
+        };
+        assert!(spec.check(0).is_err());
+        assert!(spec.check(5).is_ok());
+        assert!(spec.check(11).is_err());
+    }
+}
