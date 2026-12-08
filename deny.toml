@@ -4,6 +4,12 @@ all-features = true
 [advisories]
 version = 2
 yanked = "deny"
+ignore = [
+  # quick-xml 0.38 is pinned by plist, which Tauri uses to read our own
+  # Info.plist at build time. It never parses untrusted XML.
+  { id = "RUSTSEC-2026-0194", reason = "only parses our own build config" },
+  { id = "RUSTSEC-2026-0195", reason = "only parses our own build config" },
+]
 
 [licenses]
 version = 2
@@ -17,10 +23,20 @@ allow = [
   "Unicode-3.0",
   "Zlib",
 ]
+# Pulled in by Tauri. MPL-2.0 is file-level copyleft and we don't modify
+# these crates.
+exceptions = [
+  { crate = "cssparser", allow = ["MPL-2.0"] },
+  { crate = "cssparser-macros", allow = ["MPL-2.0"] },
+  { crate = "dtoa-short", allow = ["MPL-2.0"] },
+  { crate = "option-ext", allow = ["MPL-2.0"] },
+  { crate = "selectors", allow = ["MPL-2.0"] },
+]
 
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+allow-wildcard-paths = true
 
 [sources]
 unknown-registry = "deny"

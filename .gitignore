@@ -1,5 +1,8 @@
 /target/
 /dist/
+node_modules/
+/app/dist/
+/app/src-tauri/gen/
 
 # Editors and OS
 .vscode/

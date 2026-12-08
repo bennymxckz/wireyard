@@ -23,26 +23,38 @@ cd wireyard
 cargo test --workspace
 ```
 
+The desktop app also needs [Node.js](https://nodejs.org) 24 and the
+[Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your platform. To run it:
+
+```sh
+cd app
+npm install
+npm run tauri dev
+```
+
 Run the same checks as CI before opening a pull request:
 
 ```sh
 cargo fmt --all
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace --all-features
+cd app && npm run lint && npm run check
 ```
 
 ## Project layout
 
 ```
+app/               desktop editor: Svelte frontend
+  src-tauri/       Tauri backend that runs the engine
 crates/
   wireyard-core/   simulation engine: circuit model, rules, tick loop
 ```
 
-More crates (CLI, MCP server, editor) will be added as they're built.
+More crates (CLI, MCP server) will be added as they're built.
 
 ## Code style
 
-- Formatting is whatever `cargo fmt` produces.
+- Formatting is whatever `cargo fmt` and `npm run format` produce.
 - Keep changes focused. A pull request should do one thing.
 - Library crates return typed errors. No `unwrap()` outside tests.
 - Comments explain why something is done, not what the code does.

@@ -1,0 +1,65 @@
+import type { Category, PartInfo } from './catalog';
+
+// 24x24 stroke icons, drawn at stroke-width 1.8.
+const paths = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    wind: '<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
+    generator: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M13 8l-3 4h4l-3 4"/>',
+    split: '<path d="M12 3v7M12 10L5 20M12 10l7 10M12 10v10"/>',
+    branch: '<path d="M12 21V3M12 13c0-4 7-4 7-9"/>',
+    combine: '<path d="M5 4c0 5 7 4 7 9v7M19 4c0 5-7 4-7 9"/>',
+    bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
+    flame: '<path d="M12 21c-4 0-6-2.7-6-6 0-4 4-6 3.5-11C13 6 18 9.5 18 15c0 3.3-2 6-6 6z"/>',
+    conveyor: '<rect x="2" y="13" width="20" height="6" rx="3"/><path d="M8 9h8M13 6l3 3-3 3"/>',
+    camera: '<path d="M3 7h12l4 3v4l-4 3H3z"/><path d="M19 10l2-1v6l-2-1"/>',
+    alarm: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+    water: '<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/>',
+    box: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 10h16M10 14h4"/>',
+    plug: '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+    logo: '<path d="M4 4v6a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4V4"/><path d="M12 14v6"/>',
+};
+
+export type IconName = keyof typeof paths;
+
+const byKind: Record<string, IconName> = {
+    test_generator: 'generator',
+    solar_panel: 'sun',
+    wind_turbine: 'wind',
+    splitter: 'split',
+    branch: 'branch',
+    root_combiner: 'combine',
+    igniter: 'flame',
+    electric_heater: 'flame',
+    electric_furnace: 'flame',
+    cctv_camera: 'camera',
+    ptz_cctv_camera: 'camera',
+    audio_alarm: 'alarm',
+    smart_alarm: 'alarm',
+    industrial_conveyor: 'conveyor',
+    powered_water_purifier: 'water',
+    water_pump: 'water',
+    fluid_switch: 'water',
+    storage_adaptor: 'box',
+    wall_cabinet: 'box',
+    weapon_rack: 'box',
+    fridge: 'box',
+    mini_fridge: 'box',
+    vending_machine: 'box',
+};
+
+const byCategory: Record<Category, IconName> = {
+    source: 'generator',
+    distribution: 'split',
+    consumer: 'plug',
+};
+
+export function partIcon(part: PartInfo): IconName {
+    if (part.kind in byKind) return byKind[part.kind];
+    if (/light|lamp|neon|chandelier|sign/.test(part.kind)) return 'bulb';
+    return byCategory[part.category];
+}
+
+export function iconSvg(name: IconName): string {
+    return paths[name];
+}
