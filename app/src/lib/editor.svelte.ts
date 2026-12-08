@@ -6,9 +6,6 @@ export interface PartData extends Record<string, unknown> {
     params: Record<string, number>;
 }
 
-/** Data type used when dragging a part from the parts panel onto the canvas. */
-export const dragType = 'application/x-wireyard-part';
-
 export type PartNode = Node<PartData, 'part'>;
 
 export interface CircuitData {
