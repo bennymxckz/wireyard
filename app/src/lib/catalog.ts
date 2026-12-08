@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 
-export type Category = 'source' | 'distribution' | 'consumer';
+export type Category = 'source' | 'distribution' | 'logic' | 'consumer';
 export type Confidence = 'verified' | 'sourced' | 'unverified';
 
 export interface ParamSpec {
@@ -29,6 +29,11 @@ export interface CatalogInfo {
 
 export function loadCatalog(): Promise<CatalogInfo> {
     return invoke<CatalogInfo>('catalog');
+}
+
+/** Params that can only be 0 or 1 are shown as an on/off toggle. */
+export function isToggle(param: ParamSpec): boolean {
+    return param.min === 0 && param.max === 1;
 }
 
 /** The value a new part starts with. Params without a default start at their maximum. */
