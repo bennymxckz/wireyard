@@ -5,6 +5,8 @@
 //! responds at most once every 0.1 s. [`Simulation`] models that as ticks. On
 //! each tick, every part whose inputs changed on the previous tick recalculates,
 //! so power moves one part further along a chain per tick, as it does in game.
+//!
+//! Some inputs are dead whatever is wired to them; see [`Cut`].
 
 use std::collections::HashMap;
 
@@ -30,6 +32,8 @@ struct SimPart {
     outputs: Vec<u32>,
     /// Where each output is wired: (part index, input index).
     targets: Vec<Option<(usize, usize)>>,
+    /// Inputs the game zeroes, and why.
+    cuts: Vec<Option<Cut>>,
     on: bool,
 }
 
@@ -40,6 +44,30 @@ enum Logic {
     Branch { amount: u32 },
     Combiner,
     Consumer { consumption: u32 },
+}
+
+/// Why an input stays at 0 whatever is wired to it. The wire still counts as
+/// connected, so a splitter feeding it still gives it a share.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cut {
+    /// The wire closes a loop of 8 parts or fewer, which short-circuits. When
+    /// wires are placed in order, this is the one placed last.
+    Loop,
+    /// A root combiner input fed from the combiner's own output.
+    SelfFeed,
+    /// A root combiner input with more than 16 parts upstream, counting the source.
+    TooDeep,
+}
+
+const LOOP_LIMIT: usize = 8;
+const COMBINER_DEPTH: usize = 16;
+
+/// A wire between two parts by index: `from` feeds input `input` of `to`.
+#[derive(Debug, Clone, Copy)]
+struct Link {
+    from: usize,
+    to: usize,
+    input: usize,
 }
 
 /// Returned by [`Simulation::settle`] when the circuit is still changing after
@@ -83,6 +111,7 @@ impl Simulation {
                 inputs: vec![0; spec.inputs.len()],
                 outputs: vec![0; spec.outputs.len()],
                 targets: vec![None; spec.outputs.len()],
+                cuts: vec![None; spec.inputs.len()],
                 on: false,
             });
         }
@@ -94,12 +123,47 @@ impl Simulation {
             index,
             ticks: 0,
         };
+        let mut links = Vec::new();
         for wire in circuit.wires() {
             let (from, output) = sim.locate_output(&wire.from).expect("validated wire");
             let (to, input) = sim.locate_input(&wire.to).expect("validated wire");
             sim.parts[from].targets[output] = Some((to, input));
+            links.push(Link { from, to, input });
         }
+        sim.cut_short_loops(&links);
+        sim.cut_combiner_inputs(&links);
         Ok(sim)
+    }
+
+    fn cut_short_loops(&mut self, links: &[Link]) {
+        let mut downstream = vec![Vec::new(); self.parts.len()];
+        for link in links {
+            if reaches(&downstream, link.to, link.from, LOOP_LIMIT - 1) {
+                self.parts[link.to].cuts[link.input] = Some(Cut::Loop);
+            } else {
+                downstream[link.from].push(link.to);
+            }
+        }
+    }
+
+    fn cut_combiner_inputs(&mut self, links: &[Link]) {
+        let mut upstream = vec![Vec::new(); self.parts.len()];
+        for link in links {
+            if self.parts[link.to].cuts[link.input].is_none() {
+                upstream[link.to].push(link.from);
+            }
+        }
+        for link in links {
+            let part = &mut self.parts[link.to];
+            if !matches!(part.logic, Logic::Combiner) || part.cuts[link.input].is_some() {
+                continue;
+            }
+            if reaches(&upstream, link.from, link.to, usize::MAX) {
+                part.cuts[link.input] = Some(Cut::SelfFeed);
+            } else if !within_depth(&upstream, link.from, COMBINER_DEPTH) {
+                part.cuts[link.input] = Some(Cut::TooDeep);
+            }
+        }
     }
 
     /// Advances the simulation by one tick (0.1 s in game).
@@ -124,7 +188,7 @@ impl Simulation {
             }
         }
         for (to, input, value) in writes {
-            if self.parts[to].inputs[input] != value {
+            if self.parts[to].cuts[input].is_none() && self.parts[to].inputs[input] != value {
                 self.parts[to].inputs[input] = value;
                 if !self.queued[to] {
                     self.queued[to] = true;
@@ -166,6 +230,12 @@ impl Simulation {
     pub fn input(&self, port: &Port) -> Option<u32> {
         let (part, input) = self.locate_input(port)?;
         Some(self.parts[part].inputs[input])
+    }
+
+    /// Why an input is held at 0, if it is.
+    pub fn cut(&self, input: &Port) -> Option<Cut> {
+        let (part, input) = self.locate_input(input)?;
+        self.parts[part].cuts[input]
     }
 
     /// Whether a part is working: a consumer with enough power, or a source
@@ -242,6 +312,51 @@ impl SimPart {
             }
         }
     }
+}
+
+/// Whether `graph` has a path from `start` to `target` of at most `max_hops` edges.
+fn reaches(graph: &[Vec<usize>], start: usize, target: usize, max_hops: usize) -> bool {
+    let mut seen = vec![false; graph.len()];
+    seen[start] = true;
+    let mut frontier = vec![start];
+    for _ in 0..max_hops {
+        let mut next = Vec::new();
+        for &node in &frontier {
+            for &n in &graph[node] {
+                if n == target {
+                    return true;
+                }
+                if !seen[n] {
+                    seen[n] = true;
+                    next.push(n);
+                }
+            }
+        }
+        if next.is_empty() {
+            return false;
+        }
+        frontier = next;
+    }
+    false
+}
+
+/// Whether every path up `upstream` from `start` has at most `limit` parts,
+/// counting `start`.
+fn within_depth(upstream: &[Vec<usize>], start: usize, limit: usize) -> bool {
+    // The most parts still allowed when each node was last checked and passed.
+    let mut checked = vec![0; upstream.len()];
+    let mut stack = vec![(start, limit)];
+    while let Some((node, allowed)) = stack.pop() {
+        if allowed == 0 {
+            return false;
+        }
+        if checked[node] >= allowed {
+            continue;
+        }
+        checked[node] = allowed;
+        stack.extend(upstream[node].iter().map(|&up| (up, allowed - 1)));
+    }
+    true
 }
 
 /// Converts a validated param to a power value, clamping it into range.
@@ -453,6 +568,71 @@ mod tests {
         );
         let mut sim = Simulation::new(&c, Catalog::vanilla()).unwrap();
         assert_eq!(sim.settle(1), Err(NotSettled { ticks: 1 }));
+    }
+
+    #[test]
+    fn short_loop_cuts_the_wire_that_closes_it() {
+        let sim = settled(&circuit(
+            &[
+                ("gen", "test_generator"),
+                ("rc", "root_combiner"),
+                ("a", "simple_light"),
+                ("b", "simple_light"),
+            ],
+            &[
+                "gen.out1 -> rc.in1",
+                "rc.out -> a.in",
+                "a.out -> b.in",
+                "b.out -> rc.in2",
+            ],
+        ));
+        assert_eq!(sim.cut(&"rc.in2".parse().unwrap()), Some(Cut::Loop));
+        assert_eq!(sim.cut(&"a.in".parse().unwrap()), None);
+        assert_eq!(out(&sim, "rc.out"), 100);
+    }
+
+    /// A test generator feeding `rc.in1` through `n` branches.
+    fn branch_chain(n: usize) -> Circuit {
+        let mut c = circuit(&[("gen", "test_generator"), ("rc", "root_combiner")], &[]);
+        let mut previous = Port::new("gen", "out1");
+        for i in 0..n {
+            let id = format!("br{i}");
+            c.add_part(id.clone(), "branch").unwrap();
+            c.connect(previous, Port::new(id.clone(), "in")).unwrap();
+            previous = Port::new(id, "out");
+        }
+        c.connect(previous, Port::new("rc", "in1")).unwrap();
+        c
+    }
+
+    #[test]
+    fn combiner_fed_by_its_own_output_through_a_long_loop() {
+        let mut c = branch_chain(0);
+        let mut previous = Port::new("rc", "out");
+        for i in 0..9 {
+            let id = format!("br{i}");
+            c.add_part(id.clone(), "branch").unwrap();
+            c.connect(previous, Port::new(id.clone(), "in")).unwrap();
+            previous = Port::new(id, "out");
+        }
+        c.connect(previous, Port::new("rc", "in2")).unwrap();
+        let sim = settled(&c);
+        assert_eq!(sim.cut(&"rc.in2".parse().unwrap()), Some(Cut::SelfFeed));
+        assert_eq!(out(&sim, "rc.out"), 100);
+    }
+
+    #[test]
+    fn combiner_accepts_sixteen_parts_upstream() {
+        let sim = settled(&branch_chain(15));
+        assert_eq!(sim.cut(&"rc.in1".parse().unwrap()), None);
+        assert_eq!(out(&sim, "rc.out"), 100);
+    }
+
+    #[test]
+    fn combiner_cuts_an_input_with_seventeen_parts_upstream() {
+        let sim = settled(&branch_chain(16));
+        assert_eq!(sim.cut(&"rc.in1".parse().unwrap()), Some(Cut::TooDeep));
+        assert_eq!(out(&sim, "rc.out"), 0);
     }
 
     #[test]

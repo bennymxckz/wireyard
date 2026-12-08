@@ -6,4 +6,4 @@ pub mod sim;
 
 pub use catalog::Catalog;
 pub use circuit::{Circuit, Port};
-pub use sim::Simulation;
+pub use sim::{Cut, Simulation};
