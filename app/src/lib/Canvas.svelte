@@ -4,15 +4,34 @@
         BackgroundVariant,
         Controls,
         SvelteFlow,
+        useSvelteFlow,
         type NodeTypes,
         type EdgeTypes,
     } from '@xyflow/svelte';
+    import ContextMenu, { type MenuItem } from './ContextMenu.svelte';
     import PartNode from './PartNode.svelte';
     import PowerEdge from './PowerEdge.svelte';
     import { editor } from './editor.svelte';
 
     const nodeTypes: NodeTypes = { part: PartNode };
     const edgeTypes: EdgeTypes = { power: PowerEdge };
+    const { deleteElements } = useSvelteFlow();
+
+    let menu = $state<{ x: number; y: number; items: MenuItem[] }>();
+
+    function open(event: MouseEvent, items: MenuItem[]) {
+        event.preventDefault();
+        menu = { x: event.clientX, y: event.clientY, items };
+    }
+
+    function deletePartsItem(nodes: { id: string }[]): MenuItem {
+        const label = nodes.length > 1 ? `Delete ${nodes.length} parts` : 'Delete part';
+        return deleteItem(label, { nodes: nodes.map(({ id }) => ({ id })) });
+    }
+
+    function deleteItem(label: string, target: Parameters<typeof deleteElements>[0]): MenuItem {
+        return { label, shortcut: 'Del', danger: true, action: () => deleteElements(target) };
+    }
 </script>
 
 <main>
@@ -26,10 +45,21 @@
         deleteKey={['Backspace', 'Delete']}
         snapGrid={[11, 11]}
         forceColorMode="dark"
+        onnodecontextmenu={({ event, node }) => {
+            const selected = editor.nodes.filter((n) => n.selected);
+            open(event, [deletePartsItem(node.selected ? selected : [node])]);
+        }}
+        onselectioncontextmenu={({ event, nodes }) => open(event, [deletePartsItem(nodes)])}
+        onedgecontextmenu={({ event, edge }) =>
+            open(event, [deleteItem('Delete wire', { edges: [{ id: edge.id }] })])}
+        onpanecontextmenu={({ event }) => event.preventDefault()}
     >
         <Background variant={BackgroundVariant.Dots} gap={22} size={2} />
         <Controls showLock={false} />
     </SvelteFlow>
+    {#if menu}
+        <ContextMenu {...menu} onclose={() => (menu = undefined)} />
+    {/if}
     {#if !editor.nodes.length}
         <p class="hint">Drag a part from the left, or click one, to start a circuit</p>
     {/if}

@@ -29,7 +29,7 @@
 {#if live}
     <path class="flow" d={geometry[0]} />
 {/if}
-<EdgeLabel x={geometry[1]} y={geometry[2]}>
+<EdgeLabel x={geometry[1]} y={geometry[2]} selectEdgeOnClick>
     <span
         class="pill"
         class:live
@@ -55,6 +55,9 @@
     :global(.svelte-flow__edge-path.wire.cut) {
         stroke: var(--warn);
     }
+    :global(.svelte-flow__edge:hover .svelte-flow__edge-path.wire) {
+        stroke-width: 3;
+    }
     :global(.svelte-flow__edge.selected .svelte-flow__edge-path.wire) {
         stroke: var(--accent);
     }
@@ -75,6 +78,7 @@
     }
     .pill {
         display: inline-block;
+        cursor: pointer;
         padding: 2px 6px;
         border: 1px solid var(--wire-off);
         border-radius: 99px;
