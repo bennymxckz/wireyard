@@ -1,0 +1,8 @@
+[book]
+title = "Wireyard"
+authors = ["bennymxckz"]
+language = "en"
+src = "src"
+
+[output.html]
+git-repository-url = "https://github.com/bennymxckz/wireyard"
