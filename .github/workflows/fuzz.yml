@@ -1,0 +1,78 @@
+name: Fuzz
+
+# Runs each fuzz target for ten minutes a night and opens an issue when one finds
+# a crash. Pull requests that change the targets get a short run.
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  pull_request:
+    paths: [fuzz/**, .github/workflows/fuzz.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    name: Fuzz (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: circuit_file
+            seeds: fuzz/seeds/circuit
+          - target: simulate
+            seeds: fuzz/seeds/circuit
+          - target: catalog
+            seeds: crates/wireyard-core/rules
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install nightly --profile minimal
+      - uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        with:
+          tool: cargo-fuzz
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: fuzz
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: fuzz-corpus-${{ matrix.target }}-
+      - name: Fuzz
+        env:
+          TARGET: ${{ matrix.target }}
+          SEEDS: ${{ github.workspace }}/${{ matrix.seeds }}
+          SECONDS_TO_RUN: ${{ github.event_name == 'pull_request' && 60 || 600 }}
+        run: |
+          mkdir -p "fuzz/corpus/$TARGET"
+          cargo +nightly fuzz run "$TARGET" "$PWD/fuzz/corpus/$TARGET" "$SEEDS" -- -max_total_time="$SECONDS_TO_RUN"
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crash-${{ matrix.target }}
+          path: fuzz/artifacts/${{ matrix.target }}
+      - if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TARGET: ${{ matrix.target }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Fuzzing found a crash in $TARGET"
+          existing=$(gh issue list --repo "$REPO" --state open --search "\"$title\" in:title" --json number --jq length)
+          if [ "$existing" != 0 ]; then
+            echo "Already reported."
+            exit 0
+          fi
+          gh issue create --repo "$REPO" --title "$title" --label bug --label "area: core" --body "The nightly fuzz run failed: $RUN_URL
+
+          The crashing input is attached to the run as \`crash-$TARGET\`. Reproduce it with:
+
+          \`\`\`
+          cargo +nightly fuzz run $TARGET path/to/crash-file
+          \`\`\`"
