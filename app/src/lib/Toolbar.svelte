@@ -1,12 +1,25 @@
 <script lang="ts">
     import Icon from './Icon.svelte';
+    import { circuitDocument } from './document.svelte';
     import { sim, speeds } from './sim.svelte';
 
     function cycleSpeed() {
         sim.speed = speeds[(speeds.indexOf(sim.speed) + 1) % speeds.length];
     }
 
+    const fileShortcuts: Record<string, (shift: boolean) => unknown> = {
+        n: () => circuitDocument.newCircuit(),
+        o: () => circuitDocument.open(),
+        s: (shift) => circuitDocument.save(shift),
+    };
+
     function onkeydown(event: KeyboardEvent) {
+        const shortcut = fileShortcuts[event.key.toLowerCase()];
+        if ((event.ctrlKey || event.metaKey) && shortcut) {
+            event.preventDefault();
+            shortcut(event.shiftKey);
+            return;
+        }
         if (event.target instanceof HTMLInputElement) return;
         if (event.code === 'Space') {
             event.preventDefault();
@@ -21,7 +34,10 @@
 
 <header>
     <div class="brand"><Icon name="logo" size={18} /> Wireyard</div>
-    <span class="file">Untitled circuit</span>
+    <span class="file" title={circuitDocument.path ?? undefined}>
+        {circuitDocument.title}
+        {#if circuitDocument.dirty}<span class="dirty" title="Unsaved changes"></span>{/if}
+    </span>
 
     <div class="transport">
         <button
@@ -39,6 +55,18 @@
             t = {(sim.snapshot.ticks / 10).toFixed(1)} s <small>tick {sim.snapshot.ticks}</small>
         </span>
         <button class="speed" title="Simulation speed" onclick={cycleSpeed}>{sim.speed}×</button>
+    </div>
+
+    <div class="files">
+        <button title="New circuit (Ctrl+N)" onclick={() => circuitDocument.newCircuit()}>
+            <Icon name="file" size={15} />
+        </button>
+        <button title="Open (Ctrl+O)" onclick={() => circuitDocument.open()}>
+            <Icon name="folder" size={15} />
+        </button>
+        <button title="Save (Ctrl+S)" onclick={() => circuitDocument.save()}>
+            <Icon name="save" size={15} />
+        </button>
     </div>
 </header>
 
@@ -63,7 +91,20 @@
         letter-spacing: -0.01em;
     }
     .file {
+        display: flex;
+        align-items: center;
+        gap: 8px;
         color: var(--dim);
+    }
+    .dirty {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--dim);
+    }
+    .files {
+        display: flex;
+        gap: 2px;
     }
     .transport {
         display: flex;

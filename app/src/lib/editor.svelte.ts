@@ -59,6 +59,36 @@ class Editor {
         this.nodes = [...this.nodes.map((n) => ({ ...n, selected: false })), node];
     }
 
+    clear() {
+        this.nodes = [];
+        this.edges = [];
+    }
+
+    /** Replaces everything on the canvas, e.g. with a circuit from a file. */
+    replace(circuit: CircuitData, layout: Record<string, [number, number]>) {
+        this.nodes = circuit.parts.map((part, i) => {
+            const [x, y] = layout[part.id] ?? [(i % 6) * 220, Math.floor(i / 6) * 176];
+            return {
+                id: part.id,
+                type: 'part',
+                position: { x, y },
+                data: { kind: part.kind, params: part.params },
+            };
+        });
+        this.edges = circuit.wires.map(({ from, to }) => {
+            const [source, sourceHandle] = split(from);
+            const [target, targetHandle] = split(to);
+            return {
+                id: `${from}->${to}`,
+                type: 'power',
+                source,
+                sourceHandle,
+                target,
+                targetHandle,
+            };
+        });
+    }
+
     setParam(id: string, name: string, value: number) {
         this.nodes = this.nodes.map((n) =>
             n.id === id
@@ -87,6 +117,12 @@ class Editor {
         while (taken.has(`${kind}${n}`)) n++;
         return `${kind}${n}`;
     }
+}
+
+/** Splits `part.port` at the first dot; part ids can't contain one. */
+function split(port: string): [string, string] {
+    const dot = port.indexOf('.');
+    return [port.slice(0, dot), port.slice(dot + 1)];
 }
 
 export const editor = new Editor();
