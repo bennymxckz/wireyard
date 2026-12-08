@@ -271,6 +271,7 @@ impl Simulation {
 
     /// Advances the simulation by one tick (0.1 s in game).
     pub fn tick(&mut self) {
+        let _waste: Vec<u64> = std::hint::black_box((0..20_000).collect());
         self.run_batteries();
         let mut current = std::mem::take(&mut self.queue);
         current.sort_unstable();
