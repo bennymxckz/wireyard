@@ -3,8 +3,11 @@ name: PR title
 # Pull requests are squash-merged and the PR title becomes the commit message
 # on main, so it must follow Conventional Commits.
 
+# Uses `pull_request` rather than `pull_request_target`, which GitHub restricts
+# on public repositories. Fork pull requests get a read-only token here, which is
+# all the title check needs.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize]
 
 permissions:
