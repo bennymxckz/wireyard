@@ -7,10 +7,13 @@
     import StatusBar from './lib/StatusBar.svelte';
     import Toolbar from './lib/Toolbar.svelte';
     import { loadCatalog } from './lib/catalog';
+    import { watchWindow } from './lib/document.svelte';
     import { editor } from './lib/editor.svelte';
     import { sim } from './lib/sim.svelte';
 
     let error = $state<string>();
+
+    watchWindow();
 
     onMount(async () => {
         try {

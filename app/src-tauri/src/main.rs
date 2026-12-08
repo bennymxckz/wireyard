@@ -1,8 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod document;
 mod live;
 
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::Mutex;
 
 use serde::Serialize;
@@ -10,7 +12,8 @@ use tauri::State;
 use wireyard_core::Catalog;
 use wireyard_core::catalog::{Category, Confidence, ParamSpec};
 
-use live::{CircuitData, Live, Snapshot};
+use document::{CircuitData, Document};
+use live::{Live, Snapshot};
 
 /// The circuit open in the editor, once one has loaded.
 type Session = Mutex<Option<Live>>;
@@ -93,10 +96,28 @@ fn settle(live: State<'_, Session>) -> Option<Snapshot> {
     Some(live.snapshot())
 }
 
+#[tauri::command]
+fn open_circuit(path: PathBuf) -> Result<Document, String> {
+    document::open(&path)
+}
+
+#[tauri::command]
+fn save_circuit(path: PathBuf, document: Document) -> Result<(), String> {
+    document::save(&path, document, Catalog::vanilla().ruleset())
+}
+
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(Session::new(None))
-        .invoke_handler(tauri::generate_handler![catalog, load, step, settle])
+        .invoke_handler(tauri::generate_handler![
+            catalog,
+            load,
+            step,
+            settle,
+            open_circuit,
+            save_circuit
+        ])
         .run(tauri::generate_context!())
         .expect("failed to start Wireyard");
 }

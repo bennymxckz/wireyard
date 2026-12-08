@@ -2,32 +2,11 @@
 
 use std::collections::BTreeMap;
 
-use serde::{Deserialize, Serialize};
-use wireyard_core::circuit::CircuitError;
+use serde::Serialize;
 use wireyard_core::sim::Cut;
 use wireyard_core::{Catalog, Circuit, Port, Simulation};
 
-/// A circuit as the editor sends it.
-#[derive(Debug, Deserialize)]
-pub struct CircuitData {
-    parts: Vec<PartData>,
-    wires: Vec<WireData>,
-}
-
-#[derive(Debug, Deserialize)]
-struct PartData {
-    id: String,
-    kind: String,
-    #[serde(default)]
-    params: BTreeMap<String, i64>,
-}
-
-/// Ports written as `part.port`.
-#[derive(Debug, Deserialize)]
-struct WireData {
-    from: String,
-    to: String,
-}
+use crate::document::CircuitData;
 
 #[derive(Debug)]
 pub struct Live {
@@ -59,16 +38,7 @@ impl Live {
         catalog: &'static Catalog,
         previous: Option<&Live>,
     ) -> Result<Live, Vec<String>> {
-        let error = |e: CircuitError| vec![e.to_string()];
-        let mut circuit = Circuit::new();
-        for part in data.parts {
-            circuit.add_part(part.id, part.kind).map_err(error)?.params = part.params;
-        }
-        for wire in data.wires {
-            let from = wire.from.parse::<Port>().map_err(error)?;
-            let to = wire.to.parse::<Port>().map_err(error)?;
-            circuit.connect(from, to).map_err(error)?;
-        }
+        let circuit = data.build().map_err(|e| vec![e.to_string()])?;
         let mut sim = Simulation::new(&circuit, catalog)
             .map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>())?;
         if let Some(previous) = previous {
