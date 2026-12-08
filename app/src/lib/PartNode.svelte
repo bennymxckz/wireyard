@@ -1,28 +1,33 @@
 <script lang="ts">
     import { Handle, Position, type NodeProps } from '@xyflow/svelte';
-    import Icon from './Icon.svelte';
+    import PartIcon from './PartIcon.svelte';
     import { editor, type PartNode } from './editor.svelte';
-    import { partIcon } from './icons';
     import { cutReasons, sim } from './sim.svelte';
 
     let { id, data, selected }: NodeProps<PartNode> = $props();
 
     let spec = $derived(editor.spec(data.kind));
     let live = $derived(sim.snapshot.parts[id]);
+    let params = $derived(Object.entries(data.params));
 </script>
 
 {#if spec}
-    <div class="node" class:selected class:off={live?.on === false}>
-        <div class="head">
-            <span class="icon"><Icon name={partIcon(spec)} /></span>
-            <div class="title">
-                <b>{spec.name}</b>
-                <small>{id}</small>
+    <div class="node" class:selected class:on={live?.on} class:off={live?.on === false}>
+        <div class="badge"><PartIcon part={spec} size={44} /></div>
+        {#if live?.on != null}
+            <span class="state" title={live.on ? 'On' : 'Off'}></span>
+        {/if}
+        <b class="name">{editor.label(id, data.kind)}</b>
+        {#if spec.consumption || params.length}
+            <div class="sub">
+                {#if spec.consumption}
+                    <span>Uses <b>{spec.consumption} rW</b></span>
+                {/if}
+                {#each params as [name, value] (name)}
+                    <span>{name} <b>{value}</b></span>
+                {/each}
             </div>
-            {#if live?.on != null}
-                <span class="state" class:on={live.on} title={live.on ? 'On' : 'Off'}></span>
-            {/if}
-        </div>
+        {/if}
         <div class="ports">
             <div>
                 {#each spec.inputs as name (name)}
@@ -55,25 +60,18 @@
                 {/each}
             </div>
         </div>
-        {#if spec.consumption || Object.keys(data.params).length}
-            <div class="foot">
-                {#if spec.consumption}
-                    <span>Uses <b>{spec.consumption} rW</b></span>
-                {/if}
-                {#each Object.entries(data.params) as [name, value] (name)}
-                    <span>{name} <b>{value}</b></span>
-                {/each}
-            </div>
-        {/if}
     </div>
 {/if}
 
 <style>
     .node {
-        width: 184px;
+        position: relative;
+        width: 172px;
+        margin-top: 28px;
+        padding: 34px 0 5px;
         background: var(--node);
         border: 1px solid var(--node-line);
-        border-radius: var(--radius);
+        border-radius: 14px;
         box-shadow:
             0 1px 0 #0005,
             0 8px 24px #0004;
@@ -84,66 +82,78 @@
             0 0 0 3px #ffffff22,
             0 8px 24px #0004;
     }
-    .node.off {
-        opacity: 0.8;
-    }
-    .head {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        padding: 8px 10px;
-        background: var(--node-head);
-        border-bottom: 1px solid var(--line);
-        border-radius: var(--radius) var(--radius) 0 0;
-    }
-    .icon {
+    .badge {
+        position: absolute;
+        top: -28px;
+        left: 50%;
         display: grid;
         place-items: center;
-        flex: none;
-        width: 26px;
-        height: 26px;
-        border-radius: 7px;
+        width: 60px;
+        height: 54px;
+        transform: translateX(-50%);
         background: var(--panel-2);
-        color: var(--text);
+        border: 1px solid var(--node-line);
+        border-radius: 14px;
+        transition:
+            border-color 0.2s,
+            box-shadow 0.2s;
     }
-    .title {
-        min-width: 0;
+    .node.on .badge {
+        border-color: #55555c;
+        box-shadow: 0 0 18px #ffffff1f;
     }
-    .title b {
+    .node.off .badge :global(img) {
+        filter: saturate(0.4) brightness(0.8);
+    }
+    .state {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #4a4a50;
+    }
+    .node.on .state {
+        background: var(--power);
+        box-shadow: 0 0 0 3px #ffffff1a;
+    }
+    .name {
         display: block;
+        padding: 0 12px;
         font-weight: 500;
+        text-align: center;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
     }
-    .title small {
-        display: block;
-        font: 11px var(--font-num);
+    .sub {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0 10px;
+        margin-top: 1px;
+        padding: 0 12px;
+        font-size: 11px;
         color: var(--faint);
     }
-    .state {
-        flex: none;
-        width: 8px;
-        height: 8px;
-        margin-left: auto;
-        border-radius: 50%;
-        background: var(--off, #4a4a50);
-    }
-    .state.on {
-        background: var(--power);
-        box-shadow: 0 0 0 3px #ffffff1a;
+    .sub b {
+        font: 500 11px var(--font-num);
+        color: var(--dim);
     }
     .ports {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        padding: 5px 0;
+        margin-top: 8px;
+        padding-top: 4px;
+        border-top: 1px solid var(--line);
     }
     .port {
         position: relative;
         display: flex;
         align-items: center;
         gap: 6px;
-        height: 24px;
+        height: 22px;
         padding: 0 12px;
         font-size: 11.5px;
         color: var(--dim);
@@ -161,19 +171,6 @@
     }
     .value.zero {
         color: var(--faint);
-    }
-    .foot {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 12px;
-        padding: 7px 10px;
-        border-top: 1px solid var(--line);
-        font-size: 11px;
-        color: var(--dim);
-    }
-    .foot b {
-        font: 500 11px var(--font-num);
-        color: var(--text);
     }
     .node :global(.svelte-flow__handle) {
         width: 10px;

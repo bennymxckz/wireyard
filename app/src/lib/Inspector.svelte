@@ -28,10 +28,7 @@
     {#if node && spec}
         <section class="head">
             <span class="icon"><PartIcon part={spec} size={30} /></span>
-            <div>
-                <b>{spec.name}</b>
-                <small title={spec.kind}>{node.id}</small>
-            </div>
+            <b title={node.id}>{editor.label(node.id, node.data.kind)}</b>
         </section>
 
         {#if Object.keys(spec.params).length}
@@ -131,10 +128,6 @@
         display: block;
         font-size: 14px;
         font-weight: 600;
-    }
-    .head small {
-        font: 11px var(--font-num);
-        color: var(--faint);
     }
     h4 {
         display: flex;
