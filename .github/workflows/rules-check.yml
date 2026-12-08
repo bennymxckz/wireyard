@@ -1,0 +1,43 @@
+name: Rules check
+
+# Rust updates on the first Thursday of each month, and any update can change how
+# electricity works. On that day this opens an issue to check the rules against
+# the patch notes.
+on:
+  schedule:
+    # Updates usually go out at 19:00 UTC.
+    - cron: "0 21 * * 4"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  issue:
+    name: Open issue
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = schedule ] && [ "$(date -u +%-d)" -gt 7 ]; then
+            echo "Not the first Thursday of the month."
+            exit 0
+          fi
+          title="Check the rules against the $(date -u '+%B %Y') update"
+          existing=$(gh issue list --repo "$REPO" --state all --search "\"$title\" in:title" --json number --jq length)
+          if [ "$existing" != 0 ]; then
+            echo "Already opened."
+            exit 0
+          fi
+          gh issue create --repo "$REPO" --title "$title" --label "area: rules" --body "$(cat <<'BODY'
+          This month's game update is out. Check whether it changed anything Wireyard simulates.
+
+          - [ ] Read the patch notes on https://rust.facepunch.com/news and the community update for anything about electricity, batteries, or the parts in `rules/vanilla.toml`.
+          - [ ] If a value or rule changed, update `crates/wireyard-core/rules/vanilla.toml` with a source, bump `ruleset` (e.g. `vanilla-2027-01`) and add or fix a test.
+          - [ ] Check anything marked `unverified` that the update touched, and open a `rules: mismatch` issue for anything that can't be settled from the notes.
+          - [ ] Close this issue, saying what changed (or that nothing did).
+          BODY
+          )"
