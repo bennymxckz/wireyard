@@ -415,25 +415,20 @@ impl Simulation {
                     battery.cooldown = BATTERY_COOLDOWN;
                 }
             }
-            if battery.output_now() != part.outputs[0] {
+            if battery.output_now() != part.outputs[0] || battery.full_signal() != part.outputs[1] {
                 self.enqueue(i);
             }
         }
     }
 
-    /// The battery's Active Usage: what the powered parts downstream of it use,
+    /// The battery's Active Usage: what the powered parts downstream of `out` use,
     /// up to its output. Control inputs, gate inputs that aren't winning and
     /// anything past another battery add nothing; a battery downstream that is
     /// charging counts as 4× its output.
     fn active_usage(&self, battery: usize) -> u32 {
         let mut usage = 0u32;
         let mut seen = vec![false; self.parts.len()];
-        let mut stack: Vec<(usize, usize)> = self.parts[battery]
-            .targets
-            .iter()
-            .flatten()
-            .copied()
-            .collect();
+        let mut stack: Vec<(usize, usize)> = self.parts[battery].targets[0].into_iter().collect();
         while let Some((i, input)) = stack.pop() {
             let part = &self.parts[i];
             if seen[i] || part.controls[input] || part.cuts[input].is_some() {
@@ -599,6 +594,10 @@ impl Logic {
 }
 
 impl Battery {
+    fn full_signal(&self) -> u32 {
+        u32::from(self.charge >= self.capacity)
+    }
+
     fn output_now(&self) -> u32 {
         if self.cooldown == 0 && self.charge >= BATTERY_EMPTY {
             self.output
@@ -740,6 +739,7 @@ impl SimPart {
             }
             Logic::Battery(battery) => {
                 self.outputs[0] = battery.output_now();
+                self.outputs[1] = battery.full_signal();
                 self.on = self.outputs[0] > 0;
             }
             Logic::MemoryCell { set } => {
@@ -1571,7 +1571,16 @@ mod tests {
     fn an_empty_battery_gives_nothing() {
         let mut c = Circuit::new();
         battery(&mut c, "bat", "small_battery", 0);
-        assert_eq!(out(&settled(&c), "bat.out"), 0);
+        let sim = settled(&c);
+        assert_eq!([out(&sim, "bat.out"), out(&sim, "bat.full")], [0, 0]);
+    }
+
+    #[test]
+    fn a_full_battery_signals_on_its_full_output() {
+        let mut c = Circuit::new();
+        battery(&mut c, "bat", "small_battery", 400);
+        let sim = settled(&c);
+        assert_eq!([out(&sim, "bat.out"), out(&sim, "bat.full")], [15, 1]);
     }
 
     #[test]
