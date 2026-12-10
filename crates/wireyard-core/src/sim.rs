@@ -376,16 +376,32 @@ impl Simulation {
     /// every battery. A battery whose output should change is queued.
     fn run_batteries(&mut self) {
         let second = self.ticks % TICKS_PER_SECOND == 0;
+        // Every battery's usage is read before any charge changes, so the
+        // result doesn't depend on the order batteries are processed in.
+        let usages: Vec<u32> = if second {
+            self.batteries
+                .iter()
+                .map(|&i| self.active_usage(i))
+                .collect()
+        } else {
+            Vec::new()
+        };
         for k in 0..self.batteries.len() {
             let i = self.batteries[k];
-            let usage = if second { self.active_usage(i) } else { 0 };
             let part = &mut self.parts[i];
             let Logic::Battery(battery) = &mut part.logic else {
                 continue;
             };
             battery.cooldown = battery.cooldown.saturating_sub(1);
             if second {
-                let taken = part.inputs[0].min(battery.output * CHARGE_RATE_FACTOR);
+                let usage = usages.get(k).copied().unwrap_or(0);
+                // A full battery takes nothing in, so one that is also in use
+                // dips below full and charges again the next second.
+                let taken = if battery.charge < battery.capacity {
+                    part.inputs[0].min(battery.output * CHARGE_RATE_FACTOR)
+                } else {
+                    0
+                };
                 let gained = u64::from(taken) * CHARGE_KEPT_PER_MILLE;
                 let drained = if part.outputs[0] > 0 {
                     u64::from(usage) * 1_000
@@ -1651,6 +1667,22 @@ mod tests {
         let sim = settled(&c);
         assert_eq!(sim.cut(&"bat.in".parse().unwrap()), None);
         assert_eq!(sim.cut(&"lamp.in".parse().unwrap()), None);
+    }
+
+    #[test]
+    fn a_full_battery_in_use_draws_from_the_one_feeding_it() {
+        let mut c = circuit(&[("lamp", "simple_light")], &[]);
+        battery(&mut c, "feed", "small_battery", 400);
+        battery(&mut c, "store", "small_battery", 400);
+        for wire in ["feed.out -> store.in", "store.out -> lamp.in"] {
+            let (from, to) = wire.split_once(" -> ").unwrap();
+            c.connect(from.parse().unwrap(), to.parse().unwrap())
+                .unwrap();
+        }
+        let mut sim = Simulation::new(&c, Catalog::vanilla()).unwrap();
+        run(&mut sim, 101);
+        let drained = 400.0 * 60.0 - charge_seconds(&sim, "feed");
+        assert_eq!(drained, 75.0, "15 rW·s every other second");
     }
 
     #[test]
