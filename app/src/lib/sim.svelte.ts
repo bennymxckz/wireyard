@@ -11,6 +11,7 @@ export interface PartState {
     /** Battery charge in rW·min. */
     charge: number | null;
     count: number | null;
+    fuel: number | null;
 }
 
 export interface Snapshot {

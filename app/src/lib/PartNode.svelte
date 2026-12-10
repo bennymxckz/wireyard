@@ -69,6 +69,10 @@
                 Charge <b>{Math.floor((live.charge / spec.battery.capacity) * 100)}%</b>
             </span>
         </div>
+    {:else if live?.fuel != null}
+        <div class="sub">
+            <span>Fuel <b>{live.fuel}</b></span>
+        </div>
     {:else if live?.count != null}
         <div class="sub">
             <span>

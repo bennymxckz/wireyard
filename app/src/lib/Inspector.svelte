@@ -102,6 +102,10 @@
                     <dt>charge</dt>
                     <dd>{Math.floor(live.charge)} / {spec.battery.capacity} rW·min</dd>
                 {/if}
+                {#if live?.fuel != null}
+                    <dt>fuel</dt>
+                    <dd>{live.fuel}</dd>
+                {/if}
                 {#if live?.count != null}
                     <dt>count</dt>
                     <dd>{live.count}</dd>
