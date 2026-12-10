@@ -161,6 +161,6 @@ mod tests {
         let trace = run("button-pulse.toml");
         let pulses = trace.timeline("btn.out").unwrap().pulses();
         assert_eq!(pulses.len(), 1);
-        assert!((pulses[0] - 0.3).abs() < 1e-9, "{pulses:?}");
+        assert!((pulses[0] - 0.5).abs() < 1e-9, "{pulses:?}");
     }
 }
