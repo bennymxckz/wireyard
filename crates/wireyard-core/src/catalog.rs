@@ -190,6 +190,11 @@ impl PartSpec {
             }
             Behavior::StorageMonitor => ports(&["in"], &["out", "passthrough"]),
             Behavior::ReactiveTarget => ports(&["in", "reset", "lower"], &["out"]),
+            Behavior::Toggled => ports(&["in", "on", "off"], &[]),
+            Behavior::Tunnel => ports(
+                &["in1", "in2", "in3", "in4"],
+                &["out1", "out2", "out3", "out4"],
+            ),
             Behavior::Broadcaster => {
                 ports(&["in"], &[])?;
                 param("frequency")
@@ -314,6 +319,12 @@ pub enum Behavior {
     /// Uses `consumption` rW and passes on the rest while something
     /// broadcasts on its `frequency`.
     Receiver,
+    /// Turns on and off without using power: on while `in` has power, and
+    /// when power arrives at `on`; off when `in` loses it, and when power
+    /// arrives at `off`.
+    Toggled,
+    /// Four separate wires through a wall: each `outN` carries what `inN` gets.
+    Tunnel,
     /// Uses `consumption` rW and passes on the rest while lowered. Knocked
     /// down, it gives 1 rW for 0.5 s even without power, and stands back up
     /// after 6 s. Power arriving at `reset` stands it up, at `lower` lowers it.

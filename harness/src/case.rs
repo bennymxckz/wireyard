@@ -146,6 +146,24 @@ fn prefab(kind: &str) -> Option<&'static str> {
         "small_generator" => "small_fuel_generator.deployed",
         "rf_broadcaster" => "rfbroadcaster",
         "rf_receiver" => "rfreceiver",
+        "bulb_string_lights" => "electric.bulbstringlights.deployed",
+        "tripod_spot_light" => "electric.spotlight.tripod.deployed",
+        "twitch_neon_sign" => "neonsigntr.deployed",
+        "laser_light" => "laserlight.deployed",
+        "sound_light" => "soundlight.deployed",
+        "boom_box" => "boombox.deployed",
+        "connected_speaker" => "connectedspeaker.deployed",
+        "telephone" => "telephone.deployed",
+        "microphone_stand" => "microphonestandio.entity",
+        "tesla_coil" => "teslacoil.deployed",
+        "hopper" => "hopper.deployed",
+        "strobe_light" => "strobelight",
+        "snow_machine" => "snowmachine",
+        "fogger" => "fogmachine",
+        "cable_tunnel" => "cabletunnel",
+        "table_lamp" => "electric.tablelamp.deployed",
+        "fluorescent_light" => "electric.fluorescentlight.deployed",
+        "ceiling_fluorescent" => "electric.fluorescentlight.ceiling.deployed",
         _ => return None,
     })
 }
@@ -260,7 +278,8 @@ pub fn signals(file: &CircuitFile, catalog: &Catalog) -> Vec<String> {
             | Behavior::StorageMonitor
             | Behavior::ReactiveTarget
             | Behavior::FuelGenerator
-            | Behavior::Receiver => Some("on"),
+            | Behavior::Receiver
+            | Behavior::Toggled => Some("on"),
             _ => None,
         };
         if let Some(state) = state {

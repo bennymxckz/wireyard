@@ -1,0 +1,50 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Consumers turn on at their draw"
+wires = [
+    "g1.out1 -> neon.in",
+    "g1.out2 -> laser.in",
+    "g1.out3 -> sound.in",
+    "g2.out1 -> speaker.in",
+    "g2.out2 -> phone.in",
+    "g2.out3 -> lamp.in",
+    "g3.out1 -> fluoro.in",
+    "g4.out1 -> bulbs.in",
+    "g4.out2 -> tripod.in",
+    "g4.out3 -> mic.in",
+    "g5.out1 -> hopper.in",
+    "g6.out1 -> boombox.in",
+    "g7.out1 -> tesla.in",
+    "g8.out1 -> ceiling.in",
+    "g9.out1 -> strobe.in",
+    "g9.out2 -> tunnel.in2",
+    "tunnel.out2 -> light.in",
+]
+
+[parts]
+boombox = { type = "boom_box" }
+bulbs = { type = "bulb_string_lights" }
+ceiling = { type = "ceiling_fluorescent" }
+fluoro = { type = "fluorescent_light" }
+g1 = { type = "test_generator", output = 0 }
+g2 = { type = "test_generator", output = 0 }
+g3 = { type = "test_generator", output = 0 }
+g4 = { type = "test_generator", output = 0 }
+g5 = { type = "test_generator", output = 0 }
+g6 = { type = "test_generator", output = 0 }
+g7 = { type = "test_generator", output = 0 }
+g8 = { type = "test_generator", output = 0 }
+g9 = { type = "test_generator", output = 0 }
+hopper = { type = "hopper" }
+lamp = { type = "table_lamp" }
+laser = { type = "laser_light" }
+light = { type = "simple_light" }
+mic = { type = "microphone_stand" }
+neon = { type = "twitch_neon_sign" }
+phone = { type = "telephone" }
+sound = { type = "sound_light" }
+speaker = { type = "connected_speaker" }
+strobe = { type = "strobe_light" }
+tesla = { type = "tesla_coil" }
+tripod = { type = "tripod_spot_light" }
+tunnel = { type = "cable_tunnel" }

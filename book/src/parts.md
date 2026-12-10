@@ -26,6 +26,7 @@ community reference, and **unverified** means sources disagree or there's only o
 | Part | Type | Inputs | Outputs | Power | Settings | Confidence | Notes |
 |---|---|---|---|---|---|---|---|
 | Electrical Branch | `branch` | `in` | `out`, `branch` |  | `amount` (default 2, 1–10000000) | [sourced](https://www.rustafied.com/updates/2024/4/11/fixes-and-forward-progress) | Takes off `amount` even when nothing is wired to `branch`, and that power is lost. Measured on a local server. |
+| Cable Tunnel | `cable_tunnel` | `in1`, `in2`, `in3`, `in4` | `out1`, `out2`, `out3`, `out4` |  |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Takes four wires through a wall: each output carries what its input gets, with nothing taken off. |
 | Root Combiner | `root_combiner` | `in1`, `in2` | `out` |  |  | [sourced](https://rust.facepunch.com/news/waves-of-change) |  |
 | Splitter | `splitter` | `in` | `out1`, `out2`, `out3` |  |  | [sourced](https://rust.facepunch.com/news/waves-of-change) | Splits evenly across connected outputs; the remainder goes to the earliest ones. |
 
@@ -52,11 +53,14 @@ community reference, and **unverified** means sources disagree or there's only o
 |---|---|---|---|---|---|---|---|
 | Audio Alarm | `audio_alarm` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Auto Turret | `auto_turret` | `in` | `target`, `low_ammo`, `no_ammo` | uses 10 rW | `ammo` (default 100, 0–10000)<br>`target` (default 0, 0–1) | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Comes online 2 s after it gets 10 rW and goes offline at once without it. Each output gives 1 rW, but only when `in` is above 10: `target` while online with a target, `low_ammo` at 50 rounds or fewer, including none, and `no_ammo` with none. Each output giving its signal adds 1 rW to what a battery sees it use. `target` and `ammo` stand in for what happens in game. The startup and the empty-turret outputs were measured on a local server. |
+| Boom Box | `boom_box` | `in` |  | uses 10 rW |  | [sourced](https://wiki.rustclash.com/item/boom-box) | Draw and slots read from a local server. Its Toggle Play input and audio output carry no power and are not modeled. |
+| Bulb String Lights | `bulb_string_lights` | `in` | `out` | uses 5 rW |  | [sourced](https://wiki.rustclash.com/item/bulb-string-lights) | Draw and slots read from a local server. |
 | CCTV Camera | `cctv_camera` | `in` |  | uses 3 rW |  | [sourced](https://wiki.facepunch.com/rust/item/cctv.camera) |  |
 | Ceiling Fluorescent Light | `ceiling_fluorescent` | `in` | `out` | uses 2 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Ceiling Light | `ceiling_light` | `in` | `out` | uses 2 rW |  | [sourced](https://rust.facepunch.com/news/waves-of-change) |  |
 | Chandelier | `chandelier` | `in` | `out` | uses 4 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Computer Station | `computer_station` | `in` |  |  |  | [sourced](https://rustrician.io/handbook/) |  |
+| Connected Speaker | `connected_speaker` | `in` |  | uses 1 rW |  | [sourced](https://wiki.rustclash.com/item/connected-speaker) | Draw and slots read from a local server. Its other output carries audio, not power. |
 | Deluxe Christmas Lights | `deluxe_christmas_lights` | `in` | `out` | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Digital Clock | `digital_clock` | `in` | `out` | uses 1 rW |  | [sourced](https://wiki.rustclash.com/item/digital-clock) | When one of its alarms goes off, rings for 5 s and passes on what is left of `in` after its 1 rW while it does. Set an alarm off by hand; game time isn't modeled. The ring was checked on a local server. |
 | Door Controller | `door_controller` | `in`, `open`, `close` | `out` | uses 1 rW |  | [sourced](https://wiki.facepunch.com/rust/item/electric.doorcontroller) | Opens or closes when `open` or `close` changes to a value above 0, while powered. Power arriving opens the door unless `close` has power; losing power closes it unless `open` has power. Door travel time is not modeled. |
@@ -67,13 +71,17 @@ community reference, and **unverified** means sources disagree or there's only o
 | Flasher Light | `flasher_light` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Fluid Switch & Pump | `fluid_switch` | `in` |  |  |  | [unverified](https://rustrician.io/handbook/) | Power goes into its Pump Power input and it has no electrical output. In game it only runs with water flowing through it; Wireyard doesn't model fluids, so it shows as on whenever it has power. |
 | Fluorescent Light | `fluorescent_light` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Fogger-3000 | `fogger` | `in`, `on`, `off` |  |  |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Uses no power. Switches like the strobe light, but only starts with fuel in it, which Wireyard doesn't check. |
 | Fridge | `fridge` | `in` |  | uses 5 rW |  | [verified](https://rustrician.io/handbook/) |  |
 | HBHF Sensor | `hbhf_sensor` | `in` | `out` | uses 1 rW | `players` (default 1, 1–100) | [sourced](https://github.com/MillionthOdin16/RustChangelog) | While it detects players, sends 1 rW per player to `out`, up to what is left of `in` after its 1 rW. `players` sets how many it sees. Which players count depends on its settings in game. Checked on a local server. |
+| Hopper | `hopper` | `in` |  | uses 8 rW |  | [sourced](https://wiki.rustclash.com/item/hopper) | Draw and slots read from a local server. Its industrial slots are not modeled. |
 | Igniter | `igniter` | `in` | `out` | uses 2 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Industrial Conveyor | `industrial_conveyor` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Industrial Crafter | `industrial_crafter` | `in` | `out` | uses 1 rW |  | [sourced](https://rust.facepunch.com/news/waves-of-change) |  |
 | Industrial Wall Light | `industrial_light` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Laser Detector | `laser_detector` | `in` | `out` | uses 1 rW |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | While it detects something in its beam and has at least 1 rW, sends all of `in` to `out`. Turn detection on and off by hand. Checked on a local server. |
+| Laser Light | `laser_light` | `in` |  | uses 1 rW |  | [sourced](https://wiki.rustclash.com/item/laser-light) | Draw and slots read from a local server. Its other output carries audio, not power. |
+| Microphone Stand | `microphone_stand` | `in` |  | uses 5 rW |  | [sourced](https://wiki.rustclash.com/item/microphone-stand) | Draw and slots read from a local server. Its other output carries audio, not power. |
 | Mini Fridge | `mini_fridge` | `in` |  | uses 2 rW |  | [verified](https://rustrician.io/handbook/) |  |
 | Modular Car Lift | `modular_car_lift` | `in` |  | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Large Neon Sign | `neon_sign_large` | `in` | `out` | uses 6 rW |  | [sourced](https://rustrician.io/handbook/) |  |
@@ -92,10 +100,17 @@ community reference, and **unverified** means sources disagree or there's only o
 | Simple Light | `simple_light` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Siren Light | `siren_light` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Smart Alarm | `smart_alarm` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Snow Machine | `snow_machine` | `in`, `on`, `off` |  |  |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Uses no power. Switches like the strobe light, but only starts with fuel in it, which Wireyard doesn't check. |
+| Sound Light | `sound_light` | `in` |  | uses 1 rW |  | [sourced](https://wiki.rustclash.com/item/sound-light) | Draw and slots read from a local server. Its other output carries audio, not power. |
 | Spot Light | `spot_light` | `in` | `out` | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Storage Adaptor | `storage_adaptor` | `in` | `out` | uses 1 rW |  | [verified](https://rustrician.io/handbook/) |  |
 | Storage Monitor | `storage_monitor` | `in` | `out`, `passthrough` | uses 1 rW |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Uses 1 rW and passes the rest to `passthrough`. When what is in the container it sits on changes, `out` gives 1 rW of that for 0.5 s. Checked on a local server. |
-| Table Lamp | `table_lamp` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Strobe Light | `strobe_light` | `in`, `on`, `off` |  |  |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Uses no power. On while `in` has power, and when power arrives at `on`; off when `in` loses power, and when power arrives at `off`. It wears out while on. |
+| Electric Table Lamp | `table_lamp` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Telephone | `telephone` | `in` |  | uses 1 rW |  | [sourced](https://wiki.rustclash.com/item/telephone) | Draw and slots read from a local server. Its other output passes calls, not power. |
+| Tesla Coil | `tesla_coil` | `in` |  | uses 25 rW |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Draws up to 25 rW, and does more damage the more it gets, up to 35 per second. In game it works with less than 25; Wireyard only turns it on at 25. |
+| Tripod Spot Light | `tripod_spot_light` | `in` | `out` | uses 5 rW |  | [sourced](https://wiki.rustclash.com/item/tripod-spot-light) | Draw and slots read from a local server. |
+| Twitch Rivals Neon Sign | `twitch_neon_sign` | `in` | `out` | uses 1 rW |  | [sourced](https://wiki.rustclash.com/item/twitch-rivals-neon-sign) | Draw and slots read from a local server. |
 | Vending Machine | `vending_machine` | `in` |  | uses 5 rW |  | [verified](https://rustrician.io/handbook/) |  |
 | Wall Cabinet | `wall_cabinet` | `in` | `out` | uses 1 rW |  | [verified](https://rustrician.io/handbook/) |  |
 | Water Pump | `water_pump` | `in` |  | uses 5 rW |  | [verified](https://rustrician.io/handbook/) | Its only output carries water, so it has no electrical passthrough. |

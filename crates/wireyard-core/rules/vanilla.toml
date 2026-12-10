@@ -309,7 +309,7 @@ confidence = "sourced"
 source = "https://rustrician.io/handbook/"
 
 [parts.table_lamp]
-name = "Table Lamp"
+name = "Electric Table Lamp"
 category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
@@ -780,3 +780,156 @@ params.frequency = { default = 1, min = 1, max = 9999 }
 confidence = "sourced"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "While something broadcasts on its `frequency`, passes on what is left of `in` after its 1 rW. Checked on a local server."
+
+[parts.bulb_string_lights]
+name = "Bulb String Lights"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 5
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/bulb-string-lights"
+notes = "Draw and slots read from a local server."
+
+[parts.tripod_spot_light]
+name = "Tripod Spot Light"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 5
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/tripod-spot-light"
+notes = "Draw and slots read from a local server."
+
+[parts.twitch_neon_sign]
+name = "Twitch Rivals Neon Sign"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/twitch-rivals-neon-sign"
+notes = "Draw and slots read from a local server."
+
+[parts.laser_light]
+name = "Laser Light"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 1
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/laser-light"
+notes = "Draw and slots read from a local server. Its other output carries audio, not power."
+
+[parts.sound_light]
+name = "Sound Light"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 1
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/sound-light"
+notes = "Draw and slots read from a local server. Its other output carries audio, not power."
+
+[parts.boom_box]
+name = "Boom Box"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 10
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/boom-box"
+notes = "Draw and slots read from a local server. Its Toggle Play input and audio output carry no power and are not modeled."
+
+[parts.connected_speaker]
+name = "Connected Speaker"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 1
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/connected-speaker"
+notes = "Draw and slots read from a local server. Its other output carries audio, not power."
+
+[parts.telephone]
+name = "Telephone"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 1
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/telephone"
+notes = "Draw and slots read from a local server. Its other output passes calls, not power."
+
+[parts.microphone_stand]
+name = "Microphone Stand"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 5
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/microphone-stand"
+notes = "Draw and slots read from a local server. Its other output carries audio, not power."
+
+[parts.tesla_coil]
+name = "Tesla Coil"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 25
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Draws up to 25 rW, and does more damage the more it gets, up to 35 per second. In game it works with less than 25; Wireyard only turns it on at 25."
+
+[parts.hopper]
+name = "Hopper"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 8
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/hopper"
+notes = "Draw and slots read from a local server. Its industrial slots are not modeled."
+
+[parts.strobe_light]
+name = "Strobe Light"
+category = "consumer"
+behavior = "toggled"
+inputs = ["in", "on", "off"]
+controls = ["on", "off"]
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Uses no power. On while `in` has power, and when power arrives at `on`; off when `in` loses power, and when power arrives at `off`. It wears out while on."
+
+[parts.snow_machine]
+name = "Snow Machine"
+category = "consumer"
+behavior = "toggled"
+inputs = ["in", "on", "off"]
+controls = ["on", "off"]
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Uses no power. Switches like the strobe light, but only starts with fuel in it, which Wireyard doesn't check."
+
+[parts.fogger]
+name = "Fogger-3000"
+category = "consumer"
+behavior = "toggled"
+inputs = ["in", "on", "off"]
+controls = ["on", "off"]
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Uses no power. Switches like the strobe light, but only starts with fuel in it, which Wireyard doesn't check."
+
+[parts.cable_tunnel]
+name = "Cable Tunnel"
+category = "distribution"
+behavior = "tunnel"
+inputs = ["in1", "in2", "in3", "in4"]
+outputs = ["out1", "out2", "out3", "out4"]
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Takes four wires through a wall: each output carries what its input gets, with nothing taken off."

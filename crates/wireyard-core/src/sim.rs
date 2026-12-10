@@ -112,6 +112,10 @@ enum Logic {
     },
     Target(Target),
     Generator(Generator),
+    Toggled {
+        on: bool,
+    },
+    Tunnel,
     Broadcaster {
         frequency: u32,
         broadcasting: bool,
@@ -371,6 +375,8 @@ impl Simulation {
                     consumption: spec.consumption,
                     left: 0,
                 },
+                Behavior::Toggled => Logic::Toggled { on: false },
+                Behavior::Tunnel => Logic::Tunnel,
                 Behavior::Broadcaster => Logic::Broadcaster {
                     frequency: param("frequency"),
                     broadcasting: false,
@@ -871,7 +877,11 @@ impl Simulation {
     pub fn is_on(&self, part: &str) -> Option<bool> {
         let part = &self.parts[*self.index.get(part)?];
         match part.logic {
-            Logic::Splitter | Logic::Branch { .. } | Logic::Combiner | Logic::Blocker => None,
+            Logic::Splitter
+            | Logic::Branch { .. }
+            | Logic::Combiner
+            | Logic::Blocker
+            | Logic::Tunnel => None,
             _ => Some(part.on),
         }
     }
@@ -1013,6 +1023,7 @@ impl Logic {
             (Logic::StorageMonitor { consumption, .. }, Logic::StorageMonitor { left, .. }) => {
                 Logic::StorageMonitor { consumption, left }
             }
+            (Logic::Toggled { .. }, old @ Logic::Toggled { .. }) => old,
             (Logic::Generator(new), Logic::Generator(old)) if new.start == old.start => {
                 Logic::Generator(Generator {
                     output: new.output,
@@ -1239,6 +1250,18 @@ impl SimPart {
                     0
                 },
             },
+            Logic::Toggled { mut on } => {
+                if self.inputs[0] != self.previous[0] {
+                    on = self.inputs[0] > 0;
+                }
+                if self.changed_to_power(1) {
+                    on = true;
+                }
+                if self.changed_to_power(2) {
+                    on = false;
+                }
+                Logic::Toggled { on }
+            }
             Logic::Broadcaster { frequency, .. } => Logic::Broadcaster {
                 frequency,
                 broadcasting: self.inputs[0] > 0,
@@ -1453,6 +1476,8 @@ impl SimPart {
                 self.outputs[1] = rest - self.outputs[0];
             }
             Logic::Broadcaster { broadcasting, .. } => self.on = broadcasting,
+            Logic::Toggled { on } => self.on = on,
+            Logic::Tunnel => self.outputs.clone_from(&self.inputs),
             Logic::Receiver {
                 consumption,
                 signal,
@@ -2889,5 +2914,50 @@ mod tests {
         sim.press("b");
         sim.tick();
         assert_eq!(out(&sim, "rx.out"), 0);
+    }
+
+    #[test]
+    fn toggled_parts_follow_in_on_and_off() {
+        let mut c = circuit(
+            &[("go", "button"), ("halt", "button"), ("s", "strobe_light")],
+            &[],
+        );
+        for wire in ["go.out -> s.on", "halt.out -> s.off"] {
+            let (from, to) = wire.split_once(" -> ").unwrap();
+            c.connect(from.parse().unwrap(), to.parse().unwrap())
+                .unwrap();
+        }
+        let mut sim = settled(&c);
+        assert_eq!(sim.is_on("s"), Some(false));
+        sim.press("go");
+        sim.settle(30).unwrap();
+        assert_eq!(sim.is_on("s"), Some(true));
+        sim.press("halt");
+        sim.settle(30).unwrap();
+        assert_eq!(sim.is_on("s"), Some(false));
+
+        let sim = settled(&powered_part_at("strobe_light", 1, "in"));
+        assert_eq!(sim.is_on("p"), Some(true));
+    }
+
+    #[test]
+    fn cable_tunnel_passes_each_wire_through() {
+        let sim = settled(&powered_part_at("cable_tunnel", 7, "in3"));
+        assert_eq!(
+            ["out1", "out2", "out3", "out4"].map(|o| out(&sim, &format!("p.{o}"))),
+            [0, 0, 7, 0]
+        );
+    }
+
+    fn powered_part_at(kind: &str, power: i64, input: &str) -> Circuit {
+        let mut c = Circuit::new();
+        generator(&mut c, "gen", power);
+        c.add_part("p", kind).unwrap();
+        c.connect(
+            "gen.out1".parse().unwrap(),
+            format!("p.{input}").parse().unwrap(),
+        )
+        .unwrap();
+        c
     }
 }
