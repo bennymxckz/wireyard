@@ -1,6 +1,6 @@
 import type { Category, PartInfo } from './catalog';
 
-// 24x24 stroke icons, drawn at stroke-width 1.8.
+// 24x24 stroke icons, drawn at stroke-width 1.5.
 const paths = {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     wind: '<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',

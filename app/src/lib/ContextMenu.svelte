@@ -42,12 +42,19 @@
     .menu {
         position: fixed;
         z-index: 20;
-        min-width: 180px;
+        min-width: 192px;
         padding: 4px;
         border: 1px solid var(--line-2);
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius);
         background: var(--panel);
         box-shadow: 0 8px 24px #0006;
+        animation: open 160ms var(--ease);
+    }
+    @keyframes open {
+        from {
+            opacity: 0;
+            transform: translateY(-4px);
+        }
     }
     button {
         display: flex;
@@ -55,12 +62,16 @@
         justify-content: space-between;
         gap: 16px;
         width: 100%;
-        padding: 6px 8px;
+        height: 32px;
+        padding: 0 8px;
         border: 0;
-        border-radius: 4px;
+        border-radius: var(--radius-sm);
         background: none;
         text-align: left;
         cursor: pointer;
+        transition:
+            background-color 120ms var(--ease),
+            color 120ms var(--ease);
     }
     button:hover {
         background: var(--panel-2);
@@ -69,7 +80,7 @@
         color: var(--bad);
     }
     kbd {
-        font: 11px var(--font-num);
+        font: 12px var(--font-num);
         color: var(--faint);
     }
 </style>
