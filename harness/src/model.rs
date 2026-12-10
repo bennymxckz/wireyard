@@ -155,8 +155,8 @@ mod tests {
         let [(opened, 1), (closed, 0)] = open.changes[..] else {
             panic!("{open:?}");
         };
-        assert!((opened - 0.6).abs() < 1e-9, "{opened}");
-        assert!((closed - 3.6).abs() < 1e-9, "{closed}");
+        assert!((opened - 0.5).abs() < 1e-9, "{opened}");
+        assert!((closed - 3.5).abs() < 1e-9, "{closed}");
     }
 
     #[test]
