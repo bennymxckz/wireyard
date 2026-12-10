@@ -3,6 +3,7 @@
 pub mod catalog;
 pub mod circuit;
 pub mod file;
+pub mod layout;
 pub mod sim;
 
 pub use catalog::Catalog;
