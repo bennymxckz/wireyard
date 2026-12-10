@@ -93,23 +93,21 @@
             {#if items.length}
                 <section>
                     <h4>{title}<span>{items.length}</span></h4>
-                    <div class="grid">
-                        {#each items as part (part.kind)}
-                            <div
-                                class="item"
-                                title="Drag onto the canvas, or click to add"
-                                role="button"
-                                tabindex="-1"
-                                onpointerdown={(e) => onpointerdown(e, part)}
-                            >
-                                <PartIcon {part} size={44} />
-                                <span class="name">{part.name}</span>
-                                {#if part.category === 'consumer'}
-                                    <span class="rw">{part.consumption}</span>
-                                {/if}
-                            </div>
-                        {/each}
-                    </div>
+                    {#each items as part (part.kind)}
+                        <div
+                            class="item"
+                            title="Drag onto the canvas, or click to add"
+                            role="button"
+                            tabindex="-1"
+                            onpointerdown={(e) => onpointerdown(e, part)}
+                        >
+                            <span class="icon"><PartIcon {part} size={24} /></span>
+                            <span class="name">{part.name}</span>
+                            {#if part.category === 'consumer'}
+                                <span class="rw">{part.consumption}</span>
+                            {/if}
+                        </div>
+                    {/each}
                 </section>
             {/if}
         {/each}
@@ -140,7 +138,7 @@
         align-items: center;
         gap: 8px;
         height: 32px;
-        margin: 12px;
+        margin: 12px 12px 4px;
         padding: 0 4px 0 8px;
         border: 1px solid var(--line);
         border-radius: var(--radius);
@@ -176,15 +174,15 @@
     }
     .list {
         overflow: auto;
-        padding: 0 12px 16px;
+        padding: 0 8px 12px;
     }
-    section + section {
-        margin-top: 20px;
+    section {
+        margin-top: 16px;
     }
     h4 {
         display: flex;
         justify-content: space-between;
-        padding: 0 4px 8px;
+        padding: 0 8px 4px;
         font-size: 12px;
         font-weight: 500;
         color: var(--faint);
@@ -192,56 +190,43 @@
     h4 span {
         font: 12px var(--font-num);
     }
-    .grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 4px;
-    }
     .item {
-        position: relative;
         display: flex;
-        flex-direction: column;
         align-items: center;
         gap: 8px;
-        height: 108px;
-        padding: 12px 8px;
-        border: 1px solid transparent;
-        border-radius: var(--radius);
-        background: var(--input);
+        height: 36px;
+        padding: 0 8px 0 4px;
+        border-radius: 6px;
         color: var(--dim);
         cursor: grab;
         transition:
             background-color 120ms var(--ease),
-            border-color 120ms var(--ease),
             color 120ms var(--ease);
     }
+    .item + .item {
+        margin-top: 2px;
+    }
     .item:hover {
-        border-color: var(--line-2);
         background: var(--panel-2);
         color: var(--text);
     }
-    .item :global(img),
-    .item :global(svg) {
+    .icon {
+        display: grid;
+        place-items: center;
         flex: none;
-        transition: transform 180ms var(--ease);
-    }
-    .item:hover :global(img) {
-        transform: translateY(-2px);
+        width: 28px;
+        height: 28px;
+        color: var(--faint);
     }
     .name {
-        display: -webkit-box;
+        white-space: nowrap;
         overflow: hidden;
-        font-size: 12px;
-        line-height: 16px;
-        text-align: center;
-        -webkit-line-clamp: 2;
-        line-clamp: 2;
-        -webkit-box-orient: vertical;
+        text-overflow: ellipsis;
     }
     .rw {
-        position: absolute;
-        top: 4px;
-        right: 8px;
+        flex: none;
+        margin-left: auto;
+        white-space: nowrap;
         font: 12px var(--font-num);
         color: var(--faint);
     }
@@ -265,7 +250,7 @@
         cursor: grabbing;
     }
     .empty {
-        padding: 12px 4px;
+        padding: 12px 8px;
         color: var(--faint);
     }
 </style>

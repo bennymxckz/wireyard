@@ -14,29 +14,6 @@
         unverified: 'Unverified',
     };
 
-    const categoryLabel = {
-        source: 'Source',
-        distribution: 'Distribution',
-        logic: 'Logic',
-        consumer: 'Consumer',
-    };
-
-    // The one figure that says most about the part right now.
-    let reading = $derived.by(() => {
-        if (!spec || !live) return;
-        if (spec.battery && live.charge != null) {
-            const share = live.charge / spec.battery.capacity;
-            return { value: Math.floor(share * 100), unit: '%', label: 'charged', share };
-        }
-        if (spec.category === 'consumer') {
-            const value = Math.max(0, ...Object.values(live.inputs));
-            const share = spec.consumption ? Math.min(1, value / spec.consumption) : undefined;
-            return { value, unit: 'rW', label: `in of ${spec.consumption} rW needed`, share };
-        }
-        const value = Object.values(live.outputs).reduce((a, b) => a + b, 0);
-        return { value, unit: 'rW', label: 'out' };
-    });
-
     function clamp(value: number, min: number | null, max: number | null) {
         return Math.min(max ?? Infinity, Math.max(min ?? -Infinity, Math.round(value)));
     }
@@ -51,20 +28,11 @@
 <aside>
     {#if node && spec}
         <section class="head">
-            <div class="picture" class:off={live?.on === false}>
-                <PartIcon part={spec} size={80} />
+            <span class="icon"><PartIcon part={spec} size={32} /></span>
+            <div>
+                <b>{editor.label(node.id, node.data.kind)}</b>
+                <small>{node.id}</small>
             </div>
-            <b>{editor.label(node.id, node.data.kind)}</b>
-            <small>{node.id} · {categoryLabel[spec.category]}</small>
-            {#if reading}
-                <div class="reading" class:live={reading.value > 0 && reading.unit === 'rW'}>
-                    <span class="figure">{reading.value}<small>{reading.unit}</small></span>
-                    <span class="label">{reading.label}</span>
-                </div>
-                {#if reading.share !== undefined}
-                    <div class="meter"><span style:transform="scaleX({reading.share})"></span></div>
-                {/if}
-            {/if}
         </section>
 
         {#if Object.keys(spec.params).length}
@@ -166,66 +134,29 @@
         border-bottom: 1px solid var(--line);
     }
     .head {
-        padding-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
     }
-    .picture {
+    .icon {
         display: grid;
         place-items: center;
-        height: 128px;
-        margin-bottom: 16px;
+        flex: none;
+        width: 40px;
+        height: 40px;
         border: 1px solid var(--line);
         border-radius: var(--radius);
-        background: radial-gradient(circle at 50% 60%, var(--panel-2), var(--input) 70%);
+        background: var(--input);
     }
-    .picture.off :global(img) {
-        filter: saturate(0.4) brightness(0.8);
-    }
-    .head > b {
+    .head b {
         display: block;
-        font-size: 16px;
+        font-size: 14px;
         font-weight: 500;
     }
-    .head > small {
+    .head small {
         display: block;
-        margin-top: 4px;
-        font-size: 12px;
+        font: 12px var(--font-num);
         color: var(--faint);
-    }
-    .reading {
-        display: flex;
-        align-items: baseline;
-        gap: 8px;
-        margin-top: 16px;
-    }
-    .figure {
-        font: 500 32px/1 var(--font-num);
-        font-variant-numeric: tabular-nums;
-    }
-    .reading.live .figure {
-        color: var(--power);
-    }
-    .figure small {
-        margin-left: 4px;
-        font-size: 14px;
-        color: var(--faint);
-    }
-    .label {
-        color: var(--dim);
-    }
-    .meter {
-        height: 4px;
-        margin-top: 12px;
-        border-radius: 2px;
-        background: var(--input);
-        overflow: hidden;
-    }
-    .meter span {
-        display: block;
-        height: 100%;
-        border-radius: 2px;
-        background: var(--power);
-        transform-origin: left;
-        transition: transform 300ms var(--ease);
     }
     h4 {
         display: flex;
