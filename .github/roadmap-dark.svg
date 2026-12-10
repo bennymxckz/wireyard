@@ -24,5 +24,5 @@
 <text x="770" y="94" text-anchor="middle" font-size="13" fill="#f0f6fc">Stable</text>
 <rect x="40" y="136" width="760" height="40" rx="8" fill="#151b23" stroke="#3d444d"/>
 <text x="58" y="161" font-size="12" fill="#9198a1">Next up</text>
-<text x="130" y="161" font-size="13" fill="#f0f6fc">Button · Timer · Counter · Sensor parts</text>
+<text x="130" y="161" font-size="13" fill="#f0f6fc">Timer · Counter · Sensor parts · Turrets and SAM site</text>
 </svg>
