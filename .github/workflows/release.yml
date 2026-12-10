@@ -3,6 +3,8 @@ name: Release
 on:
   push:
     branches: [main]
+  # Builds the app without releasing it, to check the build before a release.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -54,3 +56,48 @@ jobs:
           git config user.email "$APP_SLUG[bot]@users.noreply.github.com"
           git commit -am "chore(release): update Cargo.lock"
           git push
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: release-please
+    if: needs.release-please.outputs.release_created || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows
+            os: windows-latest
+          - name: macos
+            os: macos-latest
+            args: --target universal-apple-darwin
+          # The oldest supported Ubuntu, so the build runs on older glibc versions too.
+          - name: linux
+            os: ubuntu-22.04
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Tauri system packages
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      - name: Add both macOS targets
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      # With no tag, as on a manual run, this only builds and keeps the bundles
+      # as workflow artifacts.
+      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: app
+          tagName: ${{ needs.release-please.outputs.tag_name }}
+          args: ${{ matrix.args }}
+          uploadWorkflowArtifacts: ${{ github.event_name == 'workflow_dispatch' }}
