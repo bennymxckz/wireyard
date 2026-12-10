@@ -35,6 +35,7 @@ community reference, and **unverified** means sources disagree or there's only o
 | Blocker | `blocker` | `in`, `block` | `out` |  |  | [sourced](https://rustrician.io/handbook/) | Rust has no NOT gate; a blocker with constant power into `in` does the same job. |
 | Memory Cell | `memory_cell` | `in`, `set`, `reset`, `toggle` | `out`, `inv` |  |  | [sourced](https://rustrician.io/handbook/) | Starts reset. Sends `in` to `out` while set and to `inv` while reset. |
 | OR Switch | `or_switch` | `a`, `b` | `out` |  |  | [sourced](https://rustrician.io/handbook/) | Outputs the larger input, not the sum. |
+| Smart Switch | `smart_switch` | `in`, `on`, `off` | `out` |  | `on` (default 0, 0–1) | [sourced](https://wiki.facepunch.com/rust/item/smart.switch) | Works like the switch, and can also be flipped from the Rust+ app. The 0.5 s it stays busy after a change is not modeled. |
 | Switch | `switch` | `in`, `on`, `off` | `out` |  | `on` (default 0, 0–1) | [sourced](https://rustrician.io/handbook/) | Toggled by hand in game; `on` is the position it starts in. Power arriving at the on or off input flips it. |
 | XOR Switch | `xor_switch` | `a`, `b` | `out` |  |  | [sourced](https://rustrician.io/handbook/) | Passes whichever input has power while exactly one does. |
 
@@ -49,6 +50,7 @@ community reference, and **unverified** means sources disagree or there's only o
 | Chandelier | `chandelier` | `in` | `out` | uses 4 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Computer Station | `computer_station` | `in` |  |  |  | [sourced](https://rustrician.io/handbook/) |  |
 | Deluxe Christmas Lights | `deluxe_christmas_lights` | `in` | `out` | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Door Controller | `door_controller` | `in`, `open`, `close` | `out` | uses 1 rW |  | [sourced](https://wiki.facepunch.com/rust/item/electric.doorcontroller) | Opens or closes when `open` or `close` changes to a value above 0, while powered. Power arriving opens the door unless `close` has power; losing power closes it unless `open` has power. Door travel time is not modeled. |
 | Electric Furnace | `electric_furnace` | `in` |  | uses 3 rW |  | [sourced](https://wiki.facepunch.com/rust/item/electric.furnace) |  |
 | Electric Heater | `electric_heater` | `in` | `out` | uses 3 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Elevator | `elevator` | `in` |  | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) | One powered floor runs the whole shaft. |
