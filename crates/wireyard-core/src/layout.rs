@@ -15,8 +15,8 @@ use crate::circuit::Circuit;
 const NEW_PARTS_GAP: i32 = 240;
 
 /// Editor pixels between columns and between rows.
-const COLUMN_GAP: i32 = 48;
-const ROW_GAP: i32 = 24;
+const COLUMN_GAP: i32 = 96;
+const ROW_GAP: i32 = 40;
 /// The size assumed for a part the caller gives no size for: the editor's
 /// default node, whose height grows with its rows of ports.
 const NODE_WIDTH: i32 = 172;

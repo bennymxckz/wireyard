@@ -3,6 +3,7 @@
     import PartIcon from './PartIcon.svelte';
     import { isToggle } from './catalog';
     import { editor, type PartNode } from './editor.svelte';
+    import { power } from './power.svelte';
     import { settings } from './settings.svelte';
     import { cutReasons, sim } from './sim.svelte';
 
@@ -10,6 +11,7 @@
 
     let spec = $derived(editor.spec(data.kind));
     let live = $derived(sim.snapshot.parts[id]);
+    let origin = $derived(power.origins.get(id));
     // On/off settings show as the state dot rather than a number.
     let params = $derived(
         Object.entries(data.params).filter(([name]) => !(spec && isToggle(spec.params[name]))),
@@ -100,6 +102,8 @@
     <div
         class="node {settings.nodeStyle}"
         class:selected
+        class:powered={power.powered(id)}
+        style:--flow={origin ? `var(--${origin})` : undefined}
         class:on={live?.on}
         class:off={live?.on === false}
     >
@@ -145,6 +149,39 @@
         box-shadow: 0 4px 12px #0000004d;
         transition: border-color 120ms var(--ease);
     }
+    .node.powered {
+        border-color: color-mix(in srgb, var(--flow, var(--power)) 30%, transparent);
+    }
+    .node.powered::after {
+        content: '';
+        position: absolute;
+        inset: -1px;
+        padding: 1.5px;
+        border-radius: inherit;
+        background: conic-gradient(
+            from var(--spin),
+            transparent 0turn,
+            var(--flow, var(--power)) 0.1turn,
+            transparent 0.25turn 0.5turn,
+            var(--flow, var(--power)) 0.6turn,
+            transparent 0.75turn
+        );
+        mask:
+            linear-gradient(#000 0 0) content-box exclude,
+            linear-gradient(#000 0 0);
+        animation: spin 4s linear infinite;
+        pointer-events: none;
+    }
+    @keyframes spin {
+        to {
+            --spin: 1turn;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .node.powered::after {
+            animation: none;
+        }
+    }
     .node.selected {
         border-color: #ededed99;
     }
@@ -168,7 +205,7 @@
         background: var(--wire-off);
     }
     .node.on .state {
-        background: var(--power);
+        background: var(--flow, var(--power));
     }
     .name {
         display: block;
@@ -213,7 +250,7 @@
         border-radius: var(--radius-node);
     }
     .badge.on .pic {
-        border-color: var(--power-soft);
+        border-color: color-mix(in srgb, var(--flow, var(--power)) 30%, transparent);
     }
     .badge .state {
         position: absolute;
@@ -239,7 +276,7 @@
         border-radius: 11px 11px 0 0;
     }
     .card.on .pic {
-        border-bottom-color: var(--power-soft);
+        border-bottom-color: color-mix(in srgb, var(--flow, var(--power)) 30%, transparent);
     }
     .card .state {
         position: absolute;
@@ -267,7 +304,7 @@
         border-radius: 11px 0 0 11px;
     }
     .tile.on .pic {
-        border-right-color: var(--power-soft);
+        border-right-color: color-mix(in srgb, var(--flow, var(--power)) 30%, transparent);
     }
     .tile .body {
         flex: 1;
@@ -370,7 +407,7 @@
     .value {
         font: 12px var(--font-num);
         font-variant-numeric: tabular-nums;
-        color: var(--power);
+        color: var(--flow, var(--power));
     }
     .value.zero {
         color: var(--faint);
@@ -380,6 +417,7 @@
         color: var(--bad);
     }
     .node :global(.svelte-flow__handle) {
+        z-index: 1;
         width: 10px;
         height: 10px;
         background: var(--node);
@@ -387,8 +425,8 @@
         transition: border-color 120ms var(--ease);
     }
     .node :global(.svelte-flow__handle.live) {
-        background: var(--power);
-        border-color: var(--power);
+        background: var(--flow, var(--power));
+        border-color: var(--flow, var(--power));
     }
     .node :global(.svelte-flow__handle:hover) {
         border-color: var(--text);

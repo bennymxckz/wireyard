@@ -2,11 +2,13 @@
     import { isToggle } from './catalog';
     import { editor } from './editor.svelte';
     import PartIcon from './PartIcon.svelte';
+    import { power } from './power.svelte';
     import { cutReasons, sim } from './sim.svelte';
 
     let node = $derived(editor.selected);
     let spec = $derived(node && editor.spec(node.data.kind));
     let live = $derived(node && sim.snapshot.parts[node.id]);
+    let origin = $derived(node && power.origins.get(node.id));
 
     const confidenceLabel = {
         verified: 'Verified in game',
@@ -25,7 +27,7 @@
     }
 </script>
 
-<aside>
+<aside style:--flow={origin ? `var(--${origin})` : undefined}>
     {#if node && spec}
         <section class="head">
             <span class="icon"><PartIcon part={spec} size={32} /></span>
@@ -266,7 +268,7 @@
         color: var(--faint);
     }
     dd.live {
-        color: var(--power);
+        color: var(--flow, var(--power));
     }
     dd.cut,
     .warning {
