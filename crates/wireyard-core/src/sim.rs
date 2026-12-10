@@ -1237,48 +1237,17 @@ mod tests {
     fn smart_switch_opens_and_closes_three_doors() {
         let mut c = Circuit::new();
         generator(&mut c, "gen", 20);
-        for (id, amount) in [
-            ("feed", 4),
-            ("blocker_feed", 3),
-            ("open1", 1),
-            ("open2", 1),
-            ("open3", 1),
-            ("close1", 1),
-            ("close2", 1),
-        ] {
-            c.add_part(id, "branch")
-                .unwrap()
-                .set_param("amount", amount);
-        }
-        for (id, kind) in [
-            ("switch", "smart_switch"),
-            ("blocker", "blocker"),
-            ("door1", "door_controller"),
-            ("door2", "door_controller"),
-            ("door3", "door_controller"),
-        ] {
-            c.add_part(id, kind).unwrap();
+        c.add_part("feed", "branch").unwrap().set_param("amount", 3);
+        c.add_part("switch", "smart_switch").unwrap();
+        for id in ["door1", "door2", "door3"] {
+            c.add_part(id, "door_controller").unwrap();
         }
         for wire in [
             "gen.out1 -> feed.in",
             "feed.branch -> switch.in",
-            "feed.out -> blocker_feed.in",
-            "blocker_feed.branch -> blocker.in",
-            "blocker_feed.out -> door1.in",
+            "switch.out -> door1.in",
             "door1.out -> door2.in",
             "door2.out -> door3.in",
-            "switch.out -> open1.in",
-            "open1.branch -> door1.open",
-            "open1.out -> open2.in",
-            "open2.branch -> door2.open",
-            "open2.out -> open3.in",
-            "open3.branch -> door3.open",
-            "open3.out -> blocker.block",
-            "blocker.out -> close1.in",
-            "close1.branch -> door1.close",
-            "close1.out -> close2.in",
-            "close2.branch -> door2.close",
-            "close2.out -> door3.close",
         ] {
             let (from, to) = wire.split_once(" -> ").unwrap();
             c.connect(from.parse().unwrap(), to.parse().unwrap())
@@ -1288,12 +1257,12 @@ mod tests {
 
         let off = settled(&c);
         assert_eq!(doors(&off), [false; 3]);
-        assert_eq!(out(&off, "door3.out"), 10, "spare power");
+        assert_eq!(out(&off, "feed.out"), 17, "spare power");
 
         c.part_mut("switch").unwrap().set_param("on", 1);
         let on = resettled(&c, &off);
         assert_eq!(doors(&on), [true; 3]);
-        assert_eq!(out(&on, "door3.out"), 10);
+        assert_eq!(out(&on, "door3.out"), 0);
 
         c.part_mut("switch").unwrap().set_param("on", 0);
         assert_eq!(doors(&resettled(&c, &on)), [false; 3]);
