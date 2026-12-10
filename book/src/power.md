@@ -33,7 +33,7 @@ nothing either. In a chain, the first parts get served first.
 - **Branch:** sends its set amount out of `branch` and the rest out of `out`. With nothing wired
   to `branch`, all of it goes out of `out`.
 - **Root combiner:** adds its two inputs. An input stops counting if the combiner feeds itself,
-  or if the path upstream of it is more than 16 parts long, counting the source.
+  or if the path upstream of it is more than 15 parts long, counting the source.
 
 Distribution and logic parts use no power themselves.
 

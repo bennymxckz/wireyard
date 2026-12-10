@@ -104,7 +104,7 @@ pub enum Cut {
     Loop,
     /// A root combiner input fed from the combiner's own output.
     SelfFeed,
-    /// A root combiner input with more than 16 parts upstream, counting the source.
+    /// A root combiner input with more than 15 parts upstream, counting the source.
     TooDeep,
 }
 
@@ -129,7 +129,7 @@ const BUTTON_HELD: u32 = 10;
 const NEVER: u64 = u64::MAX;
 
 const LOOP_LIMIT: usize = 8;
-const COMBINER_DEPTH: usize = 16;
+const COMBINER_DEPTH: usize = 15;
 
 /// A wire between two parts by index: `from` feeds input `input` of `to`.
 #[derive(Debug, Clone, Copy)]
@@ -1155,16 +1155,16 @@ mod tests {
     }
 
     #[test]
-    fn combiner_accepts_sixteen_parts_upstream() {
-        let sim = settled(&branch_chain(15));
+    fn combiner_accepts_fifteen_parts_upstream() {
+        let sim = settled(&branch_chain(14));
         assert_eq!(sim.cut(&"rc.in1".parse().unwrap()), None);
         // Each branch takes off its default 2 rW.
-        assert_eq!(out(&sim, "rc.out"), 70);
+        assert_eq!(out(&sim, "rc.out"), 72);
     }
 
     #[test]
-    fn combiner_cuts_an_input_with_seventeen_parts_upstream() {
-        let sim = settled(&branch_chain(16));
+    fn combiner_cuts_an_input_with_sixteen_parts_upstream() {
+        let sim = settled(&branch_chain(15));
         assert_eq!(sim.cut(&"rc.in1".parse().unwrap()), Some(Cut::TooDeep));
         assert_eq!(out(&sim, "rc.out"), 0);
     }
