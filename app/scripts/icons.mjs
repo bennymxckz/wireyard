@@ -21,6 +21,7 @@ const shortnames = {
     or_switch: 'electric.orswitch',
     xor_switch: 'electric.xorswitch',
     memory_cell: 'electrical.memorycell',
+    button: 'electric.button',
     simple_light: 'electric.simplelight',
     flasher_light: 'electric.flasherlight',
     siren_light: 'electric.sirenlight',
