@@ -10,8 +10,8 @@ current rules, a node editor for desktop and the browser, and an optional
 ## What works so far
 
 - **Engine:** sources, batteries, splitters, branches, root combiners, switches, logic gates,
-  memory cells and about 40 consumers, simulated in the game's 0.1 s ticks. It handles 10,000
-  parts with plenty of room to spare.
+  memory cells and about 40 consumers, simulated in 0.1 s ticks with the game's timing. It
+  handles 10,000 parts with plenty of room to spare.
 - **Desktop editor:** drag parts in, wire them up and watch the power live. Circuits save as
   plain-text `.wyc` files, with undo and redo.
 
