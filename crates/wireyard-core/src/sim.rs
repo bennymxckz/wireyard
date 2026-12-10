@@ -1351,7 +1351,7 @@ mod tests {
     fn button_sends_2_rw_without_power() {
         let mut sim = settled(&circuit(&[("button", "button")], &[]));
         assert!(sim.press("button"));
-        assert_eq!(trace(&mut sim, "button.out", 4), [2, 2, 2, 0]);
+        assert_eq!(trace(&mut sim, "button.out", 6), [2, 2, 2, 2, 2, 0]);
         assert_eq!(sim.is_on("button"), Some(false));
     }
 
@@ -1364,7 +1364,7 @@ mod tests {
         let mut sim = settled(&c);
         assert_eq!(out(&sim, "button.out"), 0);
         sim.press("button");
-        assert_eq!(trace(&mut sim, "button.out", 4), [10, 10, 10, 0]);
+        assert_eq!(trace(&mut sim, "button.out", 6), [10, 10, 10, 10, 10, 0]);
     }
 
     #[test]
@@ -1372,10 +1372,10 @@ mod tests {
         let mut c = Circuit::new();
         c.add_part("button", "button")
             .unwrap()
-            .set_param("duration", 410);
+            .set_param("duration", 210);
         let mut sim = settled(&c);
         sim.press("button");
-        assert_eq!(trace(&mut sim, "button.out", 6), [2, 2, 2, 2, 2, 0]);
+        assert_eq!(trace(&mut sim, "button.out", 4), [2, 2, 2, 0]);
     }
 
     #[test]
