@@ -6,7 +6,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use wireyard_core::circuit::CircuitError;
-use wireyard_core::{Catalog, Circuit, CircuitFile, Port, layout};
+use wireyard_core::{Circuit, CircuitFile, Port};
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct CircuitData {
@@ -75,9 +75,7 @@ pub struct Document {
 
 pub fn open(path: &Path) -> Result<Document, String> {
     let text = fs::read_to_string(path).map_err(|e| e.to_string())?;
-    let mut file = CircuitFile::from_toml(&text).map_err(|e| e.to_string())?;
-    // Files written by hand or by AI tools often leave positions out.
-    layout::arrange(&file.circuit, Catalog::vanilla(), &mut file.layout, false);
+    let file = CircuitFile::from_toml(&text).map_err(|e| e.to_string())?;
     Ok(Document {
         name: file.name,
         circuit: CircuitData::from(&file.circuit),

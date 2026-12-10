@@ -122,12 +122,18 @@ fn flip(part: String, live: State<'_, Session>) -> Option<Snapshot> {
     Some(live.snapshot())
 }
 
-/// Lays out every part so power reads left to right.
+/// Lays out parts so power reads left to right, spacing them by their size as
+/// drawn. With `all`, every part moves; otherwise only parts missing from
+/// `positions` are placed.
 #[tauri::command]
-fn arrange(circuit: CircuitData) -> Result<BTreeMap<String, [i32; 2]>, String> {
+fn arrange(
+    circuit: CircuitData,
+    mut positions: BTreeMap<String, [i32; 2]>,
+    sizes: BTreeMap<String, [i32; 2]>,
+    all: bool,
+) -> Result<BTreeMap<String, [i32; 2]>, String> {
     let circuit = circuit.build().map_err(|e| e.to_string())?;
-    let mut positions = BTreeMap::new();
-    wireyard_core::layout::arrange(&circuit, Catalog::vanilla(), &mut positions, true);
+    wireyard_core::layout::arrange(&circuit, Catalog::vanilla(), &mut positions, &sizes, all);
     Ok(positions)
 }
 

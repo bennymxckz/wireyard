@@ -11,6 +11,7 @@
         type EdgeTypes,
     } from '@xyflow/svelte';
     import { invoke } from '@tauri-apps/api/core';
+    import { untrack } from 'svelte';
     import ContextMenu, { type MenuItem } from './ContextMenu.svelte';
     import Icon from './Icon.svelte';
     import PartNode from './PartNode.svelte';
@@ -36,14 +37,42 @@
         menu = { x: event.clientX, y: event.clientY, items };
     }
 
-    async function arrange() {
+    type Points = Record<string, [number, number]>;
+
+    /**
+     * Lays out the circuit, spacing parts by their size in the current node
+     * design. With `all` false, only parts opened without a position move.
+     */
+    async function arrange(all = true) {
         if (!editor.nodes.length) return;
-        const positions = await invoke<Record<string, [number, number]>>('arrange', {
+        const sizes: Points = {};
+        const positions: Points = {};
+        for (const n of editor.nodes) {
+            if (n.measured?.width && n.measured.height) {
+                sizes[n.id] = [Math.round(n.measured.width), Math.round(n.measured.height)];
+            }
+            if (!all && !editor.unplaced.has(n.id)) {
+                positions[n.id] = [Math.round(n.position.x), Math.round(n.position.y)];
+            }
+        }
+        const arranged = await invoke<Points>('arrange', {
             circuit: editor.circuit,
+            positions,
+            sizes,
+            all,
         });
-        editor.moveParts(positions);
+        editor.unplaced = new Set();
+        editor.moveParts(arranged, all);
         requestAnimationFrame(() => fitView({ duration: 300 }));
     }
+
+    // Parts from a file without positions are placed once they're drawn, when
+    // their sizes are known.
+    $effect(() => {
+        if (editor.unplaced.size && editor.nodes.every((n) => n.measured?.width)) {
+            untrack(() => arrange(false));
+        }
+    });
 
     function onkeydown(event: KeyboardEvent) {
         if (event.target instanceof HTMLInputElement) return;
@@ -85,12 +114,14 @@
         onedgecontextmenu={({ event, edge }) =>
             open(event, [deleteItem('Delete wire', { edges: [{ id: edge.id }] })])}
         onpanecontextmenu={({ event }) =>
-            open(event, [{ label: 'Arrange circuit', shortcut: 'Ctrl+L', action: arrange }])}
+            open(event, [
+                { label: 'Arrange circuit', shortcut: 'Ctrl+L', action: () => arrange() },
+            ])}
     >
         <Background variant={BackgroundVariant.Dots} gap={22} size={2} />
         <Controls showLock={false}>
             {#snippet after()}
-                <ControlButton title="Arrange circuit (Ctrl+L)" onclick={arrange}>
+                <ControlButton title="Arrange circuit (Ctrl+L)" onclick={() => arrange()}>
                     <Icon name="arrange" size={14} />
                 </ControlButton>
             {/snippet}
