@@ -757,3 +757,26 @@ consumption = 1
 confidence = "sourced"
 source = "https://wiki.rustclash.com/item/digital-clock"
 notes = "When one of its alarms goes off, rings for 5 s and passes on what is left of `in` after its 1 rW while it does. Set an alarm off by hand; game time isn't modeled. The ring was checked on a local server."
+
+[parts.rf_broadcaster]
+name = "RF Broadcaster"
+category = "consumer"
+behavior = "broadcaster"
+inputs = ["in"]
+consumption = 1
+params.frequency = { default = 1, min = 1, max = 9999 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Broadcasts on `frequency` while `in` has any power. Every receiver on that frequency hears it, whatever the distance. Checked on a local server; the 1 s minimum broadcast in older game code no longer applies."
+
+[parts.rf_receiver]
+name = "RF Receiver"
+category = "consumer"
+behavior = "receiver"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+params.frequency = { default = 1, min = 1, max = 9999 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "While something broadcasts on its `frequency`, passes on what is left of `in` after its 1 rW. Checked on a local server."

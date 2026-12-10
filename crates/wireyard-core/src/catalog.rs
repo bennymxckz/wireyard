@@ -190,6 +190,14 @@ impl PartSpec {
             }
             Behavior::StorageMonitor => ports(&["in"], &["out", "passthrough"]),
             Behavior::ReactiveTarget => ports(&["in", "reset", "lower"], &["out"]),
+            Behavior::Broadcaster => {
+                ports(&["in"], &[])?;
+                param("frequency")
+            }
+            Behavior::Receiver => {
+                ports(&["in"], &["out"])?;
+                param("frequency")
+            }
             Behavior::FuelGenerator => {
                 ports(&["start", "stop"], &["out"])?;
                 param("output")?;
@@ -301,6 +309,11 @@ pub enum Behavior {
     /// Power arriving at `start` starts it if it has fuel, and at `stop`
     /// stops it. It starts running if `on` is set.
     FuelGenerator,
+    /// Broadcasts on `frequency` while `in` has power.
+    Broadcaster,
+    /// Uses `consumption` rW and passes on the rest while something
+    /// broadcasts on its `frequency`.
+    Receiver,
     /// Uses `consumption` rW and passes on the rest while lowered. Knocked
     /// down, it gives 1 rW for 0.5 s even without power, and stands back up
     /// after 6 s. Power arriving at `reset` stands it up, at `lower` lowers it.
