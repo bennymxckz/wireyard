@@ -1,0 +1,19 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Batteries draining into lights, directly and through a branch"
+wires = [
+    "a.out -> ca.in",
+    "ca.out -> sa.in",
+    "b.out -> bb.in",
+    "bb.branch -> cb.in",
+    "bb.out -> sb.in",
+]
+
+[parts]
+a = { type = "small_battery", charge = 10 }
+b = { type = "small_battery", charge = 10 }
+bb = { type = "branch", amount = 2 }
+ca = { type = "ceiling_light" }
+cb = { type = "ceiling_light" }
+sa = { type = "simple_light" }
+sb = { type = "simple_light" }

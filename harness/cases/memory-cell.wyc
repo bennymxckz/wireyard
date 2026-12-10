@@ -1,0 +1,20 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Memory cell driven by three switches"
+wires = [
+    "gen.out1 -> mem.in",
+    "ctl.out1 -> set.in",
+    "ctl.out2 -> reset.in",
+    "ctl.out3 -> toggle.in",
+    "set.out -> mem.set",
+    "reset.out -> mem.reset",
+    "toggle.out -> mem.toggle",
+]
+
+[parts]
+ctl = { type = "test_generator", output = 1 }
+gen = { type = "test_generator", output = 10 }
+mem = { type = "memory_cell" }
+reset = { type = "switch" }
+set = { type = "switch" }
+toggle = { type = "switch" }

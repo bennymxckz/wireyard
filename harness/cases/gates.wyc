@@ -1,0 +1,27 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "AND, OR and XOR on two switches"
+wires = [
+    "gen.out1 -> swa.in",
+    "swa.out -> splita.in",
+    "gen.out2 -> br.in",
+    "br.branch -> swb.in",
+    "swb.out -> splitb.in",
+    "splita.out1 -> and.a",
+    "splita.out2 -> or.a",
+    "splita.out3 -> xor.a",
+    "splitb.out1 -> and.b",
+    "splitb.out2 -> or.b",
+    "splitb.out3 -> xor.b",
+]
+
+[parts]
+and = { type = "and_switch" }
+br = { type = "branch", amount = 15 }
+gen = { type = "test_generator", output = 30 }
+or = { type = "or_switch" }
+splita = { type = "splitter" }
+splitb = { type = "splitter" }
+swa = { type = "switch" }
+swb = { type = "switch" }
+xor = { type = "xor_switch" }

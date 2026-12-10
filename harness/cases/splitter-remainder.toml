@@ -1,0 +1,7 @@
+name = "Splitter gives the remainder to the first outputs"
+circuit = "splitter-remainder.wyc"
+duration = 3.0
+actions = [
+    { at = 1.0, part = "gen", action = "output", value = 11 },
+    { at = 2.0, part = "gen", action = "output", value = 2 },
+]

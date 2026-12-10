@@ -1,0 +1,14 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Two small batteries charging"
+wires = [
+    "gen.out1 -> fast.in",
+    "gen.out2 -> br.in",
+    "br.branch -> slow.in",
+]
+
+[parts]
+br = { type = "branch", amount = 20 }
+fast = { type = "small_battery" }
+gen = { type = "test_generator", output = 100 }
+slow = { type = "small_battery" }

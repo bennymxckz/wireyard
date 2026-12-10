@@ -1,0 +1,3 @@
+name = "A battery drains what its powered consumers use (issue 47)"
+circuit = "battery-usage.wyc"
+duration = 10.0

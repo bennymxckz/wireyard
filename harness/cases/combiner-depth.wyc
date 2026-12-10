@@ -1,0 +1,104 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Root combiners 15, 16 and 17 parts from the source"
+wires = [
+    "gen.out1 -> d14x1.in",
+    "d14x1.out -> d14x2.in",
+    "d14x2.out -> d14x3.in",
+    "d14x3.out -> d14x4.in",
+    "d14x4.out -> d14x5.in",
+    "d14x5.out -> d14x6.in",
+    "d14x6.out -> d14x7.in",
+    "d14x7.out -> d14x8.in",
+    "d14x8.out -> d14x9.in",
+    "d14x9.out -> d14x10.in",
+    "d14x10.out -> d14x11.in",
+    "d14x11.out -> d14x12.in",
+    "d14x12.out -> d14x13.in",
+    "d14x13.out -> d14x14.in",
+    "d14x14.out -> c15.in1",
+    "gen.out2 -> d15x1.in",
+    "d15x1.out -> d15x2.in",
+    "d15x2.out -> d15x3.in",
+    "d15x3.out -> d15x4.in",
+    "d15x4.out -> d15x5.in",
+    "d15x5.out -> d15x6.in",
+    "d15x6.out -> d15x7.in",
+    "d15x7.out -> d15x8.in",
+    "d15x8.out -> d15x9.in",
+    "d15x9.out -> d15x10.in",
+    "d15x10.out -> d15x11.in",
+    "d15x11.out -> d15x12.in",
+    "d15x12.out -> d15x13.in",
+    "d15x13.out -> d15x14.in",
+    "d15x14.out -> d15x15.in",
+    "d15x15.out -> c16.in1",
+    "gen.out3 -> d16x1.in",
+    "d16x1.out -> d16x2.in",
+    "d16x2.out -> d16x3.in",
+    "d16x3.out -> d16x4.in",
+    "d16x4.out -> d16x5.in",
+    "d16x5.out -> d16x6.in",
+    "d16x6.out -> d16x7.in",
+    "d16x7.out -> d16x8.in",
+    "d16x8.out -> d16x9.in",
+    "d16x9.out -> d16x10.in",
+    "d16x10.out -> d16x11.in",
+    "d16x11.out -> d16x12.in",
+    "d16x12.out -> d16x13.in",
+    "d16x13.out -> d16x14.in",
+    "d16x14.out -> d16x15.in",
+    "d16x15.out -> d16x16.in",
+    "d16x16.out -> c17.in1",
+]
+
+[parts]
+c15 = { type = "root_combiner" }
+c16 = { type = "root_combiner" }
+c17 = { type = "root_combiner" }
+d14x1 = { type = "branch", amount = 1 }
+d14x10 = { type = "branch", amount = 1 }
+d14x11 = { type = "branch", amount = 1 }
+d14x12 = { type = "branch", amount = 1 }
+d14x13 = { type = "branch", amount = 1 }
+d14x14 = { type = "branch", amount = 1 }
+d14x2 = { type = "branch", amount = 1 }
+d14x3 = { type = "branch", amount = 1 }
+d14x4 = { type = "branch", amount = 1 }
+d14x5 = { type = "branch", amount = 1 }
+d14x6 = { type = "branch", amount = 1 }
+d14x7 = { type = "branch", amount = 1 }
+d14x8 = { type = "branch", amount = 1 }
+d14x9 = { type = "branch", amount = 1 }
+d15x1 = { type = "branch", amount = 1 }
+d15x10 = { type = "branch", amount = 1 }
+d15x11 = { type = "branch", amount = 1 }
+d15x12 = { type = "branch", amount = 1 }
+d15x13 = { type = "branch", amount = 1 }
+d15x14 = { type = "branch", amount = 1 }
+d15x15 = { type = "branch", amount = 1 }
+d15x2 = { type = "branch", amount = 1 }
+d15x3 = { type = "branch", amount = 1 }
+d15x4 = { type = "branch", amount = 1 }
+d15x5 = { type = "branch", amount = 1 }
+d15x6 = { type = "branch", amount = 1 }
+d15x7 = { type = "branch", amount = 1 }
+d15x8 = { type = "branch", amount = 1 }
+d15x9 = { type = "branch", amount = 1 }
+d16x1 = { type = "branch", amount = 1 }
+d16x10 = { type = "branch", amount = 1 }
+d16x11 = { type = "branch", amount = 1 }
+d16x12 = { type = "branch", amount = 1 }
+d16x13 = { type = "branch", amount = 1 }
+d16x14 = { type = "branch", amount = 1 }
+d16x15 = { type = "branch", amount = 1 }
+d16x16 = { type = "branch", amount = 1 }
+d16x2 = { type = "branch", amount = 1 }
+d16x3 = { type = "branch", amount = 1 }
+d16x4 = { type = "branch", amount = 1 }
+d16x5 = { type = "branch", amount = 1 }
+d16x6 = { type = "branch", amount = 1 }
+d16x7 = { type = "branch", amount = 1 }
+d16x8 = { type = "branch", amount = 1 }
+d16x9 = { type = "branch", amount = 1 }
+gen = { type = "test_generator", output = 100 }
