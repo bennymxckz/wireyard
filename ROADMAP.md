@@ -18,10 +18,10 @@
 
 ## Next up
 
-- [Button](https://github.com/bennymxckz/wireyard/issues/36)
 - [Timer](https://github.com/bennymxckz/wireyard/issues/37)
 - [Counter](https://github.com/bennymxckz/wireyard/issues/38)
 - [Sensor parts](https://github.com/bennymxckz/wireyard/issues/39)
+- [Turrets and SAM site](https://github.com/bennymxckz/wireyard/issues/40)
 
 ## Releases
 
@@ -31,7 +31,7 @@ A desktop editor with live simulation, save and open, undo and redo, and builds 
 
 ### v0.2: Engine breadth
 
-More parts (button, timer, counter, sensors, turrets), a steady-state solver, auto-layout, an icon set and logo, a warnings panel, pass/fail checks and themes.
+More parts (button, timer, counter, sensors, turrets), a steady-state solver, auto-layout, an icon set and logo, a warnings panel, pass/fail checks and themes. Done so far: the button, smart switch and door controller, timing that matches the game, and a harness that checks the rules against a real server.
 
 ### v0.3: CLI and MCP
 
