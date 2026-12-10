@@ -26,6 +26,10 @@
             <button class="press nodrag" disabled={live?.on} onclick={() => sim.press(id)}>
                 Press
             </button>
+        {:else if spec.flippable}
+            <button class="press nodrag" onclick={() => sim.flip(id)}>
+                {live?.on ? 'Turn off' : 'Turn on'}
+            </button>
         {/if}
         {#if spec.battery && live?.charge != null}
             <div class="sub">
