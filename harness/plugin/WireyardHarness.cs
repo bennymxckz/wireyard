@@ -469,13 +469,13 @@ namespace Oxide.Plugins
                 if (!run.parts.TryGetValue(spec.id, out io) || io == null || io.IsDestroyed) continue;
                 for (var i = 0; i < spec.outputs.Length && i < io.outputs.Length; i++)
                     if (!string.IsNullOrEmpty(spec.outputs[i]))
-                        Record(run, changed, $"{spec.id}.{spec.outputs[i]}", io.GetPassthroughAmount(i));
+                        Record(run, changed, $"{spec.id}.{spec.outputs[i]}", OutputValue(io, i));
                 for (var i = 0; i < spec.inputs.Length && i < io.inputs.Length; i++)
                 {
                     var slot = io.inputs[i];
                     var source = slot.connectedTo.Get();
                     if (!string.IsNullOrEmpty(spec.inputs[i]) && source != null)
-                        Record(run, changed, $"{spec.id}.{spec.inputs[i]}", source.GetPassthroughAmount(slot.connectedToSlot));
+                        Record(run, changed, $"{spec.id}.{spec.inputs[i]}", OutputValue(source, slot.connectedToSlot));
                 }
                 Record(run, changed, $"{spec.id}:powered", io.IsPowered() ? 1 : 0);
                 Record(run, changed, $"{spec.id}:on", io.IsOn() ? 1 : 0);
@@ -493,6 +493,17 @@ namespace Oxide.Plugins
                     frame = Time.frameCount,
                     values = changed,
                 });
+        }
+
+        /// What an output sends. A cable tunnel passes each input on directly
+        /// rather than through GetPassthroughAmount.
+        private static int OutputValue(IOEntity io, int slot)
+        {
+            if (io is CableTunnel)
+                return ((int[])typeof(CableTunnel)
+                    .GetField("inputAmounts", BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance)
+                    .GetValue(io))[slot];
+            return io.GetPassthroughAmount(slot);
         }
 
         private static void Record(Run run, Dictionary<string, int> changed, string key, int value)
