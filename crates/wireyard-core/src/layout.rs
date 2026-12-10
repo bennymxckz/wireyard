@@ -10,67 +10,114 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use crate::catalog::Catalog;
 use crate::circuit::Circuit;
 
-/// Space given to each column, in editor pixels: the node width plus a gap.
-const COLUMN: i32 = 220;
+/// Space left between parts that already have a place and new parts laid out
+/// below them.
+const NEW_PARTS_GAP: i32 = 240;
+
+/// Editor pixels between columns and between rows.
+const COLUMN_GAP: i32 = 48;
 const ROW_GAP: i32 = 24;
-/// Height of a node with no ports, and what each row of ports adds.
+/// The size assumed for a part the caller gives no size for: the editor's
+/// default node, whose height grows with its rows of ports.
+const NODE_WIDTH: i32 = 172;
 const NODE_BASE: i32 = 110;
 const PORT_ROW: i32 = 22;
 
-/// Editor positions for every part, keyed by part id.
+/// Editor positions for every part, keyed by part id, assuming the editor's
+/// default node size.
 pub fn layout(circuit: &Circuit, catalog: &Catalog) -> BTreeMap<String, [i32; 2]> {
-    let graph = Graph::new(circuit, catalog);
+    layout_sized(circuit, catalog, &BTreeMap::new())
+}
+
+/// Like [`layout`], with the width and height of each part as drawn. Columns
+/// and rows are as wide and tall as their largest part.
+pub fn layout_sized(
+    circuit: &Circuit,
+    catalog: &Catalog,
+    sizes: &BTreeMap<String, [i32; 2]>,
+) -> BTreeMap<String, [i32; 2]> {
+    let graph = Graph::new(circuit, catalog, sizes);
     let columns = graph.columns();
     let cells = graph.rows(&columns);
 
+    let mut widths: BTreeMap<usize, i32> = BTreeMap::new();
     let mut heights: BTreeMap<usize, i32> = BTreeMap::new();
-    for (&part, &(_, row)) in &cells {
-        let height = graph.heights[part];
-        heights
-            .entry(row)
-            .and_modify(|h| *h = (*h).max(height))
-            .or_insert(height);
+    for (&part, &(column, row)) in &cells {
+        let [width, height] = graph.sizes[part];
+        let w = widths.entry(column).or_insert(0);
+        *w = (*w).max(width);
+        let h = heights.entry(row).or_insert(0);
+        *h = (*h).max(height);
     }
-    let mut tops = HashMap::new();
-    let mut y = 0;
-    for (&row, &height) in &heights {
-        tops.insert(row, y);
-        y += height + ROW_GAP;
-    }
+    let starts = |spans: &BTreeMap<usize, i32>, gap: i32| {
+        let mut at = 0;
+        let mut starts = HashMap::new();
+        for (&index, &span) in spans {
+            starts.insert(index, at);
+            at += span + gap;
+        }
+        starts
+    };
+    let lefts = starts(&widths, COLUMN_GAP);
+    let tops = starts(&heights, ROW_GAP);
 
     cells
         .into_iter()
-        .map(|(part, (column, row))| {
-            let x = i32::try_from(column).unwrap_or(i32::MAX / COLUMN) * COLUMN;
-            (graph.ids[part].clone(), [x, tops[&row]])
-        })
+        .map(|(part, (column, row))| (graph.ids[part].clone(), [lefts[&column], tops[&row]]))
         .collect()
+}
+
+/// Gives every part in `circuit` a position. With `all`, or when nothing has a
+/// position yet, every part is laid out. Otherwise parts keep their positions
+/// and the rest are laid out below them.
+pub fn arrange(
+    circuit: &Circuit,
+    catalog: &Catalog,
+    positions: &mut BTreeMap<String, [i32; 2]>,
+    sizes: &BTreeMap<String, [i32; 2]>,
+    all: bool,
+) {
+    positions.retain(|id, _| circuit.part(id).is_some());
+    let laid_out = layout_sized(circuit, catalog, sizes);
+    if all || positions.is_empty() {
+        *positions = laid_out;
+        return;
+    }
+    let below = positions.values().map(|&[_, y]| y).max().unwrap_or(0) + NEW_PARTS_GAP;
+    for (id, [x, y]) in laid_out {
+        positions.entry(id).or_insert([x, y + below]);
+    }
 }
 
 struct Graph {
     ids: Vec<String>,
-    heights: Vec<i32>,
+    sizes: Vec<[i32; 2]>,
     /// For each part, the part fed by each output, in port order.
     outputs: Vec<Vec<Option<usize>>>,
     fed: Vec<bool>,
 }
 
 impl Graph {
-    fn new(circuit: &Circuit, catalog: &Catalog) -> Graph {
+    fn new(circuit: &Circuit, catalog: &Catalog, sizes: &BTreeMap<String, [i32; 2]>) -> Graph {
         let ids: Vec<String> = circuit.parts().map(|(id, _)| id.to_owned()).collect();
         let index: HashMap<&str, usize> = ids
             .iter()
             .enumerate()
             .map(|(i, id)| (id.as_str(), i))
             .collect();
-        let mut heights = Vec::new();
+        let mut drawn = Vec::new();
         let mut outputs = Vec::new();
-        for (_, part) in circuit.parts() {
+        for (id, part) in circuit.parts() {
             let (inputs, ports) = catalog.get(&part.kind).map_or((0, Vec::new()), |spec| {
                 (spec.inputs.len(), spec.outputs.clone())
             });
             let rows = i32::try_from(inputs.max(ports.len())).unwrap_or(0);
-            heights.push(NODE_BASE + rows * PORT_ROW);
+            drawn.push(
+                sizes
+                    .get(id)
+                    .copied()
+                    .unwrap_or([NODE_WIDTH, NODE_BASE + rows * PORT_ROW]),
+            );
             outputs.push(ports);
         }
         let mut targets: Vec<Vec<Option<usize>>> = outputs
@@ -92,7 +139,7 @@ impl Graph {
         }
         Graph {
             ids,
-            heights,
+            sizes: drawn,
             outputs: targets,
             fed,
         }
@@ -289,7 +336,7 @@ mod tests {
 
     fn cell(positions: &BTreeMap<String, [i32; 2]>, id: &str) -> (i32, i32) {
         let [x, y] = positions[id];
-        (x / COLUMN, y)
+        (x / (NODE_WIDTH + COLUMN_GAP), y)
     }
 
     #[test]
@@ -352,6 +399,74 @@ lamp = { type = "simple_light" }
         assert_eq!(cell(&p, "a").0, 0);
         assert_eq!(cell(&p, "b").0, 0);
         assert_ne!(p["a"], p["b"]);
+    }
+
+    #[test]
+    fn arranging_keeps_existing_positions_and_places_new_parts_below() {
+        let file = CircuitFile::from_toml(
+            r#"
+format = 1
+rules = "vanilla-2026-12"
+wires = ["sun.out -> lamp.in"]
+
+[parts]
+sun = { type = "solar_panel" }
+lamp = { type = "simple_light" }
+"#,
+        )
+        .unwrap();
+        let mut positions = BTreeMap::from([
+            ("lamp".to_owned(), [-300, 500]),
+            ("gone".to_owned(), [0, 0]),
+        ]);
+        arrange(
+            &file.circuit,
+            Catalog::vanilla(),
+            &mut positions,
+            &BTreeMap::new(),
+            false,
+        );
+        assert_eq!(positions.len(), 2);
+        assert_eq!(positions["lamp"], [-300, 500]);
+        assert!(positions["sun"][1] > 500);
+
+        arrange(
+            &file.circuit,
+            Catalog::vanilla(),
+            &mut positions,
+            &BTreeMap::new(),
+            true,
+        );
+        assert_eq!(positions, layout(&file.circuit, Catalog::vanilla()));
+    }
+
+    #[test]
+    fn columns_and_rows_fit_the_parts_drawn_in_them() {
+        let file = CircuitFile::from_toml(
+            r#"
+format = 1
+rules = "vanilla-2026-12"
+wires = ["sun.out -> br.in", "br.branch -> a.in", "br.out -> b.in"]
+
+[parts]
+sun = { type = "solar_panel" }
+br = { type = "branch", amount = 1 }
+a = { type = "simple_light" }
+b = { type = "simple_light" }
+"#,
+        )
+        .unwrap();
+        let sizes = BTreeMap::from([
+            ("sun".to_owned(), [300, 80]),
+            ("br".to_owned(), [236, 200]),
+            ("a".to_owned(), [236, 90]),
+            ("b".to_owned(), [236, 90]),
+        ]);
+        let p = layout_sized(&file.circuit, Catalog::vanilla(), &sizes);
+        assert_eq!(p["sun"], [0, 0]);
+        assert_eq!(p["br"], [300 + COLUMN_GAP, 0]);
+        assert_eq!(p["b"], [300 + 236 + 2 * COLUMN_GAP, 0]);
+        assert_eq!(p["a"], [300 + 236 + 2 * COLUMN_GAP, 200 + ROW_GAP]);
     }
 
     #[test]

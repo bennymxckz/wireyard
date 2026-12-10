@@ -23,6 +23,8 @@ class Editor {
 
     specs = $derived(new Map((this.catalog?.parts ?? []).map((p) => [p.kind, p])));
     selected = $derived(this.nodes.find((n) => n.selected));
+    /** Parts opened without a saved position, to be laid out once drawn. */
+    unplaced = $state.raw(new Set<string>());
 
     circuit: CircuitData = $derived({
         parts: this.nodes.map((n) => ({ id: n.id, kind: n.data.kind, params: n.data.params })),
@@ -70,6 +72,7 @@ class Editor {
     }
 
     clear() {
+        this.unplaced = new Set();
         this.nodes = [];
         this.edges = [];
         this.resetHistory();
@@ -77,6 +80,7 @@ class Editor {
 
     /** Replaces everything on the canvas, e.g. with a circuit from a file. */
     replace(circuit: CircuitData, layout: Record<string, [number, number]>) {
+        this.unplaced = new Set(circuit.parts.filter((p) => !layout[p.id]).map((p) => p.id));
         this.nodes = circuit.parts.map((part, i) => {
             const [x, y] = layout[part.id] ?? [(i % 6) * 220, Math.floor(i / 6) * 176];
             return {
@@ -158,6 +162,16 @@ class Editor {
                 targetHandle,
             })),
         });
+    }
+
+    /** Moves parts to new positions, as one undo step if `undoable`. */
+    moveParts(positions: Record<string, [number, number]>, undoable = true) {
+        this.nodes = this.nodes.map((n) => {
+            const at = positions[n.id];
+            return at ? { ...n, position: { x: at[0], y: at[1] } } : n;
+        });
+        if (undoable) this.checkpoint();
+        else this.current = this.snapshot();
     }
 
     setParam(id: string, name: string, value: number) {
