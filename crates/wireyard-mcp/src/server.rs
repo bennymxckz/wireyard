@@ -139,6 +139,10 @@ pub struct SaveCircuit {
     /// Replace the file if it already exists.
     #[serde(default)]
     pub overwrite: bool,
+    /// Lay out every part again, ignoring any `[layout]` in the circuit.
+    /// Parts without a position are always laid out.
+    #[serde(default)]
+    pub tidy: bool,
 }
 
 #[derive(Debug, Serialize, JsonSchema)]
@@ -260,14 +264,14 @@ impl Wireyard {
     }
 
     #[tool(
-        description = "Check a circuit and save it as a .wyc file in the projects folder, where the desktop app can open it."
+        description = "Check a circuit and save it as a .wyc file in the projects folder, where the desktop app can open it. Parts without a position are laid out so power reads left to right; leave `[layout]` out unless keeping positions the user chose."
     )]
     fn save_circuit(
         &self,
         Parameters(args): Parameters<SaveCircuit>,
     ) -> Result<Json<Saved>, String> {
         let file = self.projects.resolve(&args.path)?;
-        let parsed = model::parse(&args.circuit, Catalog::vanilla())?;
+        let mut parsed = model::parse(&args.circuit, Catalog::vanilla())?;
         if file.exists() && !args.overwrite {
             return Err(format!(
                 "{} already exists; set `overwrite` to replace it",
@@ -277,7 +281,8 @@ impl Wireyard {
         if let Some(parent) = file.parent() {
             fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", args.path))?;
         }
-        fs::write(&file, &args.circuit).map_err(|e| format!("{}: {e}", args.path))?;
+        model::arrange(&mut parsed, Catalog::vanilla(), args.tidy);
+        fs::write(&file, parsed.to_toml()).map_err(|e| format!("{}: {e}", args.path))?;
         Ok(Json(Saved {
             path: args.path,
             parts: parsed.circuit.parts().count(),

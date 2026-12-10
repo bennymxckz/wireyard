@@ -46,7 +46,7 @@ Claude Desktop, in `claude_desktop_config.json`:
 | `simulate` | Runs a circuit over time, pressing buttons and changing settings, and reports every change. |
 | `list_circuits` | Lists the `.wyc` files in the projects folder. |
 | `open_circuit` | Reads a `.wyc` file from the projects folder. |
-| `save_circuit` | Checks a circuit and saves it to the projects folder. It won't replace a file unless asked to. |
+| `save_circuit` | Checks a circuit and saves it to the projects folder, laying out any parts without a position so power reads left to right. It won't replace a file unless asked to. |
 
 Circuits go in and out as [circuit file](circuit-files.md) text. A saved circuit opens in the
 desktop app.
