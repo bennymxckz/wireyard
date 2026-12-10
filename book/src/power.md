@@ -1,8 +1,18 @@
 # How power works
 
-Power in Rust is a whole number of rW. Every output takes one wire and so does every input, and
-parts pass power along one wire every 0.1 s. Wireyard steps through time in the same 0.1 s ticks,
-so a change at one end of a long chain takes a while to reach the other.
+Power in Rust is a whole number of rW. Every output takes one wire and so does every input.
+
+## Timing
+
+A change crosses a whole chain at once: flip a switch and the light at the end of a long chain
+comes on in the same moment. What slows things down is that each part updates at most once every
+0.1 s. A part that updated less than 0.1 s ago holds a new change until its 0.1 s is up, then
+passes it on.
+
+Wireyard steps through time in 0.1 s ticks. On each tick a change spreads through every part that
+hasn't updated yet that tick, and a part that already has takes it on the next tick. So a switch
+flicked off and on again 0.1 s apart is seen at the far end both times, and a loop goes round at
+most once per tick.
 
 ## Sources
 

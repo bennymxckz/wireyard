@@ -1,10 +1,15 @@
 //! The tick-based simulator.
 //!
 //! The game doesn't solve a circuit all at once: when a part's input changes it
-//! recalculates and pushes its outputs to whatever it's wired to, and each part
-//! responds at most once every 0.1 s. [`Simulation`] models that as ticks. On
-//! each tick, every part whose inputs changed on the previous tick recalculates,
-//! so power moves one part further along a chain per tick, as it does in game.
+//! recalculates and pushes its outputs to whatever it's wired to, which do the
+//! same in turn. A change crosses a whole chain within one server frame, but
+//! each part updates at most once every 0.1 s: a part that updated less than
+//! 0.1 s ago holds a new change until its 0.1 s is up.
+//!
+//! [`Simulation`] models that in ticks of 0.1 s. On each tick, a change spreads
+//! straight through every part that hasn't updated yet that tick. A part that
+//! already has takes the change on the next tick. Each part updates at most
+//! once per tick, so loops can't spin forever within one.
 //!
 //! Some inputs are dead whatever is wired to them; see [`Cut`].
 
@@ -20,6 +25,8 @@ pub struct Simulation {
     /// Parts to recalculate on the next tick, and whether each part is queued.
     queue: Vec<usize>,
     queued: Vec<bool>,
+    /// The tick each part last updated on, to hold it to one update per tick.
+    updated: Vec<u64>,
     batteries: Vec<usize>,
     ticks: u64,
 }
@@ -53,8 +60,20 @@ enum Logic {
     Blocker,
     Gate(Gate),
     MemoryCell { set: bool },
+    Button(Button),
     Door { consumption: u32, open: bool },
     Battery(Battery),
+}
+
+/// Times are in ticks.
+#[derive(Debug, Clone, Copy)]
+struct Button {
+    /// How long a press sends a signal for.
+    pulse: u32,
+    /// What's left of the current pulse.
+    left: u32,
+    /// How much longer the button stays pressed and ignores presses.
+    held: u32,
 }
 
 /// Charge is kept in thousandths of a rW·s so it stays an integer.
@@ -99,6 +118,15 @@ const BATTERY_COOLDOWN: u32 = 20;
 /// Charging keeps 80% of what comes in, and takes at most 4× the battery's output.
 const CHARGE_KEPT_PER_MILLE: u64 = 800;
 const CHARGE_RATE_FACTOR: u32 = 4;
+
+const MS_PER_TICK: u32 = 100;
+/// The least a button sends while pulsing, even with nothing wired to `in`.
+const BUTTON_SIGNAL: u32 = 2;
+/// Ticks a button stays pressed after a press, ignoring further presses.
+const BUTTON_HELD: u32 = 10;
+
+/// Marks a part that hasn't updated yet.
+const NEVER: u64 = u64::MAX;
 
 const LOOP_LIMIT: usize = 8;
 const COMBINER_DEPTH: usize = 16;
@@ -152,6 +180,11 @@ impl Simulation {
                 Behavior::Or => Logic::Gate(Gate::Or),
                 Behavior::Xor => Logic::Gate(Gate::Xor),
                 Behavior::MemoryCell => Logic::MemoryCell { set: false },
+                Behavior::Button => Logic::Button(Button {
+                    pulse: param("duration").div_ceil(MS_PER_TICK),
+                    left: 0,
+                    held: 0,
+                }),
                 Behavior::Door => Logic::Door {
                     consumption: spec.consumption,
                     open: false,
@@ -191,6 +224,7 @@ impl Simulation {
         let mut sim = Simulation {
             queue: (0..parts.len()).collect(),
             queued: vec![true; parts.len()],
+            updated: vec![NEVER; parts.len()],
             batteries: (0..parts.len())
                 .filter(|&i| matches!(parts[i].logic, Logic::Battery(_)))
                 .collect(),
@@ -247,8 +281,9 @@ impl Simulation {
     /// the same circuit, so an edit doesn't reset power everywhere.
     ///
     /// Parts that kept their id and type keep their outputs, and every input
-    /// takes the value now wired into it. Every part still recalculates on the
-    /// next tick, so changes spread from the edit one part per tick.
+    /// takes the value now wired into it. Every part recalculates on the next
+    /// tick, and the changes from the edit spread from there. Since edits land
+    /// between ticks, no part is held back by an update before the edit.
     pub fn carry_over(&mut self, previous: &Simulation) {
         for (id, &i) in &self.index {
             let Some(&j) = previous.index.get(id) else {
@@ -275,31 +310,56 @@ impl Simulation {
     }
 
     /// Advances the simulation by one tick (0.1 s in game).
+    ///
+    /// The parts queued for this tick update, and every change passes straight
+    /// on through each part that hasn't updated yet this tick, depth first. A
+    /// part that already has takes the change on the next tick.
     pub fn tick(&mut self) {
         self.run_batteries();
-        let mut current = std::mem::take(&mut self.queue);
-        current.sort_unstable();
-
-        // Writes are applied after every part has updated, so a change travels
-        // exactly one wire per tick regardless of the order parts are processed in.
-        let mut writes = Vec::new();
-        for &i in &current {
+        let mut stack = std::mem::take(&mut self.queue);
+        for &i in &stack {
             self.queued[i] = false;
+        }
+        // Parts are taken from the end, so the queued ones go in index order.
+        stack.sort_unstable_by(|a, b| b.cmp(a));
+
+        while let Some(i) = stack.pop() {
+            if self.updated[i] == self.ticks {
+                continue;
+            }
             let part = &mut self.parts[i];
             let before = part.outputs.clone();
+            // An update that sees nothing new doesn't count, so recalculating
+            // every part after an edit doesn't hold any of them back.
+            let mut changed = part.busy() || part.inputs != part.previous;
             part.update();
-            for (output, (&old, &new)) in before.iter().zip(&part.outputs).enumerate() {
-                if old != new {
-                    if let Some((to, input)) = part.targets[output] {
-                        writes.push((to, input, new));
-                    }
-                }
+            changed |= part.outputs != before;
+            if part.busy() {
+                self.enqueue(i);
             }
-        }
-        for (to, input, value) in writes {
-            if self.parts[to].cuts[input].is_none() && self.parts[to].inputs[input] != value {
-                self.parts[to].inputs[input] = value;
-                self.enqueue(to);
+            if !changed {
+                continue;
+            }
+            self.updated[i] = self.ticks;
+            // Pushed last to first, so the first output's parts go first.
+            for output in (0..before.len()).rev() {
+                let value = self.parts[i].outputs[output];
+                let Some((to, input)) = self.parts[i].targets[output] else {
+                    continue;
+                };
+                let target = &mut self.parts[to];
+                if value == before[output]
+                    || target.cuts[input].is_some()
+                    || target.inputs[input] == value
+                {
+                    continue;
+                }
+                target.inputs[input] = value;
+                if self.updated[to] == self.ticks {
+                    self.enqueue(to);
+                } else {
+                    stack.push(to);
+                }
             }
         }
         self.ticks += 1;
@@ -444,15 +504,33 @@ impl Simulation {
     }
 
     /// Whether a part is working: a consumer with enough power, a source
-    /// producing any, a switch or memory cell that is on or set, a door
-    /// controller whose door is open, or a gate giving an output. `None` for
-    /// parts where on and off don't apply.
+    /// producing any, a switch or memory cell that is on or set, a button
+    /// sending its pulse, a door controller whose door is open, or a gate
+    /// giving an output. `None` for parts where on and off don't apply.
     pub fn is_on(&self, part: &str) -> Option<bool> {
         let part = &self.parts[*self.index.get(part)?];
         match part.logic {
             Logic::Splitter | Logic::Branch { .. } | Logic::Combiner | Logic::Blocker => None,
             _ => Some(part.on),
         }
+    }
+
+    /// Presses a button. Returns false, and does nothing, if `part` isn't a
+    /// button or is still pressed from the last press.
+    pub fn press(&mut self, part: &str) -> bool {
+        let Some(&i) = self.index.get(part) else {
+            return false;
+        };
+        let Logic::Button(button) = &mut self.parts[i].logic else {
+            return false;
+        };
+        if button.left > 0 || button.held > 0 {
+            return false;
+        }
+        button.left = button.pulse;
+        button.held = BUTTON_HELD;
+        self.enqueue(i);
+        true
     }
 
     fn locate_output(&self, port: &Port) -> Option<(usize, usize)> {
@@ -484,6 +562,11 @@ impl Logic {
                 Logic::Switch { start, on }
             }
             (Logic::MemoryCell { .. }, Logic::MemoryCell { set }) => Logic::MemoryCell { set },
+            (Logic::Button(new), Logic::Button(old)) => Logic::Button(Button {
+                left: old.left.min(new.pulse),
+                held: old.held,
+                ..new
+            }),
             (Logic::Door { consumption, .. }, Logic::Door { open, .. }) => {
                 Logic::Door { consumption, open }
             }
@@ -518,6 +601,11 @@ impl SimPart {
         std::mem::discriminant(&self.logic) == std::mem::discriminant(&other.logic)
             && self.input_names == other.input_names
             && self.output_names == other.output_names
+    }
+
+    /// Whether the part will change on the next tick without any new input.
+    fn busy(&self) -> bool {
+        matches!(self.logic, Logic::Button(b) if b.held > 0 || self.on)
     }
 
     /// Whether power arrived at input `index` since the last update.
@@ -643,6 +731,17 @@ impl SimPart {
                 let input = self.inputs[0];
                 self.outputs[0] = if set { input } else { 0 };
                 self.outputs[1] = if set { 0 } else { input };
+            }
+            Logic::Button(mut button) => {
+                self.on = button.left > 0;
+                self.outputs[0] = if self.on {
+                    self.inputs[0].max(BUTTON_SIGNAL)
+                } else {
+                    0
+                };
+                button.left = button.left.saturating_sub(1);
+                button.held = button.held.saturating_sub(1);
+                self.logic = Logic::Button(button);
             }
             Logic::Door { consumption, open } => {
                 self.on = open;
@@ -881,7 +980,7 @@ mod tests {
     }
 
     #[test]
-    fn power_moves_one_part_per_tick() {
+    fn power_crosses_a_chain_in_one_tick() {
         let c = circuit(
             &[
                 ("sun", "solar_panel"),
@@ -892,30 +991,116 @@ mod tests {
             &["sun.out -> a.in", "a.out -> b.in", "b.out -> c.in"],
         );
         let mut sim = Simulation::new(&c, Catalog::vanilla()).unwrap();
-        let lit = |sim: &Simulation| ["a", "b", "c"].map(|id| sim.is_on(id) == Some(true));
+        sim.tick();
+        assert_eq!(
+            ["a", "b", "c"].map(|id| sim.is_on(id)),
+            [Some(true); 3],
+            "the source comes after the lights, but they don't wait for it"
+        );
+        assert!(sim.is_settled());
+    }
 
+    #[test]
+    fn a_part_takes_one_change_per_tick() {
+        // The splitter reaches `rc.in1` first; the change through the light
+        // arrives after the combiner has updated, so it waits a tick.
+        let c = circuit(
+            &[
+                ("gen", "test_generator"),
+                ("s", "splitter"),
+                ("light", "simple_light"),
+                ("rc", "root_combiner"),
+            ],
+            &[
+                "gen.out1 -> s.in",
+                "s.out1 -> rc.in1",
+                "s.out2 -> light.in",
+                "light.out -> rc.in2",
+            ],
+        );
+        let mut sim = Simulation::new(&c, Catalog::vanilla()).unwrap();
         sim.tick();
-        assert_eq!(lit(&sim), [false, false, false]);
+        assert_eq!(sim.input(&"rc.in2".parse().unwrap()), Some(49));
+        assert_eq!(out(&sim, "rc.out"), 50);
         sim.tick();
-        assert_eq!(lit(&sim), [true, false, false]);
-        sim.tick();
-        assert_eq!(lit(&sim), [true, true, false]);
-        assert_eq!(sim.settle(10), Ok(1));
-        assert_eq!(lit(&sim), [true, true, true]);
+        assert_eq!(out(&sim, "rc.out"), 99);
+        assert!(sim.is_settled());
+    }
+
+    /// Edits `part`'s param the way the editor does, then runs one tick.
+    fn edit_and_tick(c: &mut Circuit, sim: &mut Simulation, part: &str, param: &str, value: i64) {
+        c.part_mut(part).unwrap().set_param(param, value);
+        let mut next = Simulation::new(c, Catalog::vanilla()).unwrap();
+        next.carry_over(sim);
+        next.tick();
+        *sim = next;
+    }
+
+    /// Measured on a local server: a switch feeding six branches and a light
+    /// reached the light within one server frame, off and on again 0.1 s apart.
+    #[test]
+    fn switching_reaches_the_end_of_a_chain_on_the_same_tick() {
+        let mut c = Circuit::new();
+        generator(&mut c, "gen", 20);
+        c.add_part("sw", "switch").unwrap().set_param("on", 1);
+        c.add_part("lamp", "simple_light").unwrap();
+        c.connect("gen.out1".parse().unwrap(), "sw.in".parse().unwrap())
+            .unwrap();
+        let mut feed: Port = "sw.out".parse().unwrap();
+        for i in 1..=6 {
+            let id = format!("b{i}");
+            c.add_part(id.clone(), "branch")
+                .unwrap()
+                .set_param("amount", 1);
+            c.connect(feed, Port::new(id.clone(), "in")).unwrap();
+            feed = Port::new(id, "out");
+        }
+        c.connect(feed, "lamp.in".parse().unwrap()).unwrap();
+        let mut sim = settled(&c);
+        assert_eq!(sim.is_on("lamp"), Some(true));
+
+        edit_and_tick(&mut c, &mut sim, "sw", "on", 0);
+        assert_eq!(sim.is_on("lamp"), Some(false));
+        assert_eq!(out(&sim, "b6.out"), 0);
+        edit_and_tick(&mut c, &mut sim, "sw", "on", 1);
+        assert_eq!(sim.is_on("lamp"), Some(true));
+        assert!(sim.is_settled());
+    }
+
+    /// A blocker that blocks itself through a loop too long to be cut.
+    fn blinker() -> Circuit {
+        let mut c = circuit(
+            &[("gen", "test_generator"), ("blk", "blocker")],
+            &["gen.out1 -> blk.in"],
+        );
+        let mut feed: Port = "blk.out".parse().unwrap();
+        for i in 0..LOOP_LIMIT {
+            let id = format!("br{i}");
+            c.add_part(id.clone(), "branch").unwrap();
+            c.connect(feed, Port::new(id.clone(), "in")).unwrap();
+            feed = Port::new(id, "out");
+        }
+        c.connect(feed, "blk.block".parse().unwrap()).unwrap();
+        c
+    }
+
+    #[test]
+    fn a_long_loop_goes_round_once_per_tick() {
+        let mut sim = Simulation::new(&blinker(), Catalog::vanilla()).unwrap();
+        assert_eq!(sim.cut(&"blk.block".parse().unwrap()), None);
+        let mut blocked = Vec::new();
+        for _ in 0..4 {
+            sim.tick();
+            blocked.push(sim.input(&"blk.block".parse().unwrap()).unwrap() > 0);
+            assert_eq!(out(&sim, "br7.out") > 0, *blocked.last().unwrap());
+        }
+        assert_eq!(blocked, [true, false, true, false]);
     }
 
     #[test]
     fn settle_gives_up_after_the_limit() {
-        let c = circuit(
-            &[
-                ("sun", "solar_panel"),
-                ("a", "simple_light"),
-                ("b", "simple_light"),
-            ],
-            &["sun.out -> a.in", "a.out -> b.in"],
-        );
-        let mut sim = Simulation::new(&c, Catalog::vanilla()).unwrap();
-        assert_eq!(sim.settle(1), Err(NotSettled { ticks: 1 }));
+        let mut sim = Simulation::new(&blinker(), Catalog::vanilla()).unwrap();
+        assert_eq!(sim.settle(100), Err(NotSettled { ticks: 100 }));
     }
 
     #[test]
@@ -1264,6 +1449,69 @@ mod tests {
         assert_eq!(doors(&resettled(&c, &on)), [false; 3]);
     }
 
+    /// What `port` gives on each of the next `ticks` ticks.
+    fn trace(sim: &mut Simulation, port: &str, ticks: usize) -> Vec<u32> {
+        (0..ticks)
+            .map(|_| {
+                sim.tick();
+                out(sim, port)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn button_sends_2_rw_without_power() {
+        let mut sim = settled(&circuit(&[("button", "button")], &[]));
+        assert!(sim.press("button"));
+        assert_eq!(trace(&mut sim, "button.out", 6), [2, 2, 2, 2, 2, 0]);
+        assert_eq!(sim.is_on("button"), Some(false));
+    }
+
+    #[test]
+    fn button_passes_more_power_through() {
+        let mut c = circuit(&[("button", "button")], &[]);
+        generator(&mut c, "gen", 10);
+        c.connect("gen.out1".parse().unwrap(), "button.in".parse().unwrap())
+            .unwrap();
+        let mut sim = settled(&c);
+        assert_eq!(out(&sim, "button.out"), 0);
+        sim.press("button");
+        assert_eq!(trace(&mut sim, "button.out", 6), [10, 10, 10, 10, 10, 0]);
+    }
+
+    #[test]
+    fn button_duration_rounds_up_to_whole_ticks() {
+        let mut c = Circuit::new();
+        c.add_part("button", "button")
+            .unwrap()
+            .set_param("duration", 210);
+        let mut sim = settled(&c);
+        sim.press("button");
+        assert_eq!(trace(&mut sim, "button.out", 4), [2, 2, 2, 0]);
+    }
+
+    #[test]
+    fn button_ignores_presses_while_held() {
+        let mut sim = settled(&circuit(
+            &[("button", "button"), ("light", "simple_light")],
+            &[],
+        ));
+        assert!(sim.press("button"));
+        trace(&mut sim, "button.out", 9);
+        assert!(!sim.press("button"));
+        sim.tick();
+        assert!(sim.press("button"));
+        assert!(!sim.press("light"));
+        assert!(!sim.press("missing"));
+    }
+
+    #[test]
+    fn button_settles_once_released() {
+        let mut sim = settled(&circuit(&[("button", "button")], &[]));
+        sim.press("button");
+        assert_eq!(sim.settle(100), Ok(10));
+    }
+
     fn battery(c: &mut Circuit, id: &str, kind: &str, charge: i64) {
         c.add_part(id, kind).unwrap().set_param("charge", charge);
     }
@@ -1304,7 +1552,7 @@ mod tests {
         c.connect("sun.out".parse().unwrap(), "bat.in".parse().unwrap())
             .unwrap();
         let mut sim = Simulation::new(&c, Catalog::vanilla()).unwrap();
-        // Power reaches the battery on tick 1; it charges once a second, on tick 10.
+        // Power arrives on tick 0, just after that second's charge, so it first charges on tick 10.
         run(&mut sim, 11);
         assert_eq!(charge_seconds(&sim, "bat"), 16.0);
     }
