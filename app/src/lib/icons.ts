@@ -27,6 +27,8 @@ const paths = {
     redo: '<path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
     settings:
         '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    arrange:
+        '<rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="15" y="15" width="6" height="5" rx="1"/><path d="M9 6.5h6M12 6.5v11h3"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     logo: '<path d="M4 4v6a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4V4"/><path d="M12 14v6"/>',
 };

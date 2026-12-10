@@ -2,6 +2,7 @@
     import {
         Background,
         BackgroundVariant,
+        ControlButton,
         Controls,
         SvelteFlow,
         useSvelteFlow,
@@ -9,7 +10,9 @@
         type NodeTypes,
         type EdgeTypes,
     } from '@xyflow/svelte';
+    import { invoke } from '@tauri-apps/api/core';
     import ContextMenu, { type MenuItem } from './ContextMenu.svelte';
+    import Icon from './Icon.svelte';
     import PartNode from './PartNode.svelte';
     import PowerEdge from './PowerEdge.svelte';
     import { editor } from './editor.svelte';
@@ -17,7 +20,7 @@
 
     const nodeTypes: NodeTypes = { part: PartNode };
     const edgeTypes: EdgeTypes = { power: PowerEdge };
-    const { deleteElements } = useSvelteFlow();
+    const { deleteElements, fitView } = useSvelteFlow();
     const updateNodeInternals = useUpdateNodeInternals();
 
     // Each node design puts the ports in a different place.
@@ -33,6 +36,23 @@
         menu = { x: event.clientX, y: event.clientY, items };
     }
 
+    async function arrange() {
+        if (!editor.nodes.length) return;
+        const positions = await invoke<Record<string, [number, number]>>('arrange', {
+            circuit: editor.circuit,
+        });
+        editor.moveParts(positions);
+        requestAnimationFrame(() => fitView({ duration: 300 }));
+    }
+
+    function onkeydown(event: KeyboardEvent) {
+        if (event.target instanceof HTMLInputElement) return;
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'l') {
+            event.preventDefault();
+            arrange();
+        }
+    }
+
     function deletePartsItem(nodes: { id: string }[]): MenuItem {
         const label = nodes.length > 1 ? `Delete ${nodes.length} parts` : 'Delete part';
         return deleteItem(label, { nodes: nodes.map(({ id }) => ({ id })) });
@@ -42,6 +62,8 @@
         return { label, shortcut: 'Del', danger: true, action: () => deleteElements(target) };
     }
 </script>
+
+<svelte:window {onkeydown} />
 
 <main>
     <SvelteFlow
@@ -62,10 +84,17 @@
         onselectioncontextmenu={({ event, nodes }) => open(event, [deletePartsItem(nodes)])}
         onedgecontextmenu={({ event, edge }) =>
             open(event, [deleteItem('Delete wire', { edges: [{ id: edge.id }] })])}
-        onpanecontextmenu={({ event }) => event.preventDefault()}
+        onpanecontextmenu={({ event }) =>
+            open(event, [{ label: 'Arrange circuit', shortcut: 'Ctrl+L', action: arrange }])}
     >
         <Background variant={BackgroundVariant.Dots} gap={22} size={2} />
-        <Controls showLock={false} />
+        <Controls showLock={false}>
+            {#snippet after()}
+                <ControlButton title="Arrange circuit (Ctrl+L)" onclick={arrange}>
+                    <Icon name="arrange" size={14} />
+                </ControlButton>
+            {/snippet}
+        </Controls>
     </SvelteFlow>
     {#if menu}
         <ContextMenu {...menu} onclose={() => (menu = undefined)} />

@@ -160,6 +160,15 @@ class Editor {
         });
     }
 
+    /** Moves parts to new positions as one undo step. */
+    moveParts(positions: Record<string, [number, number]>) {
+        this.nodes = this.nodes.map((n) => {
+            const at = positions[n.id];
+            return at ? { ...n, position: { x: at[0], y: at[1] } } : n;
+        });
+        this.checkpoint();
+    }
+
     setParam(id: string, name: string, value: number) {
         this.nodes = this.nodes.map((n) =>
             n.id === id

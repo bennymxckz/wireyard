@@ -122,6 +122,15 @@ fn flip(part: String, live: State<'_, Session>) -> Option<Snapshot> {
     Some(live.snapshot())
 }
 
+/// Lays out every part so power reads left to right.
+#[tauri::command]
+fn arrange(circuit: CircuitData) -> Result<BTreeMap<String, [i32; 2]>, String> {
+    let circuit = circuit.build().map_err(|e| e.to_string())?;
+    let mut positions = BTreeMap::new();
+    wireyard_core::layout::arrange(&circuit, Catalog::vanilla(), &mut positions, true);
+    Ok(positions)
+}
+
 #[tauri::command]
 fn open_circuit(path: PathBuf) -> Result<Document, String> {
     document::open(&path)
@@ -143,6 +152,7 @@ fn main() {
             settle,
             press,
             flip,
+            arrange,
             open_circuit,
             save_circuit
         ])

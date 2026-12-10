@@ -10,6 +10,10 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use crate::catalog::Catalog;
 use crate::circuit::Circuit;
 
+/// Space left between parts that already have a place and new parts laid out
+/// below them.
+const NEW_PARTS_GAP: i32 = 240;
+
 /// Space given to each column, in editor pixels: the node width plus a gap.
 const COLUMN: i32 = 220;
 const ROW_GAP: i32 = 24;
@@ -45,6 +49,27 @@ pub fn layout(circuit: &Circuit, catalog: &Catalog) -> BTreeMap<String, [i32; 2]
             (graph.ids[part].clone(), [x, tops[&row]])
         })
         .collect()
+}
+
+/// Gives every part in `circuit` a position. With `all`, or when nothing has a
+/// position yet, every part is laid out. Otherwise parts keep their positions
+/// and the rest are laid out below them.
+pub fn arrange(
+    circuit: &Circuit,
+    catalog: &Catalog,
+    positions: &mut BTreeMap<String, [i32; 2]>,
+    all: bool,
+) {
+    positions.retain(|id, _| circuit.part(id).is_some());
+    let laid_out = layout(circuit, catalog);
+    if all || positions.is_empty() {
+        *positions = laid_out;
+        return;
+    }
+    let below = positions.values().map(|&[_, y]| y).max().unwrap_or(0) + NEW_PARTS_GAP;
+    for (id, [x, y]) in laid_out {
+        positions.entry(id).or_insert([x, y + below]);
+    }
 }
 
 struct Graph {
@@ -352,6 +377,33 @@ lamp = { type = "simple_light" }
         assert_eq!(cell(&p, "a").0, 0);
         assert_eq!(cell(&p, "b").0, 0);
         assert_ne!(p["a"], p["b"]);
+    }
+
+    #[test]
+    fn arranging_keeps_existing_positions_and_places_new_parts_below() {
+        let file = CircuitFile::from_toml(
+            r#"
+format = 1
+rules = "vanilla-2026-12"
+wires = ["sun.out -> lamp.in"]
+
+[parts]
+sun = { type = "solar_panel" }
+lamp = { type = "simple_light" }
+"#,
+        )
+        .unwrap();
+        let mut positions = BTreeMap::from([
+            ("lamp".to_owned(), [-300, 500]),
+            ("gone".to_owned(), [0, 0]),
+        ]);
+        arrange(&file.circuit, Catalog::vanilla(), &mut positions, false);
+        assert_eq!(positions.len(), 2);
+        assert_eq!(positions["lamp"], [-300, 500]);
+        assert!(positions["sun"][1] > 500);
+
+        arrange(&file.circuit, Catalog::vanilla(), &mut positions, true);
+        assert_eq!(positions, layout(&file.circuit, Catalog::vanilla()));
     }
 
     #[test]
