@@ -297,7 +297,7 @@ namespace Oxide.Plugins
                 if (spec.target.HasValue)
                 {
                     // The target has no public setter.
-                    var field = typeof(PowerCounter).GetField("targetCounterNumber", BindingFlags.NonPublic | BindingFlags.Instance)
+                    var field = typeof(PowerCounter).GetField("targetCounterNumber", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
                         ?? throw new Exception("PowerCounter has no targetCounterNumber");
                     field.SetValue(counter, spec.target.Value);
                 }
