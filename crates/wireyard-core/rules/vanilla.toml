@@ -520,21 +520,20 @@ name = "Water Pump"
 category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
-outputs = ["out"]
 consumption = 5
-confidence = "unverified"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
-notes = "Passthrough output not confirmed."
+notes = "Its only output carries water, so it has no electrical passthrough."
 
 [parts.fluid_switch]
 name = "Fluid Switch & Pump"
 category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
-outputs = ["out"]
-consumption = 1
+consumption = 0
 confidence = "unverified"
 source = "https://rustrician.io/handbook/"
+notes = "Power goes into its Pump Power input and it has no electrical output. In game it only runs with water flowing through it; Wireyard doesn't model fluids, so it shows as on whenever it has power."
 
 [parts.storage_adaptor]
 name = "Storage Adaptor"
@@ -543,7 +542,7 @@ behavior = "consumer"
 inputs = ["in"]
 outputs = ["out"]
 consumption = 1
-confidence = "unverified"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.wall_cabinet]
@@ -553,7 +552,7 @@ behavior = "consumer"
 inputs = ["in"]
 outputs = ["out"]
 consumption = 1
-confidence = "unverified"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.weapon_rack]
@@ -563,7 +562,7 @@ behavior = "consumer"
 inputs = ["in"]
 outputs = ["out"]
 consumption = 1
-confidence = "unverified"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.fridge]
@@ -572,7 +571,7 @@ category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
 consumption = 5
-confidence = "unverified"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.mini_fridge]
@@ -581,7 +580,7 @@ category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
 consumption = 2
-confidence = "unverified"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.vending_machine]
@@ -590,5 +589,5 @@ category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
 consumption = 5
-confidence = "unverified"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"

@@ -57,14 +57,14 @@ community reference, and **unverified** means sources disagree or there's only o
 | Elevator | `elevator` | `in` |  | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) | One powered floor runs the whole shaft. |
 | Fairy Lights | `fairy_lights` | `in` | `out` | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Flasher Light | `flasher_light` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
-| Fluid Switch & Pump | `fluid_switch` | `in` | `out` | uses 1 rW |  | [unverified](https://rustrician.io/handbook/) |  |
+| Fluid Switch & Pump | `fluid_switch` | `in` |  |  |  | [unverified](https://rustrician.io/handbook/) | Power goes into its Pump Power input and it has no electrical output. In game it only runs with water flowing through it; Wireyard doesn't model fluids, so it shows as on whenever it has power. |
 | Fluorescent Light | `fluorescent_light` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
-| Fridge | `fridge` | `in` |  | uses 5 rW |  | [unverified](https://rustrician.io/handbook/) |  |
+| Fridge | `fridge` | `in` |  | uses 5 rW |  | [verified](https://rustrician.io/handbook/) |  |
 | Igniter | `igniter` | `in` | `out` | uses 2 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Industrial Conveyor | `industrial_conveyor` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Industrial Crafter | `industrial_crafter` | `in` | `out` | uses 1 rW |  | [sourced](https://rust.facepunch.com/news/waves-of-change) |  |
 | Industrial Wall Light | `industrial_light` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
-| Mini Fridge | `mini_fridge` | `in` |  | uses 2 rW |  | [unverified](https://rustrician.io/handbook/) |  |
+| Mini Fridge | `mini_fridge` | `in` |  | uses 2 rW |  | [verified](https://rustrician.io/handbook/) |  |
 | Modular Car Lift | `modular_car_lift` | `in` |  | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Large Neon Sign | `neon_sign_large` | `in` | `out` | uses 6 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Large Animated Neon Sign | `neon_sign_large_animated` | `in` | `out` | uses 7 rW |  | [sourced](https://rustrician.io/handbook/) |  |
@@ -78,9 +78,9 @@ community reference, and **unverified** means sources disagree or there's only o
 | Siren Light | `siren_light` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Smart Alarm | `smart_alarm` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Spot Light | `spot_light` | `in` | `out` | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
-| Storage Adaptor | `storage_adaptor` | `in` | `out` | uses 1 rW |  | [unverified](https://rustrician.io/handbook/) |  |
+| Storage Adaptor | `storage_adaptor` | `in` | `out` | uses 1 rW |  | [verified](https://rustrician.io/handbook/) |  |
 | Table Lamp | `table_lamp` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
-| Vending Machine | `vending_machine` | `in` |  | uses 5 rW |  | [unverified](https://rustrician.io/handbook/) |  |
-| Wall Cabinet | `wall_cabinet` | `in` | `out` | uses 1 rW |  | [unverified](https://rustrician.io/handbook/) |  |
-| Water Pump | `water_pump` | `in` | `out` | uses 5 rW |  | [unverified](https://rustrician.io/handbook/) | Passthrough output not confirmed. |
-| Weapon Rack | `weapon_rack` | `in` | `out` | uses 1 rW |  | [unverified](https://rustrician.io/handbook/) |  |
+| Vending Machine | `vending_machine` | `in` |  | uses 5 rW |  | [verified](https://rustrician.io/handbook/) |  |
+| Wall Cabinet | `wall_cabinet` | `in` | `out` | uses 1 rW |  | [verified](https://rustrician.io/handbook/) |  |
+| Water Pump | `water_pump` | `in` |  | uses 5 rW |  | [verified](https://rustrician.io/handbook/) | Its only output carries water, so it has no electrical passthrough. |
+| Weapon Rack | `weapon_rack` | `in` | `out` | uses 1 rW |  | [verified](https://rustrician.io/handbook/) |  |
