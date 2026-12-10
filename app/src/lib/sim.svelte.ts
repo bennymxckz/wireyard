@@ -55,6 +55,11 @@ class Sim {
         if (snapshot) this.snapshot = snapshot;
     }
 
+    async flip(part: string) {
+        const snapshot = await invoke<Snapshot | null>('flip', { part });
+        if (snapshot) this.snapshot = snapshot;
+    }
+
     private async run(command: string, args?: Record<string, unknown>) {
         if (this.busy) return;
         this.busy = true;

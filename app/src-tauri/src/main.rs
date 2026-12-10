@@ -39,6 +39,8 @@ struct PartInfo {
     battery: Option<BatterySpec>,
     /// Whether the part is a button that can be pressed.
     pressable: bool,
+    /// Whether the part is a switch a player can flip.
+    flippable: bool,
     confidence: Confidence,
     source: Option<String>,
     notes: Option<String>,
@@ -61,6 +63,7 @@ fn catalog() -> CatalogInfo {
                 params: spec.params.clone(),
                 battery: spec.battery,
                 pressable: matches!(spec.behavior, Behavior::Button),
+                flippable: matches!(spec.behavior, Behavior::Switch),
                 confidence: spec.confidence,
                 source: spec.source.clone(),
                 notes: spec.notes.clone(),
@@ -110,6 +113,15 @@ fn press(part: String, live: State<'_, Session>) -> Option<Snapshot> {
     Some(live.snapshot())
 }
 
+/// Flips a switch, as a player does in game.
+#[tauri::command]
+fn flip(part: String, live: State<'_, Session>) -> Option<Snapshot> {
+    let mut live = live.lock().ok()?;
+    let live = live.as_mut()?;
+    live.sim.flip(&part);
+    Some(live.snapshot())
+}
+
 #[tauri::command]
 fn open_circuit(path: PathBuf) -> Result<Document, String> {
     document::open(&path)
@@ -130,6 +142,7 @@ fn main() {
             step,
             settle,
             press,
+            flip,
             open_circuit,
             save_circuit
         ])

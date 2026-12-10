@@ -544,6 +544,20 @@ impl Simulation {
         true
     }
 
+    /// Flips a switch, as a player does in game. Returns false, and does
+    /// nothing, if `part` isn't a switch.
+    pub fn flip(&mut self, part: &str) -> bool {
+        let Some(&i) = self.index.get(part) else {
+            return false;
+        };
+        let Logic::Switch { on, .. } = &mut self.parts[i].logic else {
+            return false;
+        };
+        *on = !*on;
+        self.enqueue(i);
+        true
+    }
+
     fn locate_output(&self, port: &Port) -> Option<(usize, usize)> {
         let part = *self.index.get(&port.part)?;
         let output = self.parts[part]
@@ -1290,6 +1304,29 @@ mod tests {
         let off = settled(&c);
         c.part_mut("sw").unwrap().set_param("on", 1);
         assert_eq!(out(&resettled(&c, &off), "sw.out"), 100);
+    }
+
+    #[test]
+    fn flipping_a_switch_toggles_it_and_survives_an_edit() {
+        let mut c = circuit(
+            &[("gen", "test_generator"), ("sw", "smart_switch")],
+            &["gen.out1 -> sw.in"],
+        );
+        let mut sim = settled(&c);
+        assert!(sim.flip("sw"));
+        sim.settle(1_000).unwrap();
+        assert_eq!(out(&sim, "sw.out"), 100);
+
+        c.add_part("lamp", "simple_light").unwrap();
+        c.connect("sw.out".parse().unwrap(), "lamp.in".parse().unwrap())
+            .unwrap();
+        let mut sim = resettled(&c, &sim);
+        assert_eq!(sim.is_on("lamp"), Some(true));
+
+        assert!(sim.flip("sw"));
+        sim.settle(1_000).unwrap();
+        assert_eq!(out(&sim, "sw.out"), 0);
+        assert!(!sim.flip("gen"));
     }
 
     #[test]
