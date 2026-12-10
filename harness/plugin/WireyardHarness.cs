@@ -42,6 +42,7 @@ namespace Oxide.Plugins
             public int? length;
             public int? target;
             public int? passthrough;
+            public int? players;
             public string door;
         }
 
@@ -190,6 +191,28 @@ namespace Oxide.Plugins
             }));
         }
 
+        [ConsoleCommand("wireyard.members")]
+        private void MembersCommand(ConsoleSystem.Arg arg)
+        {
+            if (!arg.IsAdmin) return;
+            var path = FindPrefab(arg.GetString(0));
+            var io = path == null ? null : GameManager.server.FindPrefab(path)?.GetComponent<IOEntity>();
+            if (io == null)
+            {
+                arg.ReplyWith(Error($"no IO prefab matches {arg.GetString(0)}"));
+                return;
+            }
+            const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+            var members = new Dictionary<string, object>();
+            for (var t = io.GetType(); t != typeof(IOEntity).BaseType; t = t.BaseType)
+                members[t.Name] = new
+                {
+                    fields = t.GetFields(all).Select(f => $"{f.FieldType.Name} {f.Name} = {(f.IsStatic ? f.GetValue(null) : f.GetValue(io))}"),
+                    methods = t.GetMethods(all).Where(m => !m.IsSpecialName).Select(m => m.Name).Distinct(),
+                };
+            arg.ReplyWith(JsonConvert.SerializeObject(members));
+        }
+
         [ConsoleCommand("wireyard.find")]
         private void FindCommand(ConsoleSystem.Arg arg)
         {
@@ -325,16 +348,32 @@ namespace Oxide.Plugins
         {
             IOEntity io;
             if (!run.parts.TryGetValue(action.part, out io)) return;
+            var spec = run.script.entities.First(e => e.id == action.part);
             switch (action.action)
             {
                 case "press":
                     (io as PressButton)?.Press();
-                    var spec = run.script.entities.First(e => e.id == action.part);
                     if (io is SeismicSensor && spec.level.HasValue)
                         SeismicSensor.Notify(io.transform.position, spec.level.Value);
+                    if (io is StorageMonitor)
+                        Call(io, "OnContainerChanged");
+                    if (io is DigitalClock)
+                        Call(io, "Ring");
+                    if (io is ReactiveTarget target && !target.IsLowered())
+                    {
+                        // What a hit that knocks it down does.
+                        target.SetFlag(BaseEntity.Flags.On, false);
+                        target.SetFlag(BaseEntity.Flags.Reserved1, true);
+                        target.QueueReset();
+                        Call(target, "SendPowerBurst");
+                    }
                     break;
                 case "switch":
                     (io as ElectricSwitch)?.SetSwitch(action.value != 0);
+                    break;
+                case "detect":
+                    if (io is BaseDetector detector)
+                        Detect(detector, spec.players ?? 1, action.value != 0);
                     break;
                 case "output":
                     if (io is ElectricGenerator generator)
@@ -352,6 +391,35 @@ namespace Oxide.Plugins
                 action = action.action,
                 value = action.value,
             });
+        }
+
+        /// What a detector does when something enters or leaves its trigger.
+        private static void Detect(BaseDetector detector, int players, bool detecting)
+        {
+            if (detector is HBHFSensor)
+                typeof(HBHFSensor)
+                    .GetField("detectedPlayers", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+                    .SetValue(detector, detecting ? players : 0);
+            detector.SetFlag(BaseEntity.Flags.Reserved1, detecting);
+            // The laser detector only passes power once it has also seen
+            // something in its beam.
+            if (detector is LaserDetector)
+                detector.SetFlag(LaserDetector.Flag_Triggered, detecting);
+            if (detector.ShouldTrigger())
+            {
+                if (detecting)
+                    detector.OnDetectorTriggered();
+                else
+                    detector.OnDetectorReleased();
+            }
+            detector.MarkDirty();
+        }
+
+        private static void Call(object target, string method)
+        {
+            var info = target.GetType().GetMethod(method, BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance)
+                ?? throw new Exception($"{target.GetType().Name} has no {method}");
+            info.Invoke(target, null);
         }
 
         private void Finish(Run run)
@@ -395,6 +463,8 @@ namespace Oxide.Plugins
                 }
                 Record(run, changed, $"{spec.id}:powered", io.IsPowered() ? 1 : 0);
                 Record(run, changed, $"{spec.id}:on", io.IsOn() ? 1 : 0);
+                if (io is BaseDetector)
+                    Record(run, changed, $"{spec.id}:detected", io.HasFlag(BaseEntity.Flags.Reserved1) ? 1 : 0);
                 if (io is ElectricBattery battery)
                     Record(run, changed, $"{spec.id}:charge", Mathf.RoundToInt(battery.rustWattSeconds));
                 if (io is DoorManipulator manipulator && manipulator.targetDoor != null)

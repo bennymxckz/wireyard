@@ -666,3 +666,70 @@ params.level = { default = 1, min = 1, max = 100 }
 confidence = "sourced"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "While powered, a vibration sends its level to `out`, not the input power, until 3 s after the last one; a stronger vibration raises the level. Losing power clears it. Shake it with a press; `level` sets how strong that is, since in game it depends on what caused it. The 3 s hold was measured on a local server."
+
+[parts.laser_detector]
+name = "Laser Detector"
+category = "consumer"
+behavior = "detector"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "While it detects something in its beam and has at least 1 rW, sends all of `in` to `out`. Turn detection on and off by hand. Checked on a local server."
+
+[parts.hbhf_sensor]
+name = "HBHF Sensor"
+category = "consumer"
+behavior = "detector"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+params.players = { default = 1, min = 1, max = 100 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "While it detects players, sends 1 rW per player to `out`, up to what is left of `in` after its 1 rW. `players` sets how many it sees. Which players count depends on its settings in game. Checked on a local server."
+
+[parts.pressure_pad]
+name = "Pressure Pad"
+category = "logic"
+behavior = "pressure_pad"
+inputs = ["in"]
+outputs = ["out"]
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "While stood on, sends `in` to `out`, and at least 1 rW for the first 0.5 s even with nothing on `in`. Costs nothing. Checked on a local server."
+
+[parts.storage_monitor]
+name = "Storage Monitor"
+category = "consumer"
+behavior = "storage_monitor"
+inputs = ["in"]
+outputs = ["out", "passthrough"]
+consumption = 1
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Uses 1 rW and passes the rest to `passthrough`. When what is in the container it sits on changes, `out` gives 1 rW of that for 0.5 s. Checked on a local server."
+
+[parts.reactive_target]
+name = "Reactive Target"
+category = "consumer"
+behavior = "reactive_target"
+inputs = ["in", "reset", "lower"]
+controls = ["reset", "lower"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "While lowered, sends what is left of `in` after its 1 rW to `out`. Knocked down, it gives 1 rW for 0.5 s even without power and stands back up after 6 s. Power arriving at `reset` stands it up and at `lower` lowers it, but not within 1 s of its last move, or 0.25 s while `reset` has power. Knocking down and standing up were checked on a local server."
+
+[parts.digital_clock]
+name = "Digital Clock"
+category = "consumer"
+behavior = "clock"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/digital-clock"
+notes = "When one of its alarms goes off, rings for 5 s and passes on what is left of `in` after its 1 rW while it does. Set an alarm off by hand; game time isn't modeled. The ring was checked on a local server."
