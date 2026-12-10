@@ -118,7 +118,8 @@
                 { label: 'Arrange circuit', shortcut: 'Ctrl+L', action: () => arrange() },
             ])}
     >
-        <Background variant={BackgroundVariant.Dots} gap={24} size={1.5} />
+        <Background variant={BackgroundVariant.Lines} gap={24} lineWidth={1} />
+        <Background id="major" variant={BackgroundVariant.Lines} gap={120} lineWidth={1} />
         <Controls showLock={false}>
             {#snippet after()}
                 <ControlButton title="Arrange circuit (Ctrl+L)" onclick={() => arrange()}>
@@ -131,7 +132,21 @@
         <ContextMenu {...menu} onclose={() => (menu = undefined)} />
     {/if}
     {#if !editor.nodes.length}
-        <p class="hint">Drag a part from the left, or click one, to start a circuit</p>
+        <div class="start">
+            <p>Drag a part from the left, or click one, to start a circuit</p>
+            <dl>
+                <dt><kbd>/</kbd></dt>
+                <dd>Search parts</dd>
+                <dt><kbd>Space</kbd></dt>
+                <dd>Play or pause</dd>
+                <dt><kbd>.</kbd></dt>
+                <dd>Step one tick</dd>
+                <dt><kbd>Ctrl</kbd><kbd>L</kbd></dt>
+                <dd>Arrange the circuit</dd>
+                <dt><kbd>Ctrl</kbd><kbd>O</kbd></dt>
+                <dd>Open a circuit</dd>
+            </dl>
+        </div>
     {/if}
 </main>
 
@@ -141,17 +156,52 @@
         position: relative;
         min-width: 0;
     }
-    .hint {
+    .start {
         position: absolute;
         top: 50%;
         left: 50%;
+        width: 320px;
+        padding: 24px;
         transform: translate(-50%, -50%);
-        color: var(--faint);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--panel);
         pointer-events: none;
+    }
+    .start p {
+        margin-bottom: 20px;
+        color: var(--dim);
+        line-height: 20px;
+    }
+    .start dl {
+        display: grid;
+        grid-template-columns: 96px 1fr;
+        align-items: center;
+        row-gap: 12px;
+    }
+    .start dt {
+        display: flex;
+        gap: 4px;
+    }
+    .start dd {
+        color: var(--faint);
+    }
+    kbd {
+        display: grid;
+        place-items: center;
+        min-width: 24px;
+        height: 24px;
+        padding: 0 8px;
+        border: 1px solid var(--line-2);
+        border-bottom-width: 2px;
+        border-radius: 6px;
+        background: var(--panel-2);
+        font: 12px var(--font-num);
+        color: var(--dim);
     }
     main :global(.svelte-flow) {
         --xy-background-color: var(--app);
-        --xy-background-pattern-color: var(--grid);
+        --xy-background-pattern-color: #ededed0a;
         --xy-connectionline-stroke-default: var(--dim);
         --xy-connectionline-stroke-width-default: 1.5;
         --xy-edge-label-background-color-default: transparent;
@@ -163,6 +213,12 @@
         --xy-controls-box-shadow: none;
         --xy-selection-background-color: #ededed0a;
         --xy-selection-border-default: 1px dashed var(--faint);
+    }
+    main :global(#major .svelte-flow__background-pattern) {
+        stroke: #ededed14;
+    }
+    main :global(.svelte-flow__background#major) {
+        background: none;
     }
     main :global(.svelte-flow__attribution) {
         background: none;

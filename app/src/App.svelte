@@ -65,7 +65,7 @@
         height: 100%;
         display: grid;
         grid-template-rows: 48px 1fr 30px;
-        grid-template-columns: 248px 1fr 288px;
+        grid-template-columns: 264px 1fr 296px;
         grid-template-areas:
             'top top top'
             'parts canvas inspector'
