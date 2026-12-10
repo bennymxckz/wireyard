@@ -23,7 +23,7 @@ export const speeds = [1, 2, 5, 10];
 export const cutReasons: Record<Cut, string> = {
     loop: 'Short circuit: this wire closes a loop of 8 parts or fewer',
     self_feed: 'This root combiner is fed by its own output',
-    too_deep: 'More than 16 parts upstream of this root combiner',
+    too_deep: 'More than 15 parts upstream of this root combiner',
 };
 
 class Sim {
