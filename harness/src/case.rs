@@ -38,6 +38,8 @@ pub enum ActionKind {
     Press,
     Switch,
     Output,
+    /// Starts (1) or stops (0) a detector or pressure pad detecting.
+    Detect,
 }
 
 /// What the plugin builds, in the shape it reads.
@@ -74,6 +76,8 @@ pub struct Entity {
     pub target: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub passthrough: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub players: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub door: Option<&'static str>,
 }
@@ -129,6 +133,12 @@ fn prefab(kind: &str) -> Option<&'static str> {
         "seismic_sensor" => "electric.seismicsensor.deployed",
         "timer" => "assets/prefabs/deployable/playerioents/timers/timer.prefab",
         "counter" => "counter",
+        "laser_detector" => "laserdetector",
+        "hbhf_sensor" => "hbhfsensor.deployed",
+        "pressure_pad" => "pressurepad.deployed",
+        "storage_monitor" => "storagemonitor.deployed",
+        "reactive_target" => "reactivetarget_deployed",
+        "digital_clock" => "electric.digitalclock.deployed",
         _ => return None,
     })
 }
@@ -186,6 +196,7 @@ impl Case {
                 length: param("length"),
                 target: param("target"),
                 passthrough: param("passthrough"),
+                players: param("players"),
                 door: matches!(spec.behavior, Behavior::Door).then_some(DOOR),
             });
         }
@@ -235,7 +246,9 @@ pub fn signals(file: &CircuitFile, catalog: &Catalog) -> Vec<String> {
             | Behavior::AutoTurret
             | Behavior::Rand
             | Behavior::Seismic
-            | Behavior::Timer => Some("on"),
+            | Behavior::Timer
+            | Behavior::StorageMonitor
+            | Behavior::ReactiveTarget => Some("on"),
             _ => None,
         };
         if let Some(state) = state {

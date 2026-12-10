@@ -33,15 +33,31 @@
 {/snippet}
 
 {#snippet controls()}
-    {#if spec?.press === 'button'}
+    {#if spec?.control === 'button'}
         <button class="press nodrag" disabled={live?.on} onclick={() => sim.press(id)}>
             Press
         </button>
-    {:else if spec?.press === 'shake'}
+    {:else if spec?.control === 'shake'}
         <button class="press nodrag" onclick={() => sim.press(id)}>Shake</button>
-    {:else if spec?.flippable}
+    {:else if spec?.control === 'ring'}
+        <button class="press nodrag" onclick={() => sim.press(id)}>Set off alarm</button>
+    {:else if spec?.control === 'change'}
+        <button class="press nodrag" onclick={() => sim.press(id)}>Change items</button>
+    {:else if spec?.control === 'hit'}
+        <button class="press nodrag" disabled={!live?.on} onclick={() => sim.press(id)}>
+            Knock down
+        </button>
+    {:else if spec?.control === 'switch'}
         <button class="press nodrag" onclick={() => sim.flip(id)}>
             {live?.on ? 'Turn off' : 'Turn on'}
+        </button>
+    {:else if spec?.control === 'detect'}
+        <button class="press nodrag" onclick={() => sim.flip(id)}>
+            {live?.on ? 'Stop detecting' : 'Detect'}
+        </button>
+    {:else if spec?.control === 'stand'}
+        <button class="press nodrag" onclick={() => sim.flip(id)}>
+            {live?.on ? 'Step off' : 'Step on'}
         </button>
     {/if}
 {/snippet}

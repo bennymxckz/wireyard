@@ -37,6 +37,7 @@ community reference, and **unverified** means sources disagree or there's only o
 | Counter | `counter` | `in`, `increment`, `decrement`, `reset` | `out` |  | `passthrough` (default 0, 0–1)<br>`target` (default 10, 0–999) | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Counts up when power changes to a value above 0 at `increment`, down at `decrement`, and back to 0 at `reset`, between 0 and 999. Sends `in` to `out` once the count reaches `target`. With `passthrough` set, it always sends `in` on and stops counting. |
 | Memory Cell | `memory_cell` | `in`, `set`, `reset`, `toggle` | `out`, `inv` |  |  | [sourced](https://rustrician.io/handbook/) | Starts reset. Sends `in` to `out` while set and to `inv` while reset. `reset` does nothing while `set` has power. |
 | OR Switch | `or_switch` | `a`, `b` | `out` |  |  | [sourced](https://rustrician.io/handbook/) | Outputs the larger input, not the sum. |
+| Pressure Pad | `pressure_pad` | `in` | `out` |  |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | While stood on, sends `in` to `out`, and at least 1 rW for the first 0.5 s even with nothing on `in`. Costs nothing. Checked on a local server. |
 | RAND Switch | `rand_switch` | `in`, `roll`, `reset` | `out` |  |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Power changing to a value above 0 at `roll` turns it on or off at even odds; at `reset` it turns it off. While on it passes `in` to `out`. Wireyard seeds the rolls from the part id, so a circuit rolls the same way every run. |
 | Smart Switch | `smart_switch` | `in`, `on`, `off` | `out` |  | `on` (default 0, 0–1) | [sourced](https://wiki.facepunch.com/rust/item/smart.switch) | Works like the switch, and can also be flipped from the Rust+ app. The 0.5 s it stays busy after a change is not modeled. |
 | Switch | `switch` | `in`, `on`, `off` | `out` |  | `on` (default 0, 0–1) | [sourced](https://rustrician.io/handbook/) | Toggled by hand in game; `on` is the position it starts in. Power arriving at the on or off input flips it. |
@@ -55,6 +56,7 @@ community reference, and **unverified** means sources disagree or there's only o
 | Chandelier | `chandelier` | `in` | `out` | uses 4 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Computer Station | `computer_station` | `in` |  |  |  | [sourced](https://rustrician.io/handbook/) |  |
 | Deluxe Christmas Lights | `deluxe_christmas_lights` | `in` | `out` | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Digital Clock | `digital_clock` | `in` | `out` | uses 1 rW |  | [sourced](https://wiki.rustclash.com/item/digital-clock) | When one of its alarms goes off, rings for 5 s and passes on what is left of `in` after its 1 rW while it does. Set an alarm off by hand; game time isn't modeled. The ring was checked on a local server. |
 | Door Controller | `door_controller` | `in`, `open`, `close` | `out` | uses 1 rW |  | [sourced](https://wiki.facepunch.com/rust/item/electric.doorcontroller) | Opens or closes when `open` or `close` changes to a value above 0, while powered. Power arriving opens the door unless `close` has power; losing power closes it unless `open` has power. Door travel time is not modeled. |
 | Electric Furnace | `electric_furnace` | `in` |  | uses 3 rW |  | [sourced](https://wiki.facepunch.com/rust/item/electric.furnace) |  |
 | Electric Heater | `electric_heater` | `in` | `out` | uses 3 rW |  | [sourced](https://rustrician.io/handbook/) |  |
@@ -64,10 +66,12 @@ community reference, and **unverified** means sources disagree or there's only o
 | Fluid Switch & Pump | `fluid_switch` | `in` |  |  |  | [unverified](https://rustrician.io/handbook/) | Power goes into its Pump Power input and it has no electrical output. In game it only runs with water flowing through it; Wireyard doesn't model fluids, so it shows as on whenever it has power. |
 | Fluorescent Light | `fluorescent_light` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Fridge | `fridge` | `in` |  | uses 5 rW |  | [verified](https://rustrician.io/handbook/) |  |
+| HBHF Sensor | `hbhf_sensor` | `in` | `out` | uses 1 rW | `players` (default 1, 1–100) | [sourced](https://github.com/MillionthOdin16/RustChangelog) | While it detects players, sends 1 rW per player to `out`, up to what is left of `in` after its 1 rW. `players` sets how many it sees. Which players count depends on its settings in game. Checked on a local server. |
 | Igniter | `igniter` | `in` | `out` | uses 2 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Industrial Conveyor | `industrial_conveyor` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Industrial Crafter | `industrial_crafter` | `in` | `out` | uses 1 rW |  | [sourced](https://rust.facepunch.com/news/waves-of-change) |  |
 | Industrial Wall Light | `industrial_light` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Laser Detector | `laser_detector` | `in` | `out` | uses 1 rW |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | While it detects something in its beam and has at least 1 rW, sends all of `in` to `out`. Turn detection on and off by hand. Checked on a local server. |
 | Mini Fridge | `mini_fridge` | `in` |  | uses 2 rW |  | [verified](https://rustrician.io/handbook/) |  |
 | Modular Car Lift | `modular_car_lift` | `in` |  | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Large Neon Sign | `neon_sign_large` | `in` | `out` | uses 6 rW |  | [sourced](https://rustrician.io/handbook/) |  |
@@ -77,6 +81,7 @@ community reference, and **unverified** means sources disagree or there's only o
 | Small Neon Sign | `neon_sign_small` | `in` | `out` | uses 2 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Powered Water Purifier | `powered_water_purifier` | `in` |  | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | PTZ CCTV Camera | `ptz_cctv_camera` | `in` |  | uses 3 rW |  | [sourced](https://rustrician.io/handbook/) |  |
+| Reactive Target | `reactive_target` | `in`, `reset`, `lower` | `out` | uses 1 rW |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | While lowered, sends what is left of `in` after its 1 rW to `out`. Knocked down, it gives 1 rW for 0.5 s even without power and stands back up after 6 s. Power arriving at `reset` stands it up and at `lower` lowers it, but not within 1 s of its last move, or 0.25 s while `reset` has power. Knocking down and standing up were checked on a local server. |
 | SAM Site | `sam_site` | `in`, `mode` | `target`, `low_ammo`, `no_ammo`, `out` | uses 25 rW | `ammo` (default 100, 0–10000)<br>`target` (default 0, 0–1) | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Like the auto turret, but uses 25 rW and needs no startup, `low_ammo` gives its signal only below 5 rounds and not when empty, and `out` passes on what is left of `in` after the 25 rW. Power at `mode` switches between targeting all aircraft and only hostile ones, which Wireyard doesn't model. |
 | Search Light | `search_light` | `in` | `out` | uses 10 rW |  | [sourced](https://rustrician.io/handbook/) | Pulsing it faster than once a second damages it. |
 | Seismic Sensor | `seismic_sensor` | `in` | `out` | uses 1 rW | `level` (default 1, 1–100) | [sourced](https://github.com/MillionthOdin16/RustChangelog) | While powered, a vibration sends its level to `out`, not the input power, until 3 s after the last one; a stronger vibration raises the level. Losing power clears it. Shake it with a press; `level` sets how strong that is, since in game it depends on what caused it. The 3 s hold was measured on a local server. |
@@ -85,6 +90,7 @@ community reference, and **unverified** means sources disagree or there's only o
 | Smart Alarm | `smart_alarm` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Spot Light | `spot_light` | `in` | `out` | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Storage Adaptor | `storage_adaptor` | `in` | `out` | uses 1 rW |  | [verified](https://rustrician.io/handbook/) |  |
+| Storage Monitor | `storage_monitor` | `in` | `out`, `passthrough` | uses 1 rW |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Uses 1 rW and passes the rest to `passthrough`. When what is in the container it sits on changes, `out` gives 1 rW of that for 0.5 s. Checked on a local server. |
 | Table Lamp | `table_lamp` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Vending Machine | `vending_machine` | `in` |  | uses 5 rW |  | [verified](https://rustrician.io/handbook/) |  |
 | Wall Cabinet | `wall_cabinet` | `in` | `out` | uses 1 rW |  | [verified](https://rustrician.io/handbook/) |  |

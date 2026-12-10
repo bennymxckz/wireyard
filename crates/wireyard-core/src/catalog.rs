@@ -185,6 +185,11 @@ impl PartSpec {
                 ports(&["in", "trigger"], &["out"])?;
                 param("length")
             }
+            Behavior::Detector | Behavior::PressurePad | Behavior::Clock => {
+                ports(&["in"], &["out"])
+            }
+            Behavior::StorageMonitor => ports(&["in"], &["out", "passthrough"]),
+            Behavior::ReactiveTarget => ports(&["in", "reset", "lower"], &["out"]),
             Behavior::Counter => {
                 ports(&["in", "increment", "decrement", "reset"], &["out"])?;
                 param("target")?;
@@ -273,6 +278,23 @@ pub enum Behavior {
     /// back to 0 at `reset`, between 0 and 999. Sends `in` to `out` once the
     /// count reaches `target`, or always with `passthrough` set.
     Counter,
+    /// While it detects something and has `consumption` rW, passes `in` on,
+    /// or 1 rW per player up to what is left after `consumption` if it has a
+    /// `players` param.
+    Detector,
+    /// While stood on, sends `in` to `out`, and at least 1 rW for the first
+    /// 0.5 s.
+    PressurePad,
+    /// Uses `consumption` rW. When the container changes, `out` gives 1 rW
+    /// for 0.5 s, taken from what `passthrough` passes on.
+    StorageMonitor,
+    /// Uses `consumption` rW. When an alarm goes off, it rings for 5 s and
+    /// passes the rest on while it does.
+    Clock,
+    /// Uses `consumption` rW and passes on the rest while lowered. Knocked
+    /// down, it gives 1 rW for 0.5 s even without power, and stands back up
+    /// after 6 s. Power arriving at `reset` stands it up, at `lower` lowers it.
+    ReactiveTarget,
 }
 
 /// What a battery can give and hold.

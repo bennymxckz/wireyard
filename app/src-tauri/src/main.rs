@@ -37,10 +37,8 @@ struct PartInfo {
     consumption: u32,
     params: BTreeMap<String, ParamSpec>,
     battery: Option<BatterySpec>,
-    /// How a player sets the part off by hand, if they can.
-    press: Option<Press>,
-    /// Whether the part is a switch a player can flip.
-    flippable: bool,
+    /// What a player can do to the part by hand, if anything.
+    control: Option<Control>,
     confidence: Confidence,
     source: Option<String>,
     notes: Option<String>,
@@ -48,9 +46,15 @@ struct PartInfo {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
-enum Press {
+enum Control {
     Button,
+    Switch,
     Shake,
+    Detect,
+    Stand,
+    Change,
+    Hit,
+    Ring,
 }
 
 #[tauri::command]
@@ -69,12 +73,17 @@ fn catalog() -> CatalogInfo {
                 consumption: spec.consumption,
                 params: spec.params.clone(),
                 battery: spec.battery,
-                press: match spec.behavior {
-                    Behavior::Button => Some(Press::Button),
-                    Behavior::Seismic => Some(Press::Shake),
+                control: match spec.behavior {
+                    Behavior::Button => Some(Control::Button),
+                    Behavior::Switch => Some(Control::Switch),
+                    Behavior::Seismic => Some(Control::Shake),
+                    Behavior::Detector => Some(Control::Detect),
+                    Behavior::PressurePad => Some(Control::Stand),
+                    Behavior::StorageMonitor => Some(Control::Change),
+                    Behavior::ReactiveTarget => Some(Control::Hit),
+                    Behavior::Clock => Some(Control::Ring),
                     _ => None,
                 },
-                flippable: matches!(spec.behavior, Behavior::Switch),
                 confidence: spec.confidence,
                 source: spec.source.clone(),
                 notes: spec.notes.clone(),
