@@ -18,6 +18,7 @@ export interface PartInfo {
     consumption: number;
     params: Record<string, ParamSpec>;
     battery: { output: number; capacity: number } | null;
+    pressable: boolean;
     confidence: Confidence;
     source: string | null;
     notes: string | null;

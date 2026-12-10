@@ -22,6 +22,11 @@
             <span class="state" title={live.on ? 'On' : 'Off'}></span>
         {/if}
         <b class="name">{editor.label(id, data.kind)}</b>
+        {#if spec.pressable}
+            <button class="press nodrag" disabled={live?.on} onclick={() => sim.press(id)}>
+                Press
+            </button>
+        {/if}
         {#if spec.battery && live?.charge != null}
             <div class="sub">
                 <span>
@@ -150,6 +155,23 @@
     .sub b {
         font: 500 11px var(--font-num);
         color: var(--dim);
+    }
+    .press {
+        display: block;
+        margin: 6px auto 0;
+        padding: 3px 14px;
+        font-size: 11.5px;
+        background: var(--panel-2);
+        border: 1px solid var(--node-line);
+        border-radius: 7px;
+        cursor: pointer;
+    }
+    .press:hover:not(:disabled) {
+        border-color: var(--text);
+    }
+    .press:disabled {
+        color: var(--faint);
+        cursor: default;
     }
     .ports {
         display: grid;
