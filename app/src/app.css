@@ -1,6 +1,6 @@
 :root {
-    --font-ui: 'Inter Variable', system-ui, sans-serif;
-    --font-num: 'JetBrains Mono Variable', ui-monospace, monospace;
+    --font-ui: 'IBM Plex Sans', system-ui, sans-serif;
+    --font-num: 'IBM Plex Mono', ui-monospace, monospace;
 
     /* Graphite surfaces, deepest first. */
     --app: #141415;
