@@ -23,7 +23,7 @@ community reference, and **unverified** means sources disagree or there's only o
 
 | Part | Type | Inputs | Outputs | Power | Settings | Confidence | Notes |
 |---|---|---|---|---|---|---|---|
-| Electrical Branch | `branch` | `in` | `out`, `branch` |  | `amount` (default 2, 1–10000000) | [sourced](https://www.rustafied.com/updates/2024/4/11/fixes-and-forward-progress) |  |
+| Electrical Branch | `branch` | `in` | `out`, `branch` |  | `amount` (default 2, 1–10000000) | [sourced](https://www.rustafied.com/updates/2024/4/11/fixes-and-forward-progress) | Takes off `amount` even when nothing is wired to `branch`, and that power is lost. Measured on a local server. |
 | Root Combiner | `root_combiner` | `in1`, `in2` | `out` |  |  | [sourced](https://rust.facepunch.com/news/waves-of-change) |  |
 | Splitter | `splitter` | `in` | `out1`, `out2`, `out3` |  |  | [sourced](https://rust.facepunch.com/news/waves-of-change) | Splits evenly across connected outputs; the remainder goes to the earliest ones. |
 
