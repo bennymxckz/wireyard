@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use wireyard_core::catalog::Behavior;
-use wireyard_core::{Catalog, CircuitFile};
+use wireyard_core::{Catalog, CircuitFile, Port};
 
 use crate::Result;
 
@@ -62,6 +62,8 @@ pub struct Entity {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub amount: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub charge: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub on: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub door: Option<&'static str>,
@@ -83,8 +85,7 @@ pub const SETTLE: f64 = 2.0;
 const DOOR: &str = "door.hinged.wood";
 
 /// The prefab spawned for a part type, matched against the end of its path.
-/// Slots are assumed to be in the order the catalog lists ports; check a new
-/// entry with `wireyard.slots <prefab>` on the server.
+/// Check a new entry with `wireyard.slots <prefab>` on the server.
 fn prefab(kind: &str) -> Option<&'static str> {
     Some(match kind {
         "test_generator" => "generator.small",
@@ -98,8 +99,36 @@ fn prefab(kind: &str) -> Option<&'static str> {
         "simple_light" => "simplelight",
         "ceiling_light" => "ceilinglight.deployed",
         "door_controller" => "doorcontroller.deployed",
+        "small_battery" => "smallrechargablebattery.deployed",
+        "medium_battery" => "medium.rechargable.battery.deployed",
+        "large_battery" => "large.rechargable.battery.deployed",
+        "and_switch" => "andswitch.entity",
+        "or_switch" => "orswitch.entity",
+        "xor_switch" => "xorswitch.entity",
+        "memory_cell" => "electrical.memorycell.deployed",
+        "fridge" => "fridge.deployed",
+        "mini_fridge" => "minifridge.deployed",
+        "vending_machine" => "vendingmachine.deployed",
+        "storage_adaptor" => "storageadaptor.deployed",
+        "wall_cabinet" => "electric.wallcabinet.deployed",
+        "weapon_rack" => "weaponracklight",
+        "water_pump" => "water.pump.deployed",
+        "fluid_switch" => "fluidswitch",
         _ => return None,
     })
+}
+
+/// Port names by slot, for prefabs whose slots aren't in catalog order. An
+/// empty name is a slot Wireyard doesn't model, such as a fluid or industrial
+/// one. Ports left out have no slot in game.
+fn slots(kind: &str, inputs: &[String], outputs: &[String]) -> (Vec<String>, Vec<String>) {
+    let names = |names: &[&str]| names.iter().map(|&n| n.to_owned()).collect();
+    match kind {
+        "storage_adaptor" => (names(&["", "in"]), names(&["", "out"])),
+        "water_pump" => (inputs.to_vec(), names(&[""])),
+        "fluid_switch" => (names(&["", "", "in"]), names(&[""])),
+        _ => (inputs.to_vec(), outputs.to_vec()),
+    }
 }
 
 impl Case {
@@ -128,34 +157,34 @@ impl Case {
                     .get(name)
                     .and_then(|p| part.params.get(name).copied().or(p.default))
             };
+            let (inputs, outputs) = slots(&part.kind, &spec.inputs, &spec.outputs);
             entities.push(Entity {
                 id: id.to_owned(),
                 prefab,
-                inputs: spec.inputs.clone(),
-                outputs: spec.outputs.clone(),
+                inputs,
+                outputs,
                 output: param("output"),
                 amount: param("amount"),
+                charge: param("charge"),
                 on: matches!(spec.behavior, Behavior::Switch).then(|| param("on") == Some(1)),
                 door: matches!(spec.behavior, Behavior::Door).then_some(DOOR),
             });
         }
 
-        let slot = |names: &[String], port: &str| names.iter().position(|n| n == port);
+        let entity = |id: &str| entities.iter().find(|e| e.id == id);
+        let slot = |port: &Port, input: bool| {
+            let names = entity(&port.part).map(|e| if input { &e.inputs } else { &e.outputs });
+            names
+                .and_then(|names| names.iter().position(|n| *n == port.port))
+                .ok_or_else(|| format!("{port} has no slot in game"))
+        };
         let mut wires = Vec::new();
         for wire in file.circuit.wires() {
-            let spec = |id: &str| {
-                file.circuit
-                    .part(id)
-                    .and_then(|p| catalog.get(&p.kind))
-                    .ok_or_else(|| format!("bad wire {wire}"))
-            };
             wires.push(Wire {
                 from: wire.from.part.clone(),
-                output: slot(&spec(&wire.from.part)?.outputs, &wire.from.port)
-                    .ok_or_else(|| format!("bad wire {wire}"))?,
+                output: slot(&wire.from, false)?,
                 to: wire.to.part.clone(),
-                input: slot(&spec(&wire.to.part)?.inputs, &wire.to.port)
-                    .ok_or_else(|| format!("bad wire {wire}"))?,
+                input: slot(&wire.to, true)?,
             });
         }
 
@@ -169,8 +198,8 @@ impl Case {
     }
 }
 
-/// The signals worth comparing: every output, and each part's on state under
-/// the name the plugin records it by.
+/// The signals worth comparing: every output, each part's on state under the
+/// name the plugin records it by, and each battery's charge in rW·s.
 pub fn signals(file: &CircuitFile, catalog: &Catalog) -> Vec<String> {
     let mut signals = Vec::new();
     for (id, part) in file.circuit.parts() {
@@ -188,6 +217,9 @@ pub fn signals(file: &CircuitFile, catalog: &Catalog) -> Vec<String> {
         };
         if let Some(state) = state {
             signals.push(format!("{id}:{state}"));
+        }
+        if matches!(spec.behavior, Behavior::Battery) {
+            signals.push(format!("{id}:charge"));
         }
     }
     signals
@@ -214,6 +246,20 @@ mod tests {
         assert_eq!((wire.from.as_str(), wire.output), ("sw", 0));
         assert_eq!((wire.to.as_str(), wire.input), ("door", 0));
         assert_eq!(script.actions.len(), 2);
+    }
+
+    #[test]
+    fn every_case_builds_a_script() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("cases");
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_some_and(|e| e == "toml") {
+                let (case, file) = Case::load(&path).unwrap();
+                if let Err(e) = case.script(&file, Catalog::vanilla()) {
+                    panic!("{}: {e}", path.display());
+                }
+            }
+        }
     }
 
     #[test]

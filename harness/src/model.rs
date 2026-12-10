@@ -109,7 +109,10 @@ fn record(
 ) {
     let mut values = BTreeMap::new();
     for signal in signals {
-        let value = if let Some((part, _)) = signal.split_once(':') {
+        let value = if let Some(part) = signal.strip_suffix(":charge") {
+            sim.charge(part)
+                .map(|rw_min| (rw_min * 60.0).round() as i64)
+        } else if let Some((part, _)) = signal.split_once(':') {
             sim.is_on(part).map(i64::from)
         } else {
             signal

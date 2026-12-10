@@ -35,6 +35,7 @@ namespace Oxide.Plugins
             public string[] outputs = new string[0];
             public int? output;
             public int? amount;
+            public int? charge;
             public bool? on;
             public string door;
         }
@@ -178,9 +179,21 @@ namespace Oxide.Plugins
                 prefab = path,
                 type = io.GetType().Name,
                 bases = Bases(io.GetType()),
+                consumption = io.ConsumptionAmount(),
                 inputs = io.inputs.Select(s => s.niceName),
                 outputs = io.outputs.Select(s => s.niceName),
             }));
+        }
+
+        [ConsoleCommand("wireyard.find")]
+        private void FindCommand(ConsoleSystem.Arg arg)
+        {
+            if (!arg.IsAdmin) return;
+            var text = arg.GetString(0);
+            var matches = GameManifest.Current.entities
+                .Where(p => p.IndexOf(text, StringComparison.OrdinalIgnoreCase) >= 0)
+                .Where(p => GameManager.server.FindPrefab(p)?.GetComponent<IOEntity>() != null);
+            arg.ReplyWith(JsonConvert.SerializeObject(matches));
         }
 
         private static IEnumerable<string> Bases(Type type)
@@ -268,6 +281,8 @@ namespace Oxide.Plugins
                 generator.electricAmount = spec.output.Value;
             if (spec.amount.HasValue && io is ElectricalBranch branch)
                 branch.branchAmount = spec.amount.Value;
+            if (spec.charge.HasValue && io is ElectricBattery battery)
+                battery.rustWattSeconds = spec.charge.Value * 60f;
             if (spec.on.HasValue && io is ElectricSwitch electricSwitch)
                 electricSwitch.SetSwitch(spec.on.Value);
             if (spec.door != null && io is DoorManipulator manipulator)
@@ -348,17 +363,19 @@ namespace Oxide.Plugins
                 IOEntity io;
                 if (!run.parts.TryGetValue(spec.id, out io) || io == null || io.IsDestroyed) continue;
                 for (var i = 0; i < spec.outputs.Length && i < io.outputs.Length; i++)
-                    if (spec.outputs[i] != null)
+                    if (!string.IsNullOrEmpty(spec.outputs[i]))
                         Record(run, changed, $"{spec.id}.{spec.outputs[i]}", io.GetPassthroughAmount(i));
                 for (var i = 0; i < spec.inputs.Length && i < io.inputs.Length; i++)
                 {
                     var slot = io.inputs[i];
                     var source = slot.connectedTo.Get();
-                    if (spec.inputs[i] != null && source != null)
+                    if (!string.IsNullOrEmpty(spec.inputs[i]) && source != null)
                         Record(run, changed, $"{spec.id}.{spec.inputs[i]}", source.GetPassthroughAmount(slot.connectedToSlot));
                 }
                 Record(run, changed, $"{spec.id}:powered", io.IsPowered() ? 1 : 0);
                 Record(run, changed, $"{spec.id}:on", io.IsOn() ? 1 : 0);
+                if (io is ElectricBattery battery)
+                    Record(run, changed, $"{spec.id}:charge", Mathf.RoundToInt(battery.rustWattSeconds));
                 if (io is DoorManipulator manipulator && manipulator.targetDoor != null)
                     Record(run, changed, $"{spec.id}:open", manipulator.targetDoor.IsOpen() ? 1 : 0);
             }
