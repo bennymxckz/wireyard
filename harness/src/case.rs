@@ -65,6 +65,9 @@ pub struct Entity {
     pub charge: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub on: Option<bool>,
+    /// How strongly a press shakes a seismic sensor.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub level: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub door: Option<&'static str>,
 }
@@ -114,6 +117,10 @@ fn prefab(kind: &str) -> Option<&'static str> {
         "weapon_rack" => "weaponracklight",
         "water_pump" => "water.pump.deployed",
         "fluid_switch" => "fluidswitch",
+        "auto_turret" => "autoturret_deployed",
+        "sam_site" => "sam_site_turret_deployed",
+        "rand_switch" => "electrical.random.switch.deployed",
+        "seismic_sensor" => "electric.seismicsensor.deployed",
         _ => return None,
     })
 }
@@ -167,6 +174,7 @@ impl Case {
                 amount: param("amount"),
                 charge: param("charge"),
                 on: matches!(spec.behavior, Behavior::Switch).then(|| param("on") == Some(1)),
+                level: param("level"),
                 door: matches!(spec.behavior, Behavior::Door).then_some(DOOR),
             });
         }
@@ -210,9 +218,11 @@ pub fn signals(file: &CircuitFile, catalog: &Catalog) -> Vec<String> {
             signals.push(format!("{id}.{output}"));
         }
         let state = match spec.behavior {
-            Behavior::Consumer => Some("powered"),
+            Behavior::Consumer | Behavior::SamSite => Some("powered"),
             Behavior::Door => Some("open"),
-            Behavior::Switch => Some("on"),
+            Behavior::Switch | Behavior::AutoTurret | Behavior::Rand | Behavior::Seismic => {
+                Some("on")
+            }
             _ => None,
         };
         if let Some(state) = state {

@@ -1,0 +1,7 @@
+name = "Seismic sensor holds a vibration for 3 s after the last one"
+circuit = "seismic.wyc"
+duration = 7.0
+actions = [
+    { at = 0.5, part = "sensor", action = "press" },
+    { at = 2.0, part = "sensor", action = "press" },
+]

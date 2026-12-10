@@ -166,6 +166,21 @@ impl PartSpec {
                 param("duration")
             }
             Behavior::Door => ports(&["in", "open", "close"], &["out"]),
+            Behavior::AutoTurret => {
+                ports(&["in"], &["target", "low_ammo", "no_ammo"])?;
+                param("target")?;
+                param("ammo")
+            }
+            Behavior::SamSite => {
+                ports(&["in", "mode"], &["target", "low_ammo", "no_ammo", "out"])?;
+                param("target")?;
+                param("ammo")
+            }
+            Behavior::Rand => ports(&["in", "roll", "reset"], &["out"]),
+            Behavior::Seismic => {
+                ports(&["in"], &["out"])?;
+                param("level")
+            }
             Behavior::Battery => {
                 ports(&["in"], &["out", "full"])?;
                 if self.battery.is_none() {
@@ -226,6 +241,22 @@ pub enum Behavior {
     /// `full` gives 1 rW while it is fully charged. `charge` is how full it
     /// starts, in rW·min.
     Battery,
+    /// Uses `consumption` rW and comes online 2 s after it gets enough. Each
+    /// output gives 1 rW while it holds and the input is above `consumption`:
+    /// `target` while online with a target, `low_ammo` at 50 rounds or fewer,
+    /// and `no_ammo` with none.
+    AutoTurret,
+    /// Like the auto turret, but with no startup, `low_ammo` only below 5
+    /// rounds and not when empty, and `out` passing on what is left of `in`
+    /// after its consumption. `mode` switches what it targets and carries no
+    /// power.
+    SamSite,
+    /// Sends `in` to `out` while on. Power arriving at `roll` turns it on or
+    /// off at even odds, and at `reset` turns it off.
+    Rand,
+    /// Uses `consumption` rW. While powered, a vibration sends `level` rW to
+    /// `out` until 3 s after the last one.
+    Seismic,
 }
 
 /// What a battery can give and hold.
