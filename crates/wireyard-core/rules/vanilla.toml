@@ -183,7 +183,7 @@ controls = ["set", "reset", "toggle"]
 outputs = ["out", "inv"]
 confidence = "sourced"
 source = "https://rustrician.io/handbook/"
-notes = "Starts reset. Sends `in` to `out` while set and to `inv` while reset."
+notes = "Starts reset. Sends `in` to `out` while set and to `inv` while reset. `reset` does nothing while `set` has power."
 
 [parts.button]
 name = "Button"

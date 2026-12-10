@@ -213,7 +213,8 @@ pub enum Behavior {
     /// Outputs whichever input has power while exactly one does.
     Xor,
     /// Remembers whether it was last set or reset, and sends `in` to `out` when
-    /// set or to `inv` when reset. `toggle` flips it.
+    /// set or to `inv` when reset. `toggle` flips it, and `reset` does nothing
+    /// while `set` has power.
     MemoryCell,
     /// Sends `in` to `out`, or 2 rW if `in` has less, for `duration` ms after
     /// a press. Presses within 1 s of the last one are ignored.

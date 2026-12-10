@@ -633,7 +633,7 @@ impl SimPart {
                 if self.rose(1) {
                     set = true;
                 }
-                if self.rose(2) {
+                if self.rose(2) && self.inputs[1] == 0 {
                     set = false;
                 }
                 if self.rose(3) {
@@ -1347,6 +1347,19 @@ mod tests {
             [out(&toggled, "mem.out"), out(&toggled, "mem.inv")],
             [0, 100]
         );
+    }
+
+    #[test]
+    fn memory_cell_ignores_reset_while_set_has_power() {
+        let mut c = circuit(
+            &[("gen", "test_generator"), ("mem", "memory_cell")],
+            &["gen.out1 -> mem.in", "gen.out2 -> mem.set"],
+        );
+        let set = settled(&c);
+        c.connect("gen.out3".parse().unwrap(), "mem.reset".parse().unwrap())
+            .unwrap();
+        let after = resettled(&c, &set);
+        assert_eq!([out(&after, "mem.out"), out(&after, "mem.inv")], [100, 0]);
     }
 
     fn door(sim: &Simulation, id: &str) -> bool {
