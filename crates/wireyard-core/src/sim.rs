@@ -53,8 +53,20 @@ enum Logic {
     Blocker,
     Gate(Gate),
     MemoryCell { set: bool },
+    Button(Button),
     Door { consumption: u32, open: bool },
     Battery(Battery),
+}
+
+/// Times are in ticks.
+#[derive(Debug, Clone, Copy)]
+struct Button {
+    /// How long a press sends a signal for.
+    pulse: u32,
+    /// What's left of the current pulse.
+    left: u32,
+    /// How much longer the button stays pressed and ignores presses.
+    held: u32,
 }
 
 /// Charge is kept in thousandths of a rW·s so it stays an integer.
@@ -99,6 +111,12 @@ const BATTERY_COOLDOWN: u32 = 20;
 /// Charging keeps 80% of what comes in, and takes at most 4× the battery's output.
 const CHARGE_KEPT_PER_MILLE: u64 = 800;
 const CHARGE_RATE_FACTOR: u32 = 4;
+
+const MS_PER_TICK: u32 = 100;
+/// The least a button sends while pulsing, even with nothing wired to `in`.
+const BUTTON_SIGNAL: u32 = 2;
+/// Ticks a button stays pressed after a press, ignoring further presses.
+const BUTTON_HELD: u32 = 10;
 
 const LOOP_LIMIT: usize = 8;
 const COMBINER_DEPTH: usize = 16;
@@ -152,6 +170,11 @@ impl Simulation {
                 Behavior::Or => Logic::Gate(Gate::Or),
                 Behavior::Xor => Logic::Gate(Gate::Xor),
                 Behavior::MemoryCell => Logic::MemoryCell { set: false },
+                Behavior::Button => Logic::Button(Button {
+                    pulse: param("duration").div_ceil(MS_PER_TICK),
+                    left: 0,
+                    held: 0,
+                }),
                 Behavior::Door => Logic::Door {
                     consumption: spec.consumption,
                     open: false,
@@ -283,11 +306,15 @@ impl Simulation {
         // Writes are applied after every part has updated, so a change travels
         // exactly one wire per tick regardless of the order parts are processed in.
         let mut writes = Vec::new();
+        let mut busy = Vec::new();
         for &i in &current {
             self.queued[i] = false;
             let part = &mut self.parts[i];
             let before = part.outputs.clone();
             part.update();
+            if part.busy() {
+                busy.push(i);
+            }
             for (output, (&old, &new)) in before.iter().zip(&part.outputs).enumerate() {
                 if old != new {
                     if let Some((to, input)) = part.targets[output] {
@@ -301,6 +328,9 @@ impl Simulation {
                 self.parts[to].inputs[input] = value;
                 self.enqueue(to);
             }
+        }
+        for i in busy {
+            self.enqueue(i);
         }
         self.ticks += 1;
     }
@@ -444,15 +474,33 @@ impl Simulation {
     }
 
     /// Whether a part is working: a consumer with enough power, a source
-    /// producing any, a switch or memory cell that is on or set, a door
-    /// controller whose door is open, or a gate giving an output. `None` for
-    /// parts where on and off don't apply.
+    /// producing any, a switch or memory cell that is on or set, a button
+    /// sending its pulse, a door controller whose door is open, or a gate
+    /// giving an output. `None` for parts where on and off don't apply.
     pub fn is_on(&self, part: &str) -> Option<bool> {
         let part = &self.parts[*self.index.get(part)?];
         match part.logic {
             Logic::Splitter | Logic::Branch { .. } | Logic::Combiner | Logic::Blocker => None,
             _ => Some(part.on),
         }
+    }
+
+    /// Presses a button. Returns false, and does nothing, if `part` isn't a
+    /// button or is still pressed from the last press.
+    pub fn press(&mut self, part: &str) -> bool {
+        let Some(&i) = self.index.get(part) else {
+            return false;
+        };
+        let Logic::Button(button) = &mut self.parts[i].logic else {
+            return false;
+        };
+        if button.left > 0 || button.held > 0 {
+            return false;
+        }
+        button.left = button.pulse;
+        button.held = BUTTON_HELD;
+        self.enqueue(i);
+        true
     }
 
     fn locate_output(&self, port: &Port) -> Option<(usize, usize)> {
@@ -484,6 +532,11 @@ impl Logic {
                 Logic::Switch { start, on }
             }
             (Logic::MemoryCell { .. }, Logic::MemoryCell { set }) => Logic::MemoryCell { set },
+            (Logic::Button(new), Logic::Button(old)) => Logic::Button(Button {
+                left: old.left.min(new.pulse),
+                held: old.held,
+                ..new
+            }),
             (Logic::Door { consumption, .. }, Logic::Door { open, .. }) => {
                 Logic::Door { consumption, open }
             }
@@ -518,6 +571,11 @@ impl SimPart {
         std::mem::discriminant(&self.logic) == std::mem::discriminant(&other.logic)
             && self.input_names == other.input_names
             && self.output_names == other.output_names
+    }
+
+    /// Whether the part will change on the next tick without any new input.
+    fn busy(&self) -> bool {
+        matches!(self.logic, Logic::Button(b) if b.held > 0 || self.on)
     }
 
     /// Whether power arrived at input `index` since the last update.
@@ -648,6 +706,17 @@ impl SimPart {
                 let input = self.inputs[0];
                 self.outputs[0] = if set { input } else { 0 };
                 self.outputs[1] = if set { 0 } else { input };
+            }
+            Logic::Button(mut button) => {
+                self.on = button.left > 0;
+                self.outputs[0] = if self.on {
+                    self.inputs[0].max(BUTTON_SIGNAL)
+                } else {
+                    0
+                };
+                button.left = button.left.saturating_sub(1);
+                button.held = button.held.saturating_sub(1);
+                self.logic = Logic::Button(button);
             }
             Logic::Door { consumption, open } => {
                 self.on = open;
@@ -1266,6 +1335,69 @@ mod tests {
 
         c.part_mut("switch").unwrap().set_param("on", 0);
         assert_eq!(doors(&resettled(&c, &on)), [false; 3]);
+    }
+
+    /// What `port` gives on each of the next `ticks` ticks.
+    fn trace(sim: &mut Simulation, port: &str, ticks: usize) -> Vec<u32> {
+        (0..ticks)
+            .map(|_| {
+                sim.tick();
+                out(sim, port)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn button_sends_2_rw_without_power() {
+        let mut sim = settled(&circuit(&[("button", "button")], &[]));
+        assert!(sim.press("button"));
+        assert_eq!(trace(&mut sim, "button.out", 4), [2, 2, 2, 0]);
+        assert_eq!(sim.is_on("button"), Some(false));
+    }
+
+    #[test]
+    fn button_passes_more_power_through() {
+        let mut c = circuit(&[("button", "button")], &[]);
+        generator(&mut c, "gen", 10);
+        c.connect("gen.out1".parse().unwrap(), "button.in".parse().unwrap())
+            .unwrap();
+        let mut sim = settled(&c);
+        assert_eq!(out(&sim, "button.out"), 0);
+        sim.press("button");
+        assert_eq!(trace(&mut sim, "button.out", 4), [10, 10, 10, 0]);
+    }
+
+    #[test]
+    fn button_duration_rounds_up_to_whole_ticks() {
+        let mut c = Circuit::new();
+        c.add_part("button", "button")
+            .unwrap()
+            .set_param("duration", 410);
+        let mut sim = settled(&c);
+        sim.press("button");
+        assert_eq!(trace(&mut sim, "button.out", 6), [2, 2, 2, 2, 2, 0]);
+    }
+
+    #[test]
+    fn button_ignores_presses_while_held() {
+        let mut sim = settled(&circuit(
+            &[("button", "button"), ("light", "simple_light")],
+            &[],
+        ));
+        assert!(sim.press("button"));
+        trace(&mut sim, "button.out", 9);
+        assert!(!sim.press("button"));
+        sim.tick();
+        assert!(sim.press("button"));
+        assert!(!sim.press("light"));
+        assert!(!sim.press("missing"));
+    }
+
+    #[test]
+    fn button_settles_once_released() {
+        let mut sim = settled(&circuit(&[("button", "button")], &[]));
+        sim.press("button");
+        assert_eq!(sim.settle(100), Ok(10));
     }
 
     fn battery(c: &mut Circuit, id: &str, kind: &str, charge: i64) {

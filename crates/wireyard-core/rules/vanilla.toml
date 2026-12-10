@@ -184,6 +184,17 @@ confidence = "sourced"
 source = "https://rustrician.io/handbook/"
 notes = "Starts reset. Sends `in` to `out` while set and to `inv` while reset."
 
+[parts.button]
+name = "Button"
+category = "logic"
+behavior = "button"
+inputs = ["in"]
+outputs = ["out"]
+params.duration = { default = 250, min = 100, max = 10000 }
+confidence = "unverified"
+source = "https://rustrician.io/handbook/"
+notes = "A press sends `in`, or 2 rW if `in` has less, for `duration` ms, rounded up to whole 0.1 s ticks. The button then stays pressed for 1 s and ignores presses. The pulse is 0.25 s according to Rustrician, but the server code's default is 0.5 s."
+
 # Consumers
 
 [parts.simple_light]
