@@ -33,10 +33,12 @@
 {/snippet}
 
 {#snippet controls()}
-    {#if spec?.pressable}
+    {#if spec?.press === 'button'}
         <button class="press nodrag" disabled={live?.on} onclick={() => sim.press(id)}>
             Press
         </button>
+    {:else if spec?.press === 'shake'}
+        <button class="press nodrag" onclick={() => sim.press(id)}>Shake</button>
     {:else if spec?.flippable}
         <button class="press nodrag" onclick={() => sim.flip(id)}>
             {live?.on ? 'Turn off' : 'Turn on'}

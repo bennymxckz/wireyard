@@ -144,6 +144,17 @@ confidence = "sourced"
 source = "https://rustrician.io/handbook/"
 notes = "Rust has no NOT gate; a blocker with constant power into `in` does the same job."
 
+[parts.rand_switch]
+name = "RAND Switch"
+category = "logic"
+behavior = "rand"
+inputs = ["in", "roll", "reset"]
+controls = ["roll", "reset"]
+outputs = ["out"]
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Power changing to a value above 0 at `roll` turns it on or off at even odds; at `reset` it turns it off. While on it passes `in` to `out`. Wireyard seeds the rolls from the part id, so a circuit rolls the same way every run."
+
 [parts.and_switch]
 name = "AND Switch"
 category = "logic"
@@ -591,3 +602,42 @@ inputs = ["in"]
 consumption = 5
 confidence = "verified"
 source = "https://rustrician.io/handbook/"
+
+[parts.auto_turret]
+name = "Auto Turret"
+category = "consumer"
+behavior = "auto_turret"
+inputs = ["in"]
+outputs = ["target", "low_ammo", "no_ammo"]
+consumption = 10
+params.target = { default = 0, min = 0, max = 1 }
+params.ammo = { default = 100, min = 0, max = 10000 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Comes online 2 s after it gets 10 rW and goes offline at once without it. Each output gives 1 rW, but only when `in` is above 10: `target` while online with a target, `low_ammo` at 50 rounds or fewer, including none, and `no_ammo` with none. Each output giving its signal adds 1 rW to what a battery sees it use. `target` and `ammo` stand in for what happens in game. The startup and the empty-turret outputs were measured on a local server."
+
+[parts.sam_site]
+name = "SAM Site"
+category = "consumer"
+behavior = "sam_site"
+inputs = ["in", "mode"]
+controls = ["mode"]
+outputs = ["target", "low_ammo", "no_ammo", "out"]
+consumption = 25
+params.target = { default = 0, min = 0, max = 1 }
+params.ammo = { default = 100, min = 0, max = 10000 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Like the auto turret, but uses 25 rW and needs no startup, `low_ammo` gives its signal only below 5 rounds and not when empty, and `out` passes on what is left of `in` after the 25 rW. Power at `mode` switches between targeting all aircraft and only hostile ones, which Wireyard doesn't model."
+
+[parts.seismic_sensor]
+name = "Seismic Sensor"
+category = "consumer"
+behavior = "seismic"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+params.level = { default = 1, min = 1, max = 100 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "While powered, a vibration sends its level to `out`, not the input power, until 3 s after the last one; a stronger vibration raises the level. Losing power clears it. Shake it with a press; `level` sets how strong that is, since in game it depends on what caused it. The 3 s hold was measured on a local server."

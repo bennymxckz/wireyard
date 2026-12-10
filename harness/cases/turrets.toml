@@ -1,0 +1,12 @@
+name = "Turrets start up, signal only above their consumption, and pass power on"
+circuit = "turrets.wyc"
+duration = 8.0
+actions = [
+    { at = 0.5, part = "g1", action = "output", value = 10 },
+    { at = 0.5, part = "g2", action = "output", value = 25 },
+    { at = 3.5, part = "g1", action = "output", value = 11 },
+    { at = 3.5, part = "g2", action = "output", value = 26 },
+    { at = 5.0, part = "g2", action = "output", value = 40 },
+    { at = 6.5, part = "g1", action = "output", value = 0 },
+    { at = 6.5, part = "g2", action = "output", value = 0 },
+]

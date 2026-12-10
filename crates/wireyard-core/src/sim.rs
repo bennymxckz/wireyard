@@ -63,6 +63,29 @@ enum Logic {
     Button(Button),
     Door { consumption: u32, open: bool },
     Battery(Battery),
+    Turret(Turret),
+    Rand { on: bool, rng: u64 },
+    Seismic(Seismic),
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Turret {
+    consumption: u32,
+    sam: bool,
+    target: bool,
+    ammo: u32,
+    /// Ticks left of the startup, while starting up.
+    boot: Option<u32>,
+    online: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Seismic {
+    consumption: u32,
+    level: u32,
+    vibration: u32,
+    /// Ticks left before the vibration wears off.
+    hold: u32,
 }
 
 /// Times are in ticks.
@@ -124,6 +147,15 @@ const MS_PER_TICK: u32 = 100;
 const BUTTON_SIGNAL: u32 = 2;
 /// Ticks a button stays pressed after a press, ignoring further presses.
 const BUTTON_HELD: u32 = 10;
+
+/// Ticks from a turret getting power to coming online.
+const TURRET_BOOT: u32 = 20;
+/// An auto turret reports low ammo at this many rounds or fewer, a SAM site
+/// below this many.
+const TURRET_LOW_AMMO: u32 = 50;
+const SAM_LOW_AMMO: u32 = 5;
+/// Ticks a seismic sensor holds a vibration after the last one.
+const SEISMIC_HOLD: u32 = 30;
 
 /// Marks a part that hasn't updated yet.
 const NEVER: u64 = u64::MAX;
@@ -189,6 +221,24 @@ impl Simulation {
                     consumption: spec.consumption,
                     open: false,
                 },
+                Behavior::AutoTurret | Behavior::SamSite => Logic::Turret(Turret {
+                    consumption: spec.consumption,
+                    sam: matches!(spec.behavior, Behavior::SamSite),
+                    target: param("target") > 0,
+                    ammo: param("ammo"),
+                    boot: None,
+                    online: false,
+                }),
+                Behavior::Rand => Logic::Rand {
+                    on: false,
+                    rng: seed(id),
+                },
+                Behavior::Seismic => Logic::Seismic(Seismic {
+                    consumption: spec.consumption,
+                    level: param("level"),
+                    vibration: 0,
+                    hold: 0,
+                }),
                 Behavior::Battery => {
                     let spec = spec.battery.expect("validated battery");
                     let start = u64::from(param("charge")) * MILLI_PER_RW_MIN;
@@ -444,6 +494,20 @@ impl Simulation {
                     usage = usage.saturating_add(consumption);
                 }
                 Logic::Door { .. } => continue,
+                // Each status output that is giving its signal adds 1.
+                Logic::Turret(t) if powered(part.inputs[0], t.consumption) => {
+                    let signals = part.outputs[..3].iter().filter(|&&o| o > 0).count();
+                    let signals = u32::try_from(signals).unwrap_or(0);
+                    usage = usage.saturating_add(t.consumption + signals);
+                }
+                Logic::Turret(_) => continue,
+                Logic::Seismic(s) => {
+                    if powered(part.inputs[0], s.consumption) {
+                        usage = usage.saturating_add(s.consumption);
+                    }
+                    continue;
+                }
+                Logic::Rand { on: false, .. } => continue,
                 Logic::Battery(b) => {
                     if part.inputs[0] > 0 && b.charge < b.capacity {
                         usage = usage.saturating_add(b.output * CHARGE_RATE_FACTOR);
@@ -526,20 +590,28 @@ impl Simulation {
         }
     }
 
-    /// Presses a button. Returns false, and does nothing, if `part` isn't a
-    /// button or is still pressed from the last press.
+    /// Presses a button, or shakes a seismic sensor. Returns false, and does
+    /// nothing, if `part` is neither or is a button still pressed from the
+    /// last press.
     pub fn press(&mut self, part: &str) -> bool {
         let Some(&i) = self.index.get(part) else {
             return false;
         };
-        let Logic::Button(button) = &mut self.parts[i].logic else {
-            return false;
-        };
-        if button.left > 0 || button.held > 0 {
-            return false;
+        match &mut self.parts[i].logic {
+            Logic::Button(button) => {
+                if button.left > 0 || button.held > 0 {
+                    return false;
+                }
+                button.left = button.pulse;
+                button.held = BUTTON_HELD;
+            }
+            Logic::Seismic(seismic) => {
+                seismic.vibration = seismic.vibration.max(seismic.level);
+                // This tick's update already counts one off.
+                seismic.hold = SEISMIC_HOLD + 1;
+            }
+            _ => return false,
         }
-        button.left = button.pulse;
-        button.held = BUTTON_HELD;
         self.enqueue(i);
         true
     }
@@ -595,6 +667,17 @@ impl Logic {
             (Logic::Door { consumption, .. }, Logic::Door { open, .. }) => {
                 Logic::Door { consumption, open }
             }
+            (Logic::Turret(new), Logic::Turret(old)) => Logic::Turret(Turret {
+                boot: old.boot,
+                online: old.online,
+                ..new
+            }),
+            (Logic::Rand { .. }, Logic::Rand { on, rng }) => Logic::Rand { on, rng },
+            (Logic::Seismic(new), Logic::Seismic(old)) => Logic::Seismic(Seismic {
+                vibration: old.vibration,
+                hold: old.hold,
+                ..new
+            }),
             (Logic::Battery(new), Logic::Battery(old)) if new.start == old.start => {
                 Logic::Battery(Battery {
                     charge: old.charge.min(new.capacity),
@@ -634,7 +717,12 @@ impl SimPart {
 
     /// Whether the part will change on the next tick without any new input.
     fn busy(&self) -> bool {
-        matches!(self.logic, Logic::Button(b) if b.held > 0 || self.on)
+        match self.logic {
+            Logic::Button(b) => b.held > 0 || self.on,
+            Logic::Turret(t) => t.boot.is_some(),
+            Logic::Seismic(s) => s.hold > 0,
+            _ => false,
+        }
     }
 
     /// Whether power arrived at input `index` since the last update.
@@ -689,6 +777,49 @@ impl SimPart {
                     }
                 }
                 Logic::Door { consumption, open }
+            }
+            Logic::Turret(mut turret) => {
+                let is_powered = powered(self.inputs[0], turret.consumption);
+                if turret.sam {
+                    turret.online = is_powered;
+                } else if is_powered {
+                    match turret.boot {
+                        _ if turret.online => {}
+                        None => turret.boot = Some(TURRET_BOOT),
+                        Some(left) if left <= 1 => {
+                            turret.boot = None;
+                            turret.online = true;
+                        }
+                        Some(left) => turret.boot = Some(left - 1),
+                    }
+                } else {
+                    turret.boot = None;
+                    turret.online = false;
+                }
+                Logic::Turret(turret)
+            }
+            Logic::Rand { mut on, mut rng } => {
+                if self.changed_to_power(1) {
+                    on = next_random(&mut rng) & 1 == 1;
+                }
+                if self.changed_to_power(2) {
+                    on = false;
+                }
+                Logic::Rand { on, rng }
+            }
+            Logic::Seismic(mut seismic) => {
+                if powered(self.inputs[0], seismic.consumption) {
+                    if seismic.hold > 0 {
+                        seismic.hold -= 1;
+                        if seismic.hold == 0 {
+                            seismic.vibration = 0;
+                        }
+                    }
+                } else {
+                    seismic.vibration = 0;
+                    seismic.hold = 0;
+                }
+                Logic::Seismic(seismic)
             }
             logic => logic,
         };
@@ -773,6 +904,34 @@ impl SimPart {
                 button.held = button.held.saturating_sub(1);
                 self.logic = Logic::Button(button);
             }
+            Logic::Turret(turret) => {
+                self.on = turret.online;
+                let signal = self.inputs[0].saturating_sub(turret.consumption).min(1);
+                let low = if turret.sam {
+                    turret.ammo > 0 && turret.ammo < SAM_LOW_AMMO
+                } else {
+                    turret.ammo <= TURRET_LOW_AMMO
+                };
+                let states = [turret.online && turret.target, low, turret.ammo == 0];
+                for (out, state) in self.outputs.iter_mut().zip(states) {
+                    *out = if state { signal } else { 0 };
+                }
+                if let Some(out) = self.outputs.get_mut(3) {
+                    *out = self.inputs[0].saturating_sub(turret.consumption);
+                }
+            }
+            Logic::Rand { on, .. } => {
+                self.on = on;
+                self.outputs[0] = if on { self.inputs[0] } else { 0 };
+            }
+            Logic::Seismic(seismic) => {
+                self.on = seismic.vibration > 0;
+                self.outputs[0] = if powered(self.inputs[0], seismic.consumption) {
+                    seismic.vibration
+                } else {
+                    0
+                };
+            }
             Logic::Door { consumption, open } => {
                 self.on = open;
                 let input = self.inputs[0];
@@ -784,6 +943,23 @@ impl SimPart {
             }
         }
     }
+}
+
+/// A starting point for a RAND switch's rolls that depends only on the part's
+/// id, so the same circuit rolls the same way every run.
+fn seed(id: &str) -> u64 {
+    let hash = id.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    });
+    hash | 1
+}
+
+/// Xorshift: plenty for a coin flip.
+fn next_random(state: &mut u64) -> u64 {
+    *state ^= *state << 13;
+    *state ^= *state >> 7;
+    *state ^= *state << 17;
+    *state
 }
 
 /// Whether `graph` has a path from `start` to `target` of at most `max_hops` edges.
@@ -1744,5 +1920,157 @@ mod tests {
         let mut after = Simulation::new(&c, Catalog::vanilla()).unwrap();
         after.carry_over(&before);
         assert_eq!(charge_seconds(&after, "bat"), 48.0);
+    }
+
+    fn turret(kind: &str, power: i64, target: i64, ammo: i64) -> Circuit {
+        let mut c = Circuit::new();
+        generator(&mut c, "gen", power);
+        let t = c.add_part("t", kind).unwrap();
+        t.set_param("target", target);
+        t.set_param("ammo", ammo);
+        c.connect("gen.out1".parse().unwrap(), "t.in".parse().unwrap())
+            .unwrap();
+        c
+    }
+
+    #[test]
+    fn turret_comes_online_2_s_after_power() {
+        let mut sim =
+            Simulation::new(&turret("auto_turret", 11, 1, 100), Catalog::vanilla()).unwrap();
+        let target = trace(&mut sim, "t.target", 22);
+        assert_eq!(target.iter().position(|&v| v > 0), Some(20));
+        assert_eq!(sim.is_on("t"), Some(true));
+    }
+
+    #[test]
+    fn turret_signals_need_more_than_its_consumption() {
+        let sim = settled(&turret("auto_turret", 10, 1, 0));
+        assert_eq!(sim.is_on("t"), Some(true));
+        assert_eq!(out(&sim, "t.target"), 0);
+        assert_eq!(out(&sim, "t.no_ammo"), 0);
+
+        let sim = settled(&turret("auto_turret", 30, 1, 0));
+        assert_eq!(out(&sim, "t.target"), 1);
+        assert_eq!(out(&sim, "t.low_ammo"), 1);
+        assert_eq!(out(&sim, "t.no_ammo"), 1);
+    }
+
+    #[test]
+    fn turret_low_ammo_thresholds() {
+        let sim = settled(&turret("auto_turret", 11, 0, 50));
+        assert_eq!(out(&sim, "t.target"), 0);
+        assert_eq!(out(&sim, "t.low_ammo"), 1);
+        assert_eq!(out(&sim, "t.no_ammo"), 0);
+        let sim = settled(&turret("auto_turret", 11, 0, 51));
+        assert_eq!(out(&sim, "t.low_ammo"), 0);
+
+        let sim = settled(&turret("sam_site", 26, 0, 4));
+        assert_eq!(out(&sim, "t.low_ammo"), 1);
+        let sim = settled(&turret("sam_site", 26, 0, 0));
+        assert_eq!(out(&sim, "t.low_ammo"), 0);
+        assert_eq!(out(&sim, "t.no_ammo"), 1);
+    }
+
+    #[test]
+    fn sam_site_needs_no_startup() {
+        let mut sim = Simulation::new(&turret("sam_site", 26, 0, 0), Catalog::vanilla()).unwrap();
+        sim.tick();
+        assert_eq!(sim.is_on("t"), Some(true));
+        assert_eq!(out(&sim, "t.no_ammo"), 1);
+    }
+
+    #[test]
+    fn sam_site_passes_on_what_it_does_not_use() {
+        let sim = settled(&turret("sam_site", 40, 0, 100));
+        assert_eq!(out(&sim, "t.out"), 15);
+        let sim = settled(&turret("sam_site", 20, 0, 100));
+        assert_eq!(out(&sim, "t.out"), 0);
+    }
+
+    #[test]
+    fn turret_goes_offline_at_once_without_power() {
+        let c = turret("auto_turret", 11, 1, 100);
+        let before = settled(&c);
+        let mut c = c;
+        c.part_mut("gen").unwrap().set_param("output", 5);
+        let mut after = Simulation::new(&c, Catalog::vanilla()).unwrap();
+        after.carry_over(&before);
+        after.tick();
+        assert_eq!(after.is_on("t"), Some(false));
+        assert_eq!(out(&after, "t.target"), 0);
+    }
+
+    #[test]
+    fn rand_rolls_both_ways_and_resets() {
+        let mut ons = 0;
+        for n in 0..20 {
+            let id = format!("r{n}");
+            let mut c = circuit(&[("b", "button"), (&id, "rand_switch")], &[]);
+            generator(&mut c, "gen", 10);
+            c.connect(
+                "gen.out1".parse().unwrap(),
+                format!("{id}.in").parse().unwrap(),
+            )
+            .unwrap();
+            c.connect(
+                "b.out".parse().unwrap(),
+                format!("{id}.roll").parse().unwrap(),
+            )
+            .unwrap();
+            let mut sim = settled(&c);
+            assert_eq!(out(&sim, &format!("{id}.out")), 0);
+            sim.press("b");
+            sim.settle(100).unwrap();
+            let on = out(&sim, &format!("{id}.out"));
+            assert!(on == 0 || on == 10);
+            ons += usize::from(on == 10);
+        }
+        assert!(ons > 0 && ons < 20, "{ons} of 20 rolled on");
+    }
+
+    #[test]
+    fn rand_reset_turns_it_off() {
+        let mut c = circuit(
+            &[("b", "button"), ("r", "rand_switch")],
+            &["b.out -> r.reset"],
+        );
+        generator(&mut c, "gen", 10);
+        c.connect("gen.out1".parse().unwrap(), "r.in".parse().unwrap())
+            .unwrap();
+        let mut sim = settled(&c);
+        let Logic::Rand { on, .. } = &mut sim.parts[sim.index["r"]].logic else {
+            unreachable!()
+        };
+        *on = true;
+        sim.enqueue(sim.index["r"]);
+        sim.tick();
+        assert_eq!(out(&sim, "r.out"), 10);
+        sim.press("b");
+        sim.tick();
+        assert_eq!(out(&sim, "r.out"), 0);
+    }
+
+    #[test]
+    fn seismic_holds_a_vibration_for_3_s() {
+        let mut c = Circuit::new();
+        generator(&mut c, "gen", 5);
+        c.add_part("s", "seismic_sensor")
+            .unwrap()
+            .set_param("level", 3);
+        c.connect("gen.out1".parse().unwrap(), "s.in".parse().unwrap())
+            .unwrap();
+        let mut sim = settled(&c);
+        assert_eq!(out(&sim, "s.out"), 0);
+        assert!(sim.press("s"));
+        let levels = trace(&mut sim, "s.out", 32);
+        assert_eq!(levels.iter().filter(|&&v| v == 3).count(), 30);
+        assert_eq!(levels[30..], [0, 0]);
+    }
+
+    #[test]
+    fn seismic_needs_power() {
+        let mut sim = settled(&circuit(&[("s", "seismic_sensor")], &[]));
+        sim.press("s");
+        assert_eq!(trace(&mut sim, "s.out", 3), [0, 0, 0]);
     }
 }

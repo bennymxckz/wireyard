@@ -37,6 +37,7 @@ namespace Oxide.Plugins
             public int? amount;
             public int? charge;
             public bool? on;
+            public int? level;
             public string door;
         }
 
@@ -311,6 +312,9 @@ namespace Oxide.Plugins
             {
                 case "press":
                     (io as PressButton)?.Press();
+                    var spec = run.script.entities.First(e => e.id == action.part);
+                    if (io is SeismicSensor && spec.level.HasValue)
+                        SeismicSensor.Notify(io.transform.position, spec.level.Value);
                     break;
                 case "switch":
                     (io as ElectricSwitch)?.SetSwitch(action.value != 0);
