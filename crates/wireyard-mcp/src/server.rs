@@ -10,8 +10,8 @@ use rmcp::model::{Implementation, ServerCapabilities, ServerConfig};
 use rmcp::schemars::{self, JsonSchema};
 use rmcp::{Json, ServerHandler, tool, tool_handler, tool_router};
 use serde::{Deserialize, Serialize};
-use wireyard_core::Catalog;
 use wireyard_core::catalog::PartSpec;
+use wireyard_core::{Catalog, layout};
 
 use crate::model::{self, Action, Run, State};
 use crate::projects::Projects;
@@ -281,7 +281,13 @@ impl Wireyard {
         if let Some(parent) = file.parent() {
             fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", args.path))?;
         }
-        model::arrange(&mut parsed, Catalog::vanilla(), args.tidy);
+        layout::arrange(
+            &parsed.circuit,
+            Catalog::vanilla(),
+            &mut parsed.layout,
+            &BTreeMap::new(),
+            args.tidy,
+        );
         fs::write(&file, parsed.to_toml()).map_err(|e| format!("{}: {e}", args.path))?;
         Ok(Json(Saved {
             path: args.path,

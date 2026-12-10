@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use rmcp::schemars::{self, JsonSchema};
 use serde::{Deserialize, Serialize};
-use wireyard_core::{Catalog, Circuit, CircuitFile, Cut, Port, Simulation, layout};
+use wireyard_core::{Catalog, Circuit, CircuitFile, Cut, Port, Simulation};
 
 pub const MAX_CIRCUIT_BYTES: usize = 256 * 1024;
 pub const MAX_PARTS: usize = 2_000;
@@ -29,31 +29,6 @@ pub fn parse(source: &str, catalog: &Catalog) -> Result<CircuitFile, String> {
     }
     file.circuit.validate(catalog).map_err(join)?;
     Ok(file)
-}
-
-/// Space left between parts the user placed and parts laid out below them.
-const LAYOUT_GAP: i32 = 240;
-
-/// Gives every part an editor position. With `tidy`, or when the circuit has no
-/// layout, every part is laid out by power flow. Otherwise parts keep their
-/// positions and any new ones are laid out below them.
-pub fn arrange(file: &mut CircuitFile, catalog: &Catalog, tidy: bool) {
-    let auto = layout::layout(&file.circuit, catalog);
-    if tidy || file.layout.is_empty() {
-        file.layout = auto;
-        return;
-    }
-    let below = file
-        .layout
-        .values()
-        .map(|[_, y]| y)
-        .max()
-        .copied()
-        .unwrap_or(0)
-        + LAYOUT_GAP;
-    for (id, [x, y]) in auto {
-        file.layout.entry(id).or_insert([x, y + below]);
-    }
 }
 
 fn join(problems: Vec<wireyard_core::circuit::CircuitError>) -> String {
@@ -446,23 +421,6 @@ door = { type = "door_controller" }
         let watch = ["lamp".to_owned()];
         assert!(simulate(&door(), Catalog::vanilla(), 1.0, &[], Some(&watch)).is_err());
         assert!(simulate(&door(), Catalog::vanilla(), MAX_SECONDS + 1.0, &[], None).is_err());
-    }
-
-    #[test]
-    fn arranging_keeps_chosen_positions_and_places_the_rest() {
-        let mut file = door();
-        arrange(&mut file, Catalog::vanilla(), false);
-        assert_eq!(file.layout.len(), 3);
-        assert!(file.layout["gen"][0] < file.layout["sw"][0]);
-        assert!(file.layout["sw"][0] < file.layout["door"][0]);
-
-        file.layout = BTreeMap::from([("door".to_owned(), [-500, 900])]);
-        arrange(&mut file, Catalog::vanilla(), false);
-        assert_eq!(file.layout["door"], [-500, 900]);
-        assert!(file.layout["gen"][1] > 900);
-
-        arrange(&mut file, Catalog::vanilla(), true);
-        assert_ne!(file.layout["door"], [-500, 900]);
     }
 
     #[test]
