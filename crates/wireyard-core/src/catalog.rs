@@ -161,6 +161,7 @@ impl PartSpec {
             Behavior::Blocker => ports(&["in", "block"], &["out"]),
             Behavior::And | Behavior::Or | Behavior::Xor => ports(&["a", "b"], &["out"]),
             Behavior::MemoryCell => ports(&["in", "set", "reset", "toggle"], &["out", "inv"]),
+            Behavior::Door => ports(&["in", "open", "close"], &["out"]),
             Behavior::Battery => {
                 ports(&["in"], &["out"])?;
                 if self.battery.is_none() {
@@ -210,6 +211,9 @@ pub enum Behavior {
     /// Remembers whether it was last set or reset, and sends `in` to `out` when
     /// set or to `inv` when reset. `toggle` flips it.
     MemoryCell,
+    /// Uses `consumption` rW like a consumer and opens or closes a door. While
+    /// powered, `open` or `close` changing to a value above 0 moves the door.
+    Door,
     /// Stores power from `in` and gives its full output while it holds charge.
     /// `charge` is how full it starts, in rW·min.
     Battery,

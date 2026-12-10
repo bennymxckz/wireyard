@@ -120,6 +120,18 @@ confidence = "sourced"
 source = "https://rustrician.io/handbook/"
 notes = "Toggled by hand in game; `on` is the position it starts in. Power arriving at the on or off input flips it."
 
+[parts.smart_switch]
+name = "Smart Switch"
+category = "logic"
+behavior = "switch"
+inputs = ["in", "on", "off"]
+controls = ["on", "off"]
+outputs = ["out"]
+params.on = { default = 0, min = 0, max = 1 }
+confidence = "sourced"
+source = "https://wiki.facepunch.com/rust/item/smart.switch"
+notes = "Works like the switch, and can also be flipped from the Rust+ app. The 0.5 s it stays busy after a change is not modeled."
+
 [parts.blocker]
 name = "Blocker"
 category = "logic"
@@ -430,6 +442,18 @@ outputs = ["out"]
 consumption = 1
 confidence = "sourced"
 source = "https://rustrician.io/handbook/"
+
+[parts.door_controller]
+name = "Door Controller"
+category = "consumer"
+behavior = "door"
+inputs = ["in", "open", "close"]
+controls = ["open", "close"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://wiki.facepunch.com/rust/item/electric.doorcontroller"
+notes = "Opens or closes when `open` or `close` changes to a value above 0, while powered. Power arriving opens the door unless `close` has power; losing power closes it unless `open` has power. Door travel time is not modeled."
 
 [parts.elevator]
 name = "Elevator"
