@@ -10,7 +10,7 @@ use std::sync::Mutex;
 use serde::Serialize;
 use tauri::State;
 use wireyard_core::Catalog;
-use wireyard_core::catalog::{BatterySpec, Category, Confidence, ParamSpec};
+use wireyard_core::catalog::{BatterySpec, Behavior, Category, Confidence, ParamSpec};
 
 use document::{CircuitData, Document};
 use live::{Live, Snapshot};
@@ -37,6 +37,8 @@ struct PartInfo {
     consumption: u32,
     params: BTreeMap<String, ParamSpec>,
     battery: Option<BatterySpec>,
+    /// Whether the part is a button that can be pressed.
+    pressable: bool,
     confidence: Confidence,
     source: Option<String>,
     notes: Option<String>,
@@ -58,6 +60,7 @@ fn catalog() -> CatalogInfo {
                 consumption: spec.consumption,
                 params: spec.params.clone(),
                 battery: spec.battery,
+                pressable: matches!(spec.behavior, Behavior::Button),
                 confidence: spec.confidence,
                 source: spec.source.clone(),
                 notes: spec.notes.clone(),
@@ -98,6 +101,15 @@ fn settle(live: State<'_, Session>) -> Option<Snapshot> {
     Some(live.snapshot())
 }
 
+/// Presses a button. A press while it's still down from the last one does nothing.
+#[tauri::command]
+fn press(part: String, live: State<'_, Session>) -> Option<Snapshot> {
+    let mut live = live.lock().ok()?;
+    let live = live.as_mut()?;
+    live.sim.press(&part);
+    Some(live.snapshot())
+}
+
 #[tauri::command]
 fn open_circuit(path: PathBuf) -> Result<Document, String> {
     document::open(&path)
@@ -117,6 +129,7 @@ fn main() {
             load,
             step,
             settle,
+            press,
             open_circuit,
             save_circuit
         ])
