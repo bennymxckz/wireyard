@@ -190,10 +190,10 @@ category = "logic"
 behavior = "button"
 inputs = ["in"]
 outputs = ["out"]
-params.duration = { default = 250, min = 100, max = 10000 }
-confidence = "unverified"
-source = "https://rustrician.io/handbook/"
-notes = "A press sends `in`, or 2 rW if `in` has less, for `duration` ms, rounded up to whole 0.1 s ticks. The button then stays pressed for 1 s and ignores presses. The pulse is 0.25 s according to Rustrician, but the server code's default is 0.5 s."
+params.duration = { default = 500, min = 100, max = 10000 }
+confidence = "verified"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "A press sends `in`, or 2 rW if `in` has less, for `duration` ms, rounded up to whole 0.1 s ticks. The button then stays pressed for 1 s and ignores presses. Both times were measured on a local server, and the 2 rW with nothing on `in` was checked in game. Rustrician's 0.25 s pulse is out of date."
 
 # Consumers
 
