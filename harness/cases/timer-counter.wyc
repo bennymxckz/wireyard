@@ -1,0 +1,20 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Timer and counter"
+wires = [
+    "gen.out1 -> timer.in",
+    "gen.out2 -> count.in",
+    "go.out -> timer.trigger",
+    "up.out -> count.increment",
+    "down.out -> count.decrement",
+    "clear.out -> count.reset",
+]
+
+[parts]
+clear = { type = "button" }
+count = { type = "counter", target = 2 }
+down = { type = "button" }
+gen = { type = "test_generator", output = 10 }
+go = { type = "button" }
+timer = { type = "timer", length = 3 }
+up = { type = "button" }

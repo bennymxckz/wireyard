@@ -1,0 +1,13 @@
+name = "Timer runs for its length; counter passes power at its target"
+circuit = "timer-counter.wyc"
+duration = 9.0
+actions = [
+    { at = 0.5, part = "go", action = "press" },
+    { at = 1.5, part = "go", action = "press" },
+    { at = 5.0, part = "go", action = "press" },
+    { at = 0.5, part = "up", action = "press" },
+    { at = 2.0, part = "up", action = "press" },
+    { at = 3.5, part = "down", action = "press" },
+    { at = 5.0, part = "up", action = "press" },
+    { at = 6.5, part = "clear", action = "press" },
+]

@@ -53,6 +53,12 @@
                 Charge <b>{Math.floor((live.charge / spec.battery.capacity) * 100)}%</b>
             </span>
         </div>
+    {:else if live?.count != null}
+        <div class="sub">
+            <span>
+                Count <b>{live.count} / {data.params.target ?? spec?.params.target?.default}</b>
+            </span>
+        </div>
     {:else if spec?.consumption || params.length}
         <div class="sub">
             {#if spec?.consumption}

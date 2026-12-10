@@ -144,6 +144,31 @@ confidence = "sourced"
 source = "https://rustrician.io/handbook/"
 notes = "Rust has no NOT gate; a blocker with constant power into `in` does the same job."
 
+[parts.timer]
+name = "Timer"
+category = "logic"
+behavior = "timer"
+inputs = ["in", "trigger"]
+controls = ["trigger"]
+outputs = ["out"]
+params.length = { default = 10, min = 1, max = 3600 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "While `in` has power, power changing to a value above 0 at `trigger` sends `in` to `out` for `length` seconds. Triggering it again while it runs does nothing, and losing power stops it."
+
+[parts.counter]
+name = "Counter"
+category = "logic"
+behavior = "counter"
+inputs = ["in", "increment", "decrement", "reset"]
+controls = ["increment", "decrement", "reset"]
+outputs = ["out"]
+params.target = { default = 10, min = 0, max = 999 }
+params.passthrough = { default = 0, min = 0, max = 1 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Counts up when power changes to a value above 0 at `increment`, down at `decrement`, and back to 0 at `reset`, between 0 and 999. Sends `in` to `out` once the count reaches `target`. With `passthrough` set, it always sends `in` on and stops counting."
+
 [parts.rand_switch]
 name = "RAND Switch"
 category = "logic"

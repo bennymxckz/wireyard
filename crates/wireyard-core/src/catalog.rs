@@ -181,6 +181,15 @@ impl PartSpec {
                 ports(&["in"], &["out"])?;
                 param("level")
             }
+            Behavior::Timer => {
+                ports(&["in", "trigger"], &["out"])?;
+                param("length")
+            }
+            Behavior::Counter => {
+                ports(&["in", "increment", "decrement", "reset"], &["out"])?;
+                param("target")?;
+                param("passthrough")
+            }
             Behavior::Battery => {
                 ports(&["in"], &["out", "full"])?;
                 if self.battery.is_none() {
@@ -257,6 +266,13 @@ pub enum Behavior {
     /// Uses `consumption` rW. While powered, a vibration sends `level` rW to
     /// `out` until 3 s after the last one.
     Seismic,
+    /// While `in` has power, power arriving at `trigger` sends `in` to `out`
+    /// for `length` seconds. Losing power stops it.
+    Timer,
+    /// Counts up when power arrives at `increment`, down at `decrement`, and
+    /// back to 0 at `reset`, between 0 and 999. Sends `in` to `out` once the
+    /// count reaches `target`, or always with `passthrough` set.
+    Counter,
 }
 
 /// What a battery can give and hold.
