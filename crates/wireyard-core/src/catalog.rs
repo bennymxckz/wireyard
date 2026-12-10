@@ -167,7 +167,7 @@ impl PartSpec {
             }
             Behavior::Door => ports(&["in", "open", "close"], &["out"]),
             Behavior::Battery => {
-                ports(&["in"], &["out"])?;
+                ports(&["in"], &["out", "full"])?;
                 if self.battery.is_none() {
                     return Err("battery needs a `battery` table".into());
                 }
@@ -222,7 +222,8 @@ pub enum Behavior {
     /// powered, `open` or `close` changing to a value above 0 moves the door.
     Door,
     /// Stores power from `in` and gives its full output while it holds charge.
-    /// `charge` is how full it starts, in rW·min.
+    /// `full` gives 1 rW while it is fully charged. `charge` is how full it
+    /// starts, in rW·min.
     Battery,
 }
 

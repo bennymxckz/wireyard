@@ -44,7 +44,7 @@ name = "Small Rechargeable Battery"
 category = "source"
 behavior = "battery"
 inputs = ["in"]
-outputs = ["out"]
+outputs = ["out", "full"]
 battery = { output = 15, capacity = 400 }
 params.charge = { default = 0, min = 0, max = 400 }
 confidence = "sourced"
@@ -56,7 +56,7 @@ name = "Medium Rechargeable Battery"
 category = "source"
 behavior = "battery"
 inputs = ["in"]
-outputs = ["out"]
+outputs = ["out", "full"]
 battery = { output = 50, capacity = 9000 }
 params.charge = { default = 0, min = 0, max = 9000 }
 confidence = "sourced"
@@ -68,7 +68,7 @@ name = "Large Rechargeable Battery"
 category = "source"
 behavior = "battery"
 inputs = ["in"]
-outputs = ["out"]
+outputs = ["out", "full"]
 battery = { output = 100, capacity = 24000 }
 params.charge = { default = 0, min = 0, max = 24000 }
 confidence = "sourced"
