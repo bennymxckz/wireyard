@@ -19,9 +19,11 @@
     /* Off-white is for the chrome's primary controls and selection. */
     --accent: #ededed;
     --accent-text: #141415;
-    /* Amber is for live power only. */
-    --power: #f0b33c;
-    --power-soft: #f0b33c33;
+    /* Live power, coloured by where it comes from. */
+    --generated: #f0b33c;
+    --battery: #5aa9e6;
+    --mixed: #e6dcc4;
+    --power: var(--generated);
     --wire-off: #3c3c41;
     --grid: #2c2c30;
     --bad: #e5484d;
@@ -33,6 +35,13 @@
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
     color-scheme: dark;
+}
+
+/* Turns the light running around a powered part. */
+@property --spin {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
 }
 
 * {

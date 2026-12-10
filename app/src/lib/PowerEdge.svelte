@@ -1,5 +1,6 @@
 <script lang="ts">
     import { BaseEdge, EdgeLabel, getBezierPath, type EdgeProps } from '@xyflow/svelte';
+    import { power } from './power.svelte';
     import { cutReasons, sim } from './sim.svelte';
 
     let {
@@ -23,11 +24,18 @@
     let value = $derived(sim.snapshot.parts[source]?.outputs[sourceHandleId ?? ''] ?? 0);
     let cut = $derived(sim.snapshot.parts[target]?.cuts[targetHandleId ?? '']);
     let live = $derived(value > 0 && !cut);
+    let origin = $derived(power.origins.get(source));
+    let flow = $derived(origin ? `var(--${origin})` : undefined);
 </script>
 
-<BaseEdge {id} path={geometry[0]} class="wire {live ? 'live' : ''} {cut ? 'cut' : ''}" />
+<BaseEdge
+    {id}
+    path={geometry[0]}
+    class="wire {live ? 'live' : ''} {cut ? 'cut' : ''}"
+    style={flow && `--flow: ${flow}`}
+/>
 {#if live}
-    <path class="flow" d={geometry[0]} />
+    <path class="flow" d={geometry[0]} style:--flow={flow} />
 {/if}
 <EdgeLabel x={geometry[1]} y={geometry[2]} selectEdgeOnClick>
     <span
@@ -35,6 +43,7 @@
         class:live
         class:cut
         class:selected
+        style:--flow={flow}
         title={cut ? cutReasons[cut] : undefined}
     >
         {cut ? 'cut' : `${value} rW`}
@@ -49,7 +58,7 @@
         transition: stroke 180ms var(--ease);
     }
     :global(.svelte-flow__edge-path.wire.live) {
-        stroke: var(--power);
+        stroke: var(--flow, var(--power));
         stroke-width: 2;
         stroke-dasharray: none;
     }
@@ -65,7 +74,7 @@
     /* Current moving along a live wire. */
     .flow {
         fill: none;
-        stroke: #fff3d6;
+        stroke: color-mix(in srgb, var(--flow, var(--power)) 25%, white);
         stroke-width: 1.5;
         stroke-dasharray: 2 14;
         stroke-linecap: round;
@@ -97,8 +106,8 @@
         cursor: pointer;
     }
     .reading.live {
-        border-color: var(--power-soft);
-        color: var(--power);
+        border-color: color-mix(in srgb, var(--flow, var(--power)) 30%, transparent);
+        color: var(--flow, var(--power));
     }
     .reading.cut {
         border-color: #e5484d66;
