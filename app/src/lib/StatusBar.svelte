@@ -41,9 +41,9 @@
     {#if sim.errors.length}
         <span class="error" title={sim.errors.join('\n')}>{sim.errors[0]}</span>
     {:else if sim.snapshot.settled}
-        <span class="settled">Settled</span>
+        <span class="live settled">Settled</span>
     {:else}
-        <span>Changing</span>
+        <span class="live changing">Changing</span>
     {/if}
     <span class="right">{editor.nodes.length} parts · {editor.edges.length} wires</span>
     {#if editor.catalog}<span class="ruleset">{editor.catalog.ruleset}</span>{/if}
@@ -54,20 +54,37 @@
         grid-area: status;
         display: flex;
         align-items: center;
-        gap: 18px;
-        padding: 0 12px;
+        gap: 24px;
+        padding: 0 16px;
         background: var(--panel);
         border-top: 1px solid var(--line);
-        color: var(--dim);
+        color: var(--faint);
         font-size: 12px;
         white-space: nowrap;
     }
     b {
-        font: 500 11.5px var(--font-num);
+        font: 400 12px var(--font-num);
+        font-variant-numeric: tabular-nums;
         color: var(--text);
     }
-    .settled {
-        color: var(--text);
+    .live {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--dim);
+    }
+    .live::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--faint);
+    }
+    .live.settled::before {
+        background: var(--good);
+    }
+    .live.changing::before {
+        background: var(--power);
     }
     .error {
         overflow: hidden;
@@ -76,8 +93,9 @@
     }
     .right {
         margin-left: auto;
+        font-variant-numeric: tabular-nums;
     }
     .ruleset {
-        font: 11.5px var(--font-num);
+        font: 12px var(--font-num);
     }
 </style>
