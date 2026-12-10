@@ -688,13 +688,8 @@ impl SimPart {
             }
             Logic::Branch { amount } => {
                 let input = self.inputs[0];
-                if self.targets[1].is_some() {
-                    self.outputs[0] = input.saturating_sub(amount);
-                    self.outputs[1] = input.min(amount);
-                } else {
-                    self.outputs[0] = input;
-                    self.outputs[1] = 0;
-                }
+                self.outputs[0] = input.saturating_sub(amount);
+                self.outputs[1] = input.min(amount);
             }
             Logic::Combiner => {
                 self.outputs[0] = self.inputs[0].saturating_add(self.inputs[1]);
@@ -910,7 +905,7 @@ mod tests {
     }
 
     #[test]
-    fn branch_without_a_branch_wire_passes_everything() {
+    fn branch_without_a_branch_wire_still_takes_its_amount() {
         let sim = settled(&circuit(
             &[
                 ("gen", "test_generator"),
@@ -919,7 +914,7 @@ mod tests {
             ],
             &["gen.out1 -> br.in", "br.out -> b.in"],
         ));
-        assert_eq!([out(&sim, "br.out"), out(&sim, "br.branch")], [100, 0]);
+        assert_eq!([out(&sim, "br.out"), out(&sim, "br.branch")], [98, 2]);
     }
 
     #[test]
@@ -1163,7 +1158,8 @@ mod tests {
     fn combiner_accepts_sixteen_parts_upstream() {
         let sim = settled(&branch_chain(15));
         assert_eq!(sim.cut(&"rc.in1".parse().unwrap()), None);
-        assert_eq!(out(&sim, "rc.out"), 100);
+        // Each branch takes off its default 2 rW.
+        assert_eq!(out(&sim, "rc.out"), 70);
     }
 
     #[test]

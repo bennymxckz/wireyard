@@ -96,6 +96,7 @@ outputs = ["out", "branch"]
 params.amount = { default = 2, min = 1, max = 10000000 }
 confidence = "sourced"
 source = "https://www.rustafied.com/updates/2024/4/11/fixes-and-forward-progress"
+notes = "Takes off `amount` even when nothing is wired to `branch`, and that power is lost. Measured on a local server."
 
 [parts.root_combiner]
 name = "Root Combiner"
