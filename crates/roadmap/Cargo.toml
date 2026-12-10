@@ -1,0 +1,16 @@
+[package]
+name = "roadmap"
+description = "Generates ROADMAP.md and the README roadmap images from roadmap.toml"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+toml.workspace = true

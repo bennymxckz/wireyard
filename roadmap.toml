@@ -1,0 +1,54 @@
+# Source for ROADMAP.md and the roadmap images in .github.
+# After editing, run `UPDATE_ROADMAP=1 cargo test -p roadmap` to regenerate them.
+#
+# status is "done", "current" or "planned". note is optional and shows under the name.
+
+next = [
+    { title = "Button", issue = 36 },
+    { title = "Timer", issue = 37 },
+    { title = "Counter", issue = 38 },
+    { title = "Sensor parts", issue = 39 },
+]
+
+[[release]]
+version = "0.1"
+name = "Desktop preview"
+milestone = 1
+status = "done"
+note = "release pending"
+goal = "A desktop editor with live simulation, save and open, undo and redo, and builds for Windows, macOS and Linux. The engine handles loops and the core parts."
+
+[[release]]
+version = "0.2"
+name = "Engine breadth"
+milestone = 2
+status = "current"
+goal = "More parts (button, timer, counter, sensors, turrets), a steady-state solver, auto-layout, an icon set and logo, a warnings panel, pass/fail checks and themes."
+
+[[release]]
+version = "0.3"
+name = "CLI and MCP"
+milestone = 3
+status = "planned"
+goal = "A `wireyard` command-line tool, a headless MCP server, and build guide export."
+
+[[release]]
+version = "0.4"
+name = "Web and sharing"
+milestone = 4
+status = "planned"
+goal = "A web version on GitHub Pages, with share links and codes."
+
+[[release]]
+version = "0.5"
+name = "Live MCP"
+milestone = 6
+status = "planned"
+goal = "The MCP server inside the desktop app, optimisers, and badges on values that haven't been checked in game."
+
+[[release]]
+version = "1.0"
+name = "Stable"
+milestone = 5
+status = "planned"
+goal = "A stable file format and MCP API, rules verified across two game patches, and signed Windows builds."

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="196" viewBox="0 0 840 196" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" role="img">
+<title>Wireyard roadmap</title>
+<line x1="70" y1="36" x2="770" y2="36" stroke="#d1d9e0" stroke-width="2"/>
+<line x1="70" y1="36" x2="210" y2="36" stroke="#1a7f37" stroke-width="2"/>
+<circle cx="70" cy="36" r="10" fill="#1a7f37"/>
+<text x="70" y="74" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">v0.1</text>
+<text x="70" y="94" text-anchor="middle" font-size="13" fill="#1f2328">Desktop preview</text>
+<text x="70" y="112" text-anchor="middle" font-size="12" fill="#59636e">release pending</text>
+<circle cx="210" cy="36" r="9" fill="#ffffff" stroke="#9a6700" stroke-width="3"/>
+<text x="210" y="74" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">v0.2</text>
+<text x="210" y="94" text-anchor="middle" font-size="13" fill="#1f2328">Engine breadth</text>
+<text x="210" y="112" text-anchor="middle" font-size="12" fill="#59636e">in progress</text>
+<circle cx="350" cy="36" r="8" fill="#ffffff" stroke="#818b98" stroke-width="1.5"/>
+<text x="350" y="74" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">v0.3</text>
+<text x="350" y="94" text-anchor="middle" font-size="13" fill="#1f2328">CLI and MCP</text>
+<circle cx="490" cy="36" r="8" fill="#ffffff" stroke="#818b98" stroke-width="1.5"/>
+<text x="490" y="74" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">v0.4</text>
+<text x="490" y="94" text-anchor="middle" font-size="13" fill="#1f2328">Web and sharing</text>
+<circle cx="630" cy="36" r="8" fill="#ffffff" stroke="#818b98" stroke-width="1.5"/>
+<text x="630" y="74" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">v0.5</text>
+<text x="630" y="94" text-anchor="middle" font-size="13" fill="#1f2328">Live MCP</text>
+<circle cx="770" cy="36" r="8" fill="#ffffff" stroke="#818b98" stroke-width="1.5"/>
+<text x="770" y="74" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">v1.0</text>
+<text x="770" y="94" text-anchor="middle" font-size="13" fill="#1f2328">Stable</text>
+<rect x="40" y="136" width="760" height="40" rx="8" fill="#f6f8fa" stroke="#d1d9e0"/>
+<text x="58" y="161" font-size="12" fill="#59636e">Next up</text>
+<text x="130" y="161" font-size="13" fill="#1f2328">Button · Timer · Counter · Sensor parts</text>
+</svg>
