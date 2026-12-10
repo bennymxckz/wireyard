@@ -2,6 +2,7 @@
     import Icon from './Icon.svelte';
     import { circuitDocument } from './document.svelte';
     import { editor } from './editor.svelte';
+    import { settings } from './settings.svelte';
     import { sim, speeds } from './sim.svelte';
 
     function cycleSpeed() {
@@ -9,6 +10,7 @@
     }
 
     const fileShortcuts: Record<string, (shift: boolean) => unknown> = {
+        ',': () => (settings.open = true),
         n: () => circuitDocument.newCircuit(),
         o: () => circuitDocument.open(),
         s: (shift) => circuitDocument.save(shift),
@@ -86,6 +88,10 @@
         </button>
         <button title="Save (Ctrl+S)" onclick={() => circuitDocument.save()}>
             <Icon name="save" size={15} />
+        </button>
+        <span class="divider"></span>
+        <button title="Settings (Ctrl+,)" onclick={() => (settings.open = true)}>
+            <Icon name="settings" size={15} />
         </button>
     </div>
 </header>

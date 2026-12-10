@@ -5,6 +5,7 @@
         Controls,
         SvelteFlow,
         useSvelteFlow,
+        useUpdateNodeInternals,
         type NodeTypes,
         type EdgeTypes,
     } from '@xyflow/svelte';
@@ -12,10 +13,18 @@
     import PartNode from './PartNode.svelte';
     import PowerEdge from './PowerEdge.svelte';
     import { editor } from './editor.svelte';
+    import { settings } from './settings.svelte';
 
     const nodeTypes: NodeTypes = { part: PartNode };
     const edgeTypes: EdgeTypes = { power: PowerEdge };
     const { deleteElements } = useSvelteFlow();
+    const updateNodeInternals = useUpdateNodeInternals();
+
+    // Each node design puts the ports in a different place.
+    $effect(() => {
+        void settings.nodeStyle;
+        requestAnimationFrame(() => updateNodeInternals(editor.nodes.map((n) => n.id)));
+    });
 
     let menu = $state<{ x: number; y: number; items: MenuItem[] }>();
 

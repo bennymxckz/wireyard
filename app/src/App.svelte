@@ -4,6 +4,7 @@
     import Canvas from './lib/Canvas.svelte';
     import Inspector from './lib/Inspector.svelte';
     import PartsPanel from './lib/PartsPanel.svelte';
+    import SettingsDialog from './lib/SettingsDialog.svelte';
     import StatusBar from './lib/StatusBar.svelte';
     import Toolbar from './lib/Toolbar.svelte';
     import { loadCatalog } from './lib/catalog';
@@ -56,6 +57,7 @@
         <Inspector />
         <StatusBar />
     </div>
+    <SettingsDialog />
 </SvelteFlowProvider>
 
 <style>
