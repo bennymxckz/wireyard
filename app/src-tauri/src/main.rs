@@ -75,7 +75,7 @@ fn catalog() -> CatalogInfo {
                 battery: spec.battery,
                 control: match spec.behavior {
                     Behavior::Button => Some(Control::Button),
-                    Behavior::Switch => Some(Control::Switch),
+                    Behavior::Switch | Behavior::FuelGenerator => Some(Control::Switch),
                     Behavior::Seismic => Some(Control::Shake),
                     Behavior::Detector => Some(Control::Detect),
                     Behavior::PressurePad => Some(Control::Stand),

@@ -32,6 +32,7 @@ struct PartState {
     /// Battery charge in rW·min.
     charge: Option<f64>,
     count: Option<u32>,
+    fuel: Option<u32>,
 }
 
 impl Live {
@@ -67,6 +68,7 @@ impl Live {
                 cuts: BTreeMap::new(),
                 charge: self.sim.charge(id),
                 count: self.sim.count(id),
+                fuel: self.sim.fuel(id),
             };
             for name in &spec.inputs {
                 let port = Port::new(id, name.as_str());

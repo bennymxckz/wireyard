@@ -190,6 +190,12 @@ impl PartSpec {
             }
             Behavior::StorageMonitor => ports(&["in"], &["out", "passthrough"]),
             Behavior::ReactiveTarget => ports(&["in", "reset", "lower"], &["out"]),
+            Behavior::FuelGenerator => {
+                ports(&["start", "stop"], &["out"])?;
+                param("output")?;
+                param("fuel")?;
+                param("on")
+            }
             Behavior::Counter => {
                 ports(&["in", "increment", "decrement", "reset"], &["out"])?;
                 param("target")?;
@@ -291,6 +297,10 @@ pub enum Behavior {
     /// Uses `consumption` rW. When an alarm goes off, it rings for 5 s and
     /// passes the rest on while it does.
     Clock,
+    /// Gives `output` rW while running and burns a unit of fuel every 14.4 s.
+    /// Power arriving at `start` starts it if it has fuel, and at `stop`
+    /// stops it. It starts running if `on` is set.
+    FuelGenerator,
     /// Uses `consumption` rW and passes on the rest while lowered. Knocked
     /// down, it gives 1 rW for 0.5 s even without power, and stands back up
     /// after 6 s. Power arriving at `reset` stands it up, at `lower` lowers it.

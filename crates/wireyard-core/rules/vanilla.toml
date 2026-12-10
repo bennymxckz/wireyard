@@ -19,6 +19,30 @@ confidence = "sourced"
 source = "https://rustrician.io/handbook/"
 notes = "Creative and admin only. Each output gives the full amount."
 
+[parts.small_generator]
+name = "Small Generator"
+category = "source"
+behavior = "fuel_generator"
+inputs = ["start", "stop"]
+controls = ["start", "stop"]
+outputs = ["out"]
+params.output = { default = 40, min = 40, max = 40 }
+params.fuel = { default = 100, min = 0, max = 500 }
+params.on = { default = 1, min = 0, max = 1 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Gives 40 rW while running and burns one low grade fuel every 14.4 s, checked every 3 s; it stops at the first check after the last unit is used. Power changing to a value above 0 at `start` starts it if it has fuel, and at `stop` stops it. `fuel` is how much low grade it starts with."
+
+[parts.water_wheel]
+name = "Water Wheel"
+category = "source"
+behavior = "source"
+outputs = ["out"]
+params.output = { default = 30, min = 0, max = 60 }
+confidence = "unverified"
+source = "https://wiki.rustclash.com/item/water-wheel"
+notes = "Gives up to 30 rW in flowing water, more in the ocean or with fast flow, and up to 60 rW while a player turns it. The game caps water power at 30 and manual power at 60; Wireyard takes the output as set."
+
 [parts.solar_panel]
 name = "Large Solar Panel"
 category = "source"

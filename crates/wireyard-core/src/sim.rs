@@ -28,6 +28,7 @@ pub struct Simulation {
     /// The tick each part last updated on, to hold it to one update per tick.
     updated: Vec<u64>,
     batteries: Vec<usize>,
+    generators: Vec<usize>,
     ticks: u64,
 }
 
@@ -110,6 +111,19 @@ enum Logic {
         left: u32,
     },
     Target(Target),
+    Generator(Generator),
+}
+
+/// Fuel use is counted in tenths of a second of running.
+#[derive(Debug, Clone, Copy)]
+struct Generator {
+    output: u32,
+    start: (bool, u32),
+    running: bool,
+    fuel: u32,
+    burned: u32,
+    /// Ticks until it next burns fuel.
+    next: u32,
 }
 
 /// Times are in ticks.
@@ -219,6 +233,11 @@ const PAD_BURST: u32 = 5;
 const PAD_SIGNAL: u32 = 1;
 /// Ticks a storage monitor gives power for after its container changes.
 const MONITOR_PULSE: u32 = 5;
+/// A fuel generator burns a unit of fuel per this many tenths of a second, and
+/// burns fuel every `GENERATOR_FUEL_TICK` ticks while running.
+const GENERATOR_FUEL: u32 = 144;
+const GENERATOR_FUEL_TICK: u32 = 30;
+
 /// Ticks a digital clock rings for.
 const CLOCK_RING: u32 = 50;
 /// A reactive target can only go up or down again once more than this many
@@ -343,6 +362,23 @@ impl Simulation {
                     consumption: spec.consumption,
                     left: 0,
                 },
+                Behavior::FuelGenerator => {
+                    let start = (param("on") > 0, param("fuel"));
+                    let mut generator = Generator {
+                        output: param("output"),
+                        start,
+                        running: false,
+                        fuel: start.1,
+                        burned: 0,
+                        next: 0,
+                    };
+                    if start.0 {
+                        generator.turn_on();
+                        // As if started on the first tick, which counts one off.
+                        generator.next += 1;
+                    }
+                    Logic::Generator(generator)
+                }
                 Behavior::Clock => Logic::Clock {
                     consumption: spec.consumption,
                     left: 0,
@@ -392,6 +428,9 @@ impl Simulation {
             updated: vec![NEVER; parts.len()],
             batteries: (0..parts.len())
                 .filter(|&i| matches!(parts[i].logic, Logic::Battery(_)))
+                .collect(),
+            generators: (0..parts.len())
+                .filter(|&i| matches!(parts[i].logic, Logic::Generator(_)))
                 .collect(),
             parts,
             index,
@@ -481,6 +520,7 @@ impl Simulation {
     /// part that already has takes the change on the next tick.
     pub fn tick(&mut self) {
         self.run_batteries();
+        self.run_generators();
         let mut stack = std::mem::take(&mut self.queue);
         for &i in &stack {
             self.queued[i] = false;
@@ -582,6 +622,29 @@ impl Simulation {
             }
             if battery.output_now() != part.outputs[0] || battery.full_signal() != part.outputs[1] {
                 self.enqueue(i);
+            }
+        }
+    }
+
+    /// Burns fuel in running generators, and stops any that have run out.
+    fn run_generators(&mut self) {
+        for k in 0..self.generators.len() {
+            let i = self.generators[k];
+            let Logic::Generator(generator) = &mut self.parts[i].logic else {
+                continue;
+            };
+            if !generator.running {
+                continue;
+            }
+            generator.next -= 1;
+            if generator.next == 0 {
+                if generator.fuel == 0 {
+                    generator.running = false;
+                    self.enqueue(i);
+                } else {
+                    generator.burn(GENERATOR_FUEL_TICK * 10 / TICKS_PER_SECOND as u32);
+                    generator.next = GENERATOR_FUEL_TICK;
+                }
             }
         }
     }
@@ -702,6 +765,14 @@ impl Simulation {
     }
 
     /// Charge held by a battery, in rW·min.
+    /// How much fuel a fuel generator has left.
+    pub fn fuel(&self, part: &str) -> Option<u32> {
+        match self.parts[*self.index.get(part)?].logic {
+            Logic::Generator(g) => Some(g.fuel),
+            _ => None,
+        }
+    }
+
     /// A counter's count.
     pub fn count(&self, part: &str) -> Option<u32> {
         match self.parts[*self.index.get(part)?].logic {
@@ -792,6 +863,13 @@ impl Simulation {
         };
         match &mut self.parts[i].logic {
             Logic::Switch { on, .. } | Logic::Detector { detecting: on, .. } => *on = !*on,
+            Logic::Generator(generator) => {
+                if generator.running {
+                    generator.running = false;
+                } else {
+                    generator.turn_on();
+                }
+            }
             Logic::PressurePad { pressed, burst } => {
                 *pressed = !*pressed;
                 // This tick's update already counts one off.
@@ -865,6 +943,12 @@ impl Logic {
             (Logic::StorageMonitor { consumption, .. }, Logic::StorageMonitor { left, .. }) => {
                 Logic::StorageMonitor { consumption, left }
             }
+            (Logic::Generator(new), Logic::Generator(old)) if new.start == old.start => {
+                Logic::Generator(Generator {
+                    output: new.output,
+                    ..old
+                })
+            }
             (Logic::Clock { consumption, .. }, Logic::Clock { left, .. }) => {
                 Logic::Clock { consumption, left }
             }
@@ -894,6 +978,25 @@ impl Logic {
             }
             _ => self,
         }
+    }
+}
+
+impl Generator {
+    /// Starts it, burning a second's worth of fuel, if it has any.
+    fn turn_on(&mut self) {
+        if self.running || self.fuel == 0 {
+            return;
+        }
+        self.running = true;
+        self.next = GENERATOR_FUEL_TICK;
+        self.burn(10);
+    }
+
+    fn burn(&mut self, tenths: u32) {
+        self.burned += tenths;
+        let used = (self.burned / GENERATOR_FUEL).min(self.fuel);
+        self.fuel -= used;
+        self.burned %= GENERATOR_FUEL;
     }
 }
 
@@ -1054,6 +1157,15 @@ impl SimPart {
                     0
                 },
             },
+            Logic::Generator(mut generator) => {
+                if self.changed_to_power(0) {
+                    generator.turn_on();
+                }
+                if self.changed_to_power(1) {
+                    generator.running = false;
+                }
+                Logic::Generator(generator)
+            }
             Logic::Clock { consumption, left } => Logic::Clock {
                 consumption,
                 left: if powered(self.inputs[0], consumption) {
@@ -1253,6 +1365,14 @@ impl SimPart {
                 let rest = self.inputs[0].saturating_sub(consumption);
                 self.outputs[0] = if self.on { rest.min(1) } else { 0 };
                 self.outputs[1] = rest - self.outputs[0];
+            }
+            Logic::Generator(generator) => {
+                self.on = generator.running;
+                self.outputs[0] = if generator.running {
+                    generator.output
+                } else {
+                    0
+                };
             }
             Logic::Clock { consumption, left } => {
                 self.on = left > 0;
@@ -2586,5 +2706,53 @@ mod tests {
         let levels = trace(&mut sim, "p.out", 52);
         assert_eq!(levels.iter().filter(|&&v| v == 3).count(), 50);
         assert_eq!(levels[50..], [0, 0]);
+    }
+
+    fn small_generator(fuel: i64) -> Circuit {
+        let mut c = Circuit::new();
+        c.add_part("g", "small_generator")
+            .unwrap()
+            .set_param("fuel", fuel);
+        c
+    }
+
+    #[test]
+    fn small_generator_runs_until_its_fuel_is_gone() {
+        let mut sim = Simulation::new(&small_generator(1), Catalog::vanilla()).unwrap();
+        let levels = trace(&mut sim, "g.out", 200);
+        let stop = levels.iter().position(|&v| v == 0).unwrap();
+        assert!(levels[..stop].iter().all(|&v| v == 40));
+        assert_eq!(stop, 180);
+        assert_eq!(sim.fuel("g"), Some(0));
+        assert!(sim.is_settled());
+    }
+
+    #[test]
+    fn small_generator_needs_fuel_to_start() {
+        let mut sim = settled(&small_generator(0));
+        assert_eq!(out(&sim, "g.out"), 0);
+        sim.flip("g");
+        sim.settle(10).unwrap();
+        assert_eq!(out(&sim, "g.out"), 0);
+    }
+
+    #[test]
+    fn small_generator_start_and_stop_inputs() {
+        let mut c = small_generator(10);
+        c.part_mut("g").unwrap().set_param("on", 0);
+        c.add_part("go", "button").unwrap();
+        c.add_part("halt", "button").unwrap();
+        c.connect("go.out".parse().unwrap(), "g.start".parse().unwrap())
+            .unwrap();
+        c.connect("halt.out".parse().unwrap(), "g.stop".parse().unwrap())
+            .unwrap();
+        let mut sim = settled(&c);
+        assert_eq!(out(&sim, "g.out"), 0);
+        sim.press("go");
+        sim.settle(30).unwrap();
+        assert_eq!(out(&sim, "g.out"), 40);
+        sim.press("halt");
+        sim.settle(30).unwrap();
+        assert_eq!(out(&sim, "g.out"), 0);
     }
 }

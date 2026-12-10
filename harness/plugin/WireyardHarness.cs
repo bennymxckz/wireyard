@@ -43,6 +43,7 @@ namespace Oxide.Plugins
             public int? target;
             public int? passthrough;
             public int? players;
+            public int? fuel;
             public string door;
         }
 
@@ -313,6 +314,12 @@ namespace Oxide.Plugins
                 battery.rustWattSeconds = spec.charge.Value * 60f;
             if (spec.on.HasValue && io is ElectricSwitch electricSwitch)
                 electricSwitch.SetSwitch(spec.on.Value);
+            if (io is FuelGenerator fuelGenerator)
+            {
+                if (spec.fuel > 0)
+                    fuelGenerator.inventory.AddItem(ItemManager.FindItemDefinition("lowgradefuel"), spec.fuel.Value);
+                fuelGenerator.SetGeneratorState(spec.on == true);
+            }
             if (spec.length.HasValue && io is TimerSwitch timerSwitch)
                 timerSwitch.timerLength = spec.length.Value;
             if (io is PowerCounter counter)
@@ -370,6 +377,7 @@ namespace Oxide.Plugins
                     break;
                 case "switch":
                     (io as ElectricSwitch)?.SetSwitch(action.value != 0);
+                    (io as FuelGenerator)?.SetGeneratorState(action.value != 0);
                     break;
                 case "detect":
                     if (io is BaseDetector detector)

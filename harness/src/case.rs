@@ -79,6 +79,8 @@ pub struct Entity {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub players: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub fuel: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub door: Option<&'static str>,
 }
 
@@ -139,6 +141,7 @@ fn prefab(kind: &str) -> Option<&'static str> {
         "storage_monitor" => "storagemonitor.deployed",
         "reactive_target" => "reactivetarget_deployed",
         "digital_clock" => "electric.digitalclock.deployed",
+        "small_generator" => "small_fuel_generator.deployed",
         _ => return None,
     })
 }
@@ -191,12 +194,14 @@ impl Case {
                 output: param("output"),
                 amount: param("amount"),
                 charge: param("charge"),
-                on: matches!(spec.behavior, Behavior::Switch).then(|| param("on") == Some(1)),
+                on: matches!(spec.behavior, Behavior::Switch | Behavior::FuelGenerator)
+                    .then(|| param("on") == Some(1)),
                 level: param("level"),
                 length: param("length"),
                 target: param("target"),
                 passthrough: param("passthrough"),
                 players: param("players"),
+                fuel: param("fuel"),
                 door: matches!(spec.behavior, Behavior::Door).then_some(DOOR),
             });
         }
@@ -248,7 +253,8 @@ pub fn signals(file: &CircuitFile, catalog: &Catalog) -> Vec<String> {
             | Behavior::Seismic
             | Behavior::Timer
             | Behavior::StorageMonitor
-            | Behavior::ReactiveTarget => Some("on"),
+            | Behavior::ReactiveTarget
+            | Behavior::FuelGenerator => Some("on"),
             _ => None,
         };
         if let Some(state) = state {
