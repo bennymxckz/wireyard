@@ -53,6 +53,7 @@ enum Logic {
     Blocker,
     Gate(Gate),
     MemoryCell { set: bool },
+    Door { consumption: u32, open: bool },
     Battery(Battery),
 }
 
@@ -151,6 +152,10 @@ impl Simulation {
                 Behavior::Or => Logic::Gate(Gate::Or),
                 Behavior::Xor => Logic::Gate(Gate::Xor),
                 Behavior::MemoryCell => Logic::MemoryCell { set: false },
+                Behavior::Door => Logic::Door {
+                    consumption: spec.consumption,
+                    open: false,
+                },
                 Behavior::Battery => {
                     let spec = spec.battery.expect("validated battery");
                     let start = u64::from(param("charge")) * MILLI_PER_RW_MIN;
@@ -364,6 +369,10 @@ impl Simulation {
                 }
                 // An unpowered part passes nothing on, so nothing past it draws from here.
                 Logic::Consumer { .. } => continue,
+                Logic::Door { consumption, .. } if powered(part.inputs[0], consumption) => {
+                    usage = usage.saturating_add(consumption);
+                }
+                Logic::Door { .. } => continue,
                 Logic::Battery(b) => {
                     if part.inputs[0] > 0 && b.charge < b.capacity {
                         usage = usage.saturating_add(b.output * CHARGE_RATE_FACTOR);
@@ -435,8 +444,9 @@ impl Simulation {
     }
 
     /// Whether a part is working: a consumer with enough power, a source
-    /// producing any, a switch or memory cell that is on or set, or a gate
-    /// giving an output. `None` for parts where on and off don't apply.
+    /// producing any, a switch or memory cell that is on or set, a door
+    /// controller whose door is open, or a gate giving an output. `None` for
+    /// parts where on and off don't apply.
     pub fn is_on(&self, part: &str) -> Option<bool> {
         let part = &self.parts[*self.index.get(part)?];
         match part.logic {
@@ -474,6 +484,9 @@ impl Logic {
                 Logic::Switch { start, on }
             }
             (Logic::MemoryCell { .. }, Logic::MemoryCell { set }) => Logic::MemoryCell { set },
+            (Logic::Door { consumption, .. }, Logic::Door { open, .. }) => {
+                Logic::Door { consumption, open }
+            }
             (Logic::Battery(new), Logic::Battery(old)) if new.start == old.start => {
                 Logic::Battery(Battery {
                     charge: old.charge.min(new.capacity),
@@ -512,6 +525,11 @@ impl SimPart {
         self.previous[index] == 0 && self.inputs[index] > 0
     }
 
+    /// Whether input `index` changed to a value above 0 since the last update.
+    fn changed_to_power(&self, index: usize) -> bool {
+        self.inputs[index] > 0 && self.inputs[index] != self.previous[index]
+    }
+
     fn update(&mut self) {
         self.logic = match self.logic {
             Logic::Switch { start, mut on } => {
@@ -534,6 +552,26 @@ impl SimPart {
                     set = !set;
                 }
                 Logic::MemoryCell { set }
+            }
+            Logic::Door {
+                consumption,
+                mut open,
+            } => {
+                let was = powered(self.previous[0], consumption);
+                let is = powered(self.inputs[0], consumption);
+                if is && !was {
+                    open = self.inputs[2] == 0;
+                } else if was && !is {
+                    open = open && self.inputs[1] > 0;
+                } else if is {
+                    if self.changed_to_power(1) {
+                        open = true;
+                    }
+                    if self.changed_to_power(2) {
+                        open = false;
+                    }
+                }
+                Logic::Door { consumption, open }
             }
             logic => logic,
         };
@@ -575,7 +613,7 @@ impl SimPart {
             }
             Logic::Consumer { consumption } => {
                 let input = self.inputs[0];
-                self.on = input > 0 && input >= consumption;
+                self.on = powered(input, consumption);
                 if let Some(out) = self.outputs.first_mut() {
                     *out = if self.on { input - consumption } else { 0 };
                 }
@@ -610,6 +648,15 @@ impl SimPart {
                 let input = self.inputs[0];
                 self.outputs[0] = if set { input } else { 0 };
                 self.outputs[1] = if set { 0 } else { input };
+            }
+            Logic::Door { consumption, open } => {
+                self.on = open;
+                let input = self.inputs[0];
+                self.outputs[0] = if powered(input, consumption) {
+                    input - consumption
+                } else {
+                    0
+                };
             }
         }
     }
@@ -658,6 +705,11 @@ fn within_depth(upstream: &[Vec<usize>], start: usize, limit: usize) -> bool {
         stack.extend(upstream[node].iter().map(|&up| (up, allowed - 1)));
     }
     true
+}
+
+/// Whether `input` is enough to run a part that uses `consumption` rW.
+fn powered(input: u32, consumption: u32) -> bool {
+    input > 0 && input >= consumption
 }
 
 /// Converts a validated param to a power value, clamping it into range.
@@ -1114,6 +1166,137 @@ mod tests {
             [out(&toggled, "mem.out"), out(&toggled, "mem.inv")],
             [0, 100]
         );
+    }
+
+    fn door(sim: &Simulation, id: &str) -> bool {
+        sim.is_on(id).unwrap()
+    }
+
+    #[test]
+    fn door_controller_passes_on_what_it_does_not_use() {
+        let mut c = circuit(&[("door", "door_controller")], &[]);
+        generator(&mut c, "gen", 5);
+        c.connect("gen.out1".parse().unwrap(), "door.in".parse().unwrap())
+            .unwrap();
+        assert_eq!(out(&settled(&c), "door.out"), 4);
+    }
+
+    #[test]
+    fn door_moves_when_a_signal_arrives() {
+        let mut c = circuit(
+            &[("gen", "test_generator"), ("door", "door_controller")],
+            &["gen.out1 -> door.in", "gen.out2 -> door.close"],
+        );
+        let closed = settled(&c);
+        assert!(!door(&closed, "door"));
+
+        c.disconnect(&"gen.out2".parse().unwrap());
+        c.connect("gen.out2".parse().unwrap(), "door.open".parse().unwrap())
+            .unwrap();
+        let open = resettled(&c, &closed);
+        assert!(door(&open, "door"));
+
+        c.disconnect(&"gen.out2".parse().unwrap());
+        assert!(
+            door(&resettled(&c, &open), "door"),
+            "losing the signal leaves the door where it is"
+        );
+    }
+
+    #[test]
+    fn door_ignores_signals_without_power() {
+        let mut c = circuit(
+            &[("gen", "test_generator"), ("door", "door_controller")],
+            &["gen.out1 -> door.in"],
+        );
+        let open = settled(&c);
+        assert!(door(&open, "door"), "power arriving opens the door");
+
+        c.disconnect(&"gen.out1".parse().unwrap());
+        let closed = resettled(&c, &open);
+        assert!(!door(&closed, "door"), "losing power closes it");
+
+        c.connect("gen.out2".parse().unwrap(), "door.open".parse().unwrap())
+            .unwrap();
+        assert!(!door(&resettled(&c, &closed), "door"));
+    }
+
+    #[test]
+    fn door_stays_shut_when_power_arrives_with_close_powered() {
+        let mut c = circuit(
+            &[("gen", "test_generator"), ("door", "door_controller")],
+            &["gen.out2 -> door.close"],
+        );
+        let unpowered = settled(&c);
+        c.connect("gen.out1".parse().unwrap(), "door.in".parse().unwrap())
+            .unwrap();
+        assert!(!door(&resettled(&c, &unpowered), "door"));
+    }
+
+    #[test]
+    fn smart_switch_opens_and_closes_three_doors() {
+        let mut c = Circuit::new();
+        generator(&mut c, "gen", 20);
+        for (id, amount) in [
+            ("feed", 4),
+            ("blocker_feed", 3),
+            ("open1", 1),
+            ("open2", 1),
+            ("open3", 1),
+            ("close1", 1),
+            ("close2", 1),
+        ] {
+            c.add_part(id, "branch")
+                .unwrap()
+                .set_param("amount", amount);
+        }
+        for (id, kind) in [
+            ("switch", "smart_switch"),
+            ("blocker", "blocker"),
+            ("door1", "door_controller"),
+            ("door2", "door_controller"),
+            ("door3", "door_controller"),
+        ] {
+            c.add_part(id, kind).unwrap();
+        }
+        for wire in [
+            "gen.out1 -> feed.in",
+            "feed.branch -> switch.in",
+            "feed.out -> blocker_feed.in",
+            "blocker_feed.branch -> blocker.in",
+            "blocker_feed.out -> door1.in",
+            "door1.out -> door2.in",
+            "door2.out -> door3.in",
+            "switch.out -> open1.in",
+            "open1.branch -> door1.open",
+            "open1.out -> open2.in",
+            "open2.branch -> door2.open",
+            "open2.out -> open3.in",
+            "open3.branch -> door3.open",
+            "open3.out -> blocker.block",
+            "blocker.out -> close1.in",
+            "close1.branch -> door1.close",
+            "close1.out -> close2.in",
+            "close2.branch -> door2.close",
+            "close2.out -> door3.close",
+        ] {
+            let (from, to) = wire.split_once(" -> ").unwrap();
+            c.connect(from.parse().unwrap(), to.parse().unwrap())
+                .unwrap();
+        }
+        let doors = |sim: &Simulation| ["door1", "door2", "door3"].map(|d| door(sim, d));
+
+        let off = settled(&c);
+        assert_eq!(doors(&off), [false; 3]);
+        assert_eq!(out(&off, "door3.out"), 10, "spare power");
+
+        c.part_mut("switch").unwrap().set_param("on", 1);
+        let on = resettled(&c, &off);
+        assert_eq!(doors(&on), [true; 3]);
+        assert_eq!(out(&on, "door3.out"), 10);
+
+        c.part_mut("switch").unwrap().set_param("on", 0);
+        assert_eq!(doors(&resettled(&c, &on)), [false; 3]);
     }
 
     fn battery(c: &mut Circuit, id: &str, kind: &str, charge: i64) {
