@@ -1,0 +1,8 @@
+name = "Receivers follow broadcasts on their frequency, held for at least 1 s"
+circuit = "rf.wyc"
+duration = 7.0
+actions = [
+    { at = 0.5, part = "sw", action = "switch", value = 1 },
+    { at = 3.0, part = "sw", action = "switch", value = 0 },
+    { at = 4.0, part = "b", action = "press" },
+]

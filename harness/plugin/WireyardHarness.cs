@@ -44,6 +44,7 @@ namespace Oxide.Plugins
             public int? passthrough;
             public int? players;
             public int? fuel;
+            public int? frequency;
             public string door;
         }
 
@@ -314,6 +315,13 @@ namespace Oxide.Plugins
                 battery.rustWattSeconds = spec.charge.Value * 60f;
             if (spec.on.HasValue && io is ElectricSwitch electricSwitch)
                 electricSwitch.SetSwitch(spec.on.Value);
+            if (spec.frequency.HasValue && io is RFBroadcaster broadcaster)
+                broadcaster.frequency = spec.frequency.Value;
+            if (spec.frequency.HasValue && io is RFReceiver receiver)
+            {
+                RFManager.ChangeFrequency(receiver.frequency, spec.frequency.Value, receiver, isListener: true);
+                receiver.frequency = spec.frequency.Value;
+            }
             if (io is FuelGenerator fuelGenerator)
             {
                 if (spec.fuel > 0)

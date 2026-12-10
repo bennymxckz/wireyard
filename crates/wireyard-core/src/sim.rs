@@ -112,6 +112,15 @@ enum Logic {
     },
     Target(Target),
     Generator(Generator),
+    Broadcaster {
+        frequency: u32,
+        broadcasting: bool,
+    },
+    Receiver {
+        frequency: u32,
+        consumption: u32,
+        signal: bool,
+    },
 }
 
 /// Fuel use is counted in tenths of a second of running.
@@ -362,6 +371,15 @@ impl Simulation {
                     consumption: spec.consumption,
                     left: 0,
                 },
+                Behavior::Broadcaster => Logic::Broadcaster {
+                    frequency: param("frequency"),
+                    broadcasting: false,
+                },
+                Behavior::Receiver => Logic::Receiver {
+                    frequency: param("frequency"),
+                    consumption: spec.consumption,
+                    signal: false,
+                },
                 Behavior::FuelGenerator => {
                     let start = (param("on") > 0, param("fuel"));
                     let mut generator = Generator {
@@ -510,6 +528,19 @@ impl Simulation {
                 }
             }
         }
+        let frequencies: Vec<u32> = self
+            .parts
+            .iter()
+            .filter_map(|p| match p.logic {
+                Logic::Receiver { frequency, .. } => Some(frequency),
+                _ => None,
+            })
+            .collect();
+        for frequency in frequencies {
+            for i in self.retune(frequency) {
+                self.enqueue(i);
+            }
+        }
         self.ticks = previous.ticks;
     }
 
@@ -534,13 +565,28 @@ impl Simulation {
             }
             let part = &mut self.parts[i];
             let before = part.outputs.clone();
+            let was_broadcasting = part.broadcast();
             // An update that sees nothing new doesn't count, so recalculating
             // every part after an edit doesn't hold any of them back.
             let mut changed = part.busy() || part.inputs != part.previous;
             part.update();
             changed |= part.outputs != before;
-            if part.busy() {
+            let busy = part.busy();
+            let retuned = part
+                .broadcast()
+                .filter(|&now| Some(now) != was_broadcasting);
+            if busy {
                 self.enqueue(i);
+            }
+            if let Some((frequency, _)) = retuned {
+                changed = true;
+                for to in self.retune(frequency) {
+                    if self.updated[to] == self.ticks {
+                        self.enqueue(to);
+                    } else {
+                        stack.push(to);
+                    }
+                }
             }
             if !changed {
                 continue;
@@ -568,6 +614,30 @@ impl Simulation {
             }
         }
         self.ticks += 1;
+    }
+
+    /// Gives every receiver on `frequency` the signal from its broadcasters,
+    /// and returns the receivers whose signal changed.
+    fn retune(&mut self, frequency: u32) -> Vec<usize> {
+        let signal = self
+            .parts
+            .iter()
+            .any(|p| p.broadcast() == Some((frequency, true)));
+        let mut changed = Vec::new();
+        for (i, part) in self.parts.iter_mut().enumerate() {
+            if let Logic::Receiver {
+                frequency: f,
+                signal: s,
+                ..
+            } = &mut part.logic
+            {
+                if *f == frequency && *s != signal {
+                    *s = signal;
+                    changed.push(i);
+                }
+            }
+        }
+        changed
     }
 
     fn enqueue(&mut self, part: usize) {
@@ -1015,6 +1085,18 @@ impl Battery {
 }
 
 impl SimPart {
+    /// A broadcaster's frequency and whether it is broadcasting.
+    fn broadcast(&self) -> Option<(u32, bool)> {
+        match self.logic {
+            Logic::Broadcaster {
+                frequency,
+                broadcasting,
+                ..
+            } => Some((frequency, broadcasting)),
+            _ => None,
+        }
+    }
+
     fn is_battery(&self) -> bool {
         matches!(self.logic, Logic::Battery(_))
     }
@@ -1156,6 +1238,10 @@ impl SimPart {
                 } else {
                     0
                 },
+            },
+            Logic::Broadcaster { frequency, .. } => Logic::Broadcaster {
+                frequency,
+                broadcasting: self.inputs[0] > 0,
             },
             Logic::Generator(mut generator) => {
                 if self.changed_to_power(0) {
@@ -1365,6 +1451,19 @@ impl SimPart {
                 let rest = self.inputs[0].saturating_sub(consumption);
                 self.outputs[0] = if self.on { rest.min(1) } else { 0 };
                 self.outputs[1] = rest - self.outputs[0];
+            }
+            Logic::Broadcaster { broadcasting, .. } => self.on = broadcasting,
+            Logic::Receiver {
+                consumption,
+                signal,
+                ..
+            } => {
+                self.on = signal;
+                self.outputs[0] = if signal {
+                    self.inputs[0].saturating_sub(consumption)
+                } else {
+                    0
+                };
             }
             Logic::Generator(generator) => {
                 self.on = generator.running;
@@ -2754,5 +2853,41 @@ mod tests {
         sim.press("halt");
         sim.settle(30).unwrap();
         assert_eq!(out(&sim, "g.out"), 0);
+    }
+
+    fn radio(frequencies: (i64, i64)) -> Circuit {
+        let mut c = circuit(&[("b", "button")], &[]);
+        generator(&mut c, "gen", 10);
+        c.add_part("tx", "rf_broadcaster")
+            .unwrap()
+            .set_param("frequency", frequencies.0);
+        c.add_part("rx", "rf_receiver")
+            .unwrap()
+            .set_param("frequency", frequencies.1);
+        for wire in ["b.out -> tx.in", "gen.out1 -> rx.in"] {
+            let (from, to) = wire.split_once(" -> ").unwrap();
+            c.connect(from.parse().unwrap(), to.parse().unwrap())
+                .unwrap();
+        }
+        c
+    }
+
+    #[test]
+    fn receiver_passes_power_while_its_frequency_is_broadcast() {
+        let mut sim = settled(&radio((1234, 1234)));
+        assert_eq!(out(&sim, "rx.out"), 0);
+        sim.press("b");
+        sim.tick();
+        assert_eq!(out(&sim, "rx.out"), 9);
+        sim.settle(100).unwrap();
+        assert_eq!(out(&sim, "rx.out"), 0);
+    }
+
+    #[test]
+    fn receiver_ignores_other_frequencies() {
+        let mut sim = settled(&radio((1, 2)));
+        sim.press("b");
+        sim.tick();
+        assert_eq!(out(&sim, "rx.out"), 0);
     }
 }
