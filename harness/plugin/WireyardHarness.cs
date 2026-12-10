@@ -1,0 +1,399 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using Newtonsoft.Json;
+using UnityEngine;
+
+namespace Oxide.Plugins
+{
+    [Info("Wireyard Harness", "bennymxckz", "0.1.0")]
+    [Description("Builds a circuit sent over RCON, runs a script of actions and records every port each frame.")]
+    public class WireyardHarness : RustPlugin
+    {
+        private const float Spacing = 1.5f;
+
+        private readonly Dictionary<int, Run> runs = new Dictionary<int, Run>();
+        private int nextRun = 1;
+        private Sampler sampler;
+
+        private class Script
+        {
+            public List<EntitySpec> entities = new List<EntitySpec>();
+            public List<WireSpec> wires = new List<WireSpec>();
+            public List<ActionSpec> actions = new List<ActionSpec>();
+            public float settle = 2f;
+            public float duration = 5f;
+            public float[] origin;
+        }
+
+        private class EntitySpec
+        {
+            public string id;
+            public string prefab;
+            public string[] inputs = new string[0];
+            public string[] outputs = new string[0];
+            public int? output;
+            public int? amount;
+            public int? charge;
+            public bool? on;
+            public string door;
+        }
+
+        private class WireSpec
+        {
+            public string from;
+            public int output;
+            public string to;
+            public int input;
+        }
+
+        private class ActionSpec
+        {
+            public float at;
+            public string part;
+            public string action;
+            public int value;
+        }
+
+        private class Sample
+        {
+            public float t;
+            public int frame;
+            public Dictionary<string, int> values;
+        }
+
+        private class Event
+        {
+            public float t;
+            public int frame;
+            public string part;
+            public string action;
+            public int value;
+        }
+
+        private class Trace
+        {
+            public string status = "running";
+            public string error;
+            public float responsetime = IOEntity.responsetime;
+            public int targetFrameRate = Application.targetFrameRate;
+            public List<Sample> samples = new List<Sample>();
+            public List<Event> events = new List<Event>();
+        }
+
+        private class Run
+        {
+            public Script script;
+            public Dictionary<string, IOEntity> parts = new Dictionary<string, IOEntity>();
+            public List<BaseEntity> spawned = new List<BaseEntity>();
+            public Trace trace = new Trace();
+            public Dictionary<string, int> last = new Dictionary<string, int>();
+            public float start = -1f;
+        }
+
+        private class Sampler : MonoBehaviour
+        {
+            public Action tick;
+
+            private void LateUpdate() => tick?.Invoke();
+        }
+
+        private void OnServerInitialized()
+        {
+            sampler = ServerMgr.Instance.gameObject.AddComponent<Sampler>();
+            sampler.tick = SampleAll;
+        }
+
+        private void Unload()
+        {
+            UnityEngine.Object.Destroy(sampler);
+            foreach (var run in runs.Values)
+                Cleanup(run);
+        }
+
+        [ConsoleCommand("wireyard.run")]
+        private void RunCommand(ConsoleSystem.Arg arg)
+        {
+            if (!arg.IsAdmin) return;
+            Script script;
+            try
+            {
+                var json = Encoding.UTF8.GetString(Convert.FromBase64String(arg.FullString.ToString().Trim().Trim('"')));
+                script = JsonConvert.DeserializeObject<Script>(json);
+            }
+            catch (Exception e)
+            {
+                arg.ReplyWith(Error($"bad script: {e.Message}"));
+                return;
+            }
+
+            var run = new Run { script = script };
+            var id = nextRun++;
+            runs[id] = run;
+            try
+            {
+                Build(run);
+            }
+            catch (Exception e)
+            {
+                Cleanup(run);
+                run.trace.status = "failed";
+                run.trace.error = e.Message;
+                arg.ReplyWith(JsonConvert.SerializeObject(new { run = id, status = "failed", error = e.Message }));
+                return;
+            }
+
+            timer.Once(script.settle, () => Begin(run));
+            arg.ReplyWith(JsonConvert.SerializeObject(new { run = id, status = "running" }));
+        }
+
+        [ConsoleCommand("wireyard.result")]
+        private void ResultCommand(ConsoleSystem.Arg arg)
+        {
+            if (!arg.IsAdmin) return;
+            Run run;
+            if (!runs.TryGetValue(arg.GetInt(0), out run))
+            {
+                arg.ReplyWith(Error("no such run"));
+                return;
+            }
+            arg.ReplyWith(JsonConvert.SerializeObject(run.trace));
+            if (run.trace.status != "running")
+                runs.Remove(arg.GetInt(0));
+        }
+
+        [ConsoleCommand("wireyard.slots")]
+        private void SlotsCommand(ConsoleSystem.Arg arg)
+        {
+            if (!arg.IsAdmin) return;
+            var path = FindPrefab(arg.GetString(0));
+            var io = path == null ? null : GameManager.server.FindPrefab(path)?.GetComponent<IOEntity>();
+            if (io == null)
+            {
+                arg.ReplyWith(Error($"no IO prefab matches {arg.GetString(0)}"));
+                return;
+            }
+            arg.ReplyWith(JsonConvert.SerializeObject(new
+            {
+                prefab = path,
+                type = io.GetType().Name,
+                bases = Bases(io.GetType()),
+                consumption = io.ConsumptionAmount(),
+                inputs = io.inputs.Select(s => s.niceName),
+                outputs = io.outputs.Select(s => s.niceName),
+            }));
+        }
+
+        [ConsoleCommand("wireyard.find")]
+        private void FindCommand(ConsoleSystem.Arg arg)
+        {
+            if (!arg.IsAdmin) return;
+            var text = arg.GetString(0);
+            var matches = GameManifest.Current.entities
+                .Where(p => p.IndexOf(text, StringComparison.OrdinalIgnoreCase) >= 0)
+                .Where(p => GameManager.server.FindPrefab(p)?.GetComponent<IOEntity>() != null);
+            arg.ReplyWith(JsonConvert.SerializeObject(matches));
+        }
+
+        private static IEnumerable<string> Bases(Type type)
+        {
+            for (var t = type.BaseType; t != null && t != typeof(IOEntity); t = t.BaseType)
+                yield return t.Name;
+        }
+
+        private static string Error(string message) => JsonConvert.SerializeObject(new { error = message });
+
+        private static string FindPrefab(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            if (name.StartsWith("assets/")) return name;
+            var suffix = "/" + name + ".prefab";
+            return GameManifest.Current.entities
+                .FirstOrDefault(p => p.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                ?.ToLowerInvariant();
+        }
+
+        private void Build(Run run)
+        {
+            var script = run.script;
+            var origin = script.origin != null
+                ? new Vector3(script.origin[0], script.origin[1], script.origin[2])
+                : new Vector3(0f, TerrainMeta.HeightMap.GetHeight(Vector3.zero), 0f);
+
+            for (var i = 0; i < script.entities.Count; i++)
+            {
+                var spec = script.entities[i];
+                var position = origin + new Vector3(i * Spacing, 0f, 0f);
+                var io = Spawn(run, spec.prefab, position) as IOEntity;
+                if (io == null)
+                    throw new Exception($"{spec.id}: {spec.prefab} is not an IO entity");
+                run.parts[spec.id] = io;
+                Configure(run, io, spec, position);
+            }
+
+            foreach (var wire in script.wires)
+            {
+                var from = run.parts[wire.from];
+                var to = run.parts[wire.to];
+                var output = from.outputs[wire.output];
+                var input = to.inputs[wire.input];
+                output.connectedTo.Set(to);
+                output.connectedToSlot = wire.input;
+                output.connectedTo.Init();
+                output.linePoints = new[]
+                {
+                    output.handlePosition,
+                    from.transform.InverseTransformPoint(to.transform.TransformPoint(input.handlePosition)),
+                };
+                input.connectedTo.Set(from);
+                input.connectedToSlot = wire.output;
+                input.connectedTo.Init();
+            }
+
+            foreach (var io in run.parts.Values)
+            {
+                io.MarkDirtyForceUpdateOutputs();
+                io.SendNetworkUpdate();
+            }
+        }
+
+        private static BaseEntity Spawn(Run run, string prefab, Vector3 position)
+        {
+            var path = FindPrefab(prefab) ?? throw new Exception($"no prefab matches {prefab}");
+            var entity = GameManager.server.CreateEntity(path, position, Quaternion.identity);
+            if (entity == null)
+                throw new Exception($"could not create {path}");
+            // Without a foundation under them, deployables destroy themselves and
+            // doors collapse.
+            UnityEngine.Object.DestroyImmediate(entity.GetComponent<GroundWatch>());
+            UnityEngine.Object.DestroyImmediate(entity.GetComponent<DestroyOnGroundMissing>());
+            if (entity is StabilityEntity stability)
+                stability.grounded = true;
+            entity.Spawn();
+            run.spawned.Add(entity);
+            return entity;
+        }
+
+        private static void Configure(Run run, IOEntity io, EntitySpec spec, Vector3 position)
+        {
+            if (spec.output.HasValue && io is ElectricGenerator generator)
+                generator.electricAmount = spec.output.Value;
+            if (spec.amount.HasValue && io is ElectricalBranch branch)
+                branch.branchAmount = spec.amount.Value;
+            if (spec.charge.HasValue && io is ElectricBattery battery)
+                battery.rustWattSeconds = spec.charge.Value * 60f;
+            if (spec.on.HasValue && io is ElectricSwitch electricSwitch)
+                electricSwitch.SetSwitch(spec.on.Value);
+            if (spec.door != null && io is DoorManipulator manipulator)
+            {
+                var door = Spawn(run, spec.door, position + new Vector3(0f, 0f, 0.5f)) as Door;
+                if (door == null)
+                    throw new Exception($"{spec.id}: {spec.door} is not a door");
+                manipulator.targetDoor = door;
+            }
+        }
+
+        private void Begin(Run run)
+        {
+            run.start = Time.realtimeSinceStartup;
+            SampleRun(run);
+            foreach (var action in run.script.actions)
+                timer.Once(action.at, () => Act(run, action));
+            timer.Once(run.script.duration, () => Finish(run));
+        }
+
+        private void Act(Run run, ActionSpec action)
+        {
+            IOEntity io;
+            if (!run.parts.TryGetValue(action.part, out io)) return;
+            switch (action.action)
+            {
+                case "press":
+                    (io as PressButton)?.Press();
+                    break;
+                case "switch":
+                    (io as ElectricSwitch)?.SetSwitch(action.value != 0);
+                    break;
+                case "output":
+                    if (io is ElectricGenerator generator)
+                    {
+                        generator.electricAmount = action.value;
+                        generator.MarkDirtyForceUpdateOutputs();
+                    }
+                    break;
+            }
+            run.trace.events.Add(new Event
+            {
+                t = Time.realtimeSinceStartup - run.start,
+                frame = Time.frameCount,
+                part = action.part,
+                action = action.action,
+                value = action.value,
+            });
+        }
+
+        private void Finish(Run run)
+        {
+            SampleRun(run);
+            run.trace.status = "done";
+            Cleanup(run);
+        }
+
+        private static void Cleanup(Run run)
+        {
+            foreach (var entity in run.spawned)
+                if (entity != null && !entity.IsDestroyed)
+                    entity.Kill();
+            run.spawned.Clear();
+        }
+
+        private void SampleAll()
+        {
+            foreach (var run in runs.Values)
+                if (run.start >= 0f && run.trace.status == "running")
+                    SampleRun(run);
+        }
+
+        private static void SampleRun(Run run)
+        {
+            var changed = new Dictionary<string, int>();
+            foreach (var spec in run.script.entities)
+            {
+                IOEntity io;
+                if (!run.parts.TryGetValue(spec.id, out io) || io == null || io.IsDestroyed) continue;
+                for (var i = 0; i < spec.outputs.Length && i < io.outputs.Length; i++)
+                    if (!string.IsNullOrEmpty(spec.outputs[i]))
+                        Record(run, changed, $"{spec.id}.{spec.outputs[i]}", io.GetPassthroughAmount(i));
+                for (var i = 0; i < spec.inputs.Length && i < io.inputs.Length; i++)
+                {
+                    var slot = io.inputs[i];
+                    var source = slot.connectedTo.Get();
+                    if (!string.IsNullOrEmpty(spec.inputs[i]) && source != null)
+                        Record(run, changed, $"{spec.id}.{spec.inputs[i]}", source.GetPassthroughAmount(slot.connectedToSlot));
+                }
+                Record(run, changed, $"{spec.id}:powered", io.IsPowered() ? 1 : 0);
+                Record(run, changed, $"{spec.id}:on", io.IsOn() ? 1 : 0);
+                if (io is ElectricBattery battery)
+                    Record(run, changed, $"{spec.id}:charge", Mathf.RoundToInt(battery.rustWattSeconds));
+                if (io is DoorManipulator manipulator && manipulator.targetDoor != null)
+                    Record(run, changed, $"{spec.id}:open", manipulator.targetDoor.IsOpen() ? 1 : 0);
+            }
+            if (changed.Count > 0 || run.trace.samples.Count == 0)
+                run.trace.samples.Add(new Sample
+                {
+                    t = Time.realtimeSinceStartup - run.start,
+                    frame = Time.frameCount,
+                    values = changed,
+                });
+        }
+
+        private static void Record(Run run, Dictionary<string, int> changed, string key, int value)
+        {
+            int previous;
+            if (run.last.TryGetValue(key, out previous) && previous == value) return;
+            run.last[key] = value;
+            changed[key] = value;
+        }
+    }
+}

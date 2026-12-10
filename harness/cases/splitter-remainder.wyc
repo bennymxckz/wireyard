@@ -1,0 +1,16 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Splitter into three lights"
+wires = [
+    "gen.out1 -> split.in",
+    "split.out1 -> l1.in",
+    "split.out2 -> l2.in",
+    "split.out3 -> l3.in",
+]
+
+[parts]
+gen = { type = "test_generator", output = 10 }
+l1 = { type = "simple_light" }
+l2 = { type = "simple_light" }
+l3 = { type = "simple_light" }
+split = { type = "splitter" }

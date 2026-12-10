@@ -1,0 +1,7 @@
+name = "A loop of 8 parts is cut, a loop of 9 keeps power going for a while"
+circuit = "gate-loops.wyc"
+duration = 4.0
+actions = [
+    { at = 1.0, part = "swa", action = "switch", value = 0 },
+    { at = 1.0, part = "swb", action = "switch", value = 0 },
+]

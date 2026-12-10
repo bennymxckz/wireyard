@@ -1,0 +1,26 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Unverified consumers on a rising supply"
+wires = [
+    "g1.out1 -> fridge.in",
+    "g1.out2 -> minifridge.in",
+    "g1.out3 -> vending.in",
+    "g2.out1 -> adaptor.in",
+    "g2.out2 -> cabinet.in",
+    "g2.out3 -> rack.in",
+    "g3.out1 -> pump.in",
+    "g3.out2 -> fluidswitch.in",
+]
+
+[parts]
+adaptor = { type = "storage_adaptor" }
+cabinet = { type = "wall_cabinet" }
+fluidswitch = { type = "fluid_switch" }
+fridge = { type = "fridge" }
+g1 = { type = "test_generator", output = 0 }
+g2 = { type = "test_generator", output = 0 }
+g3 = { type = "test_generator", output = 0 }
+minifridge = { type = "mini_fridge" }
+pump = { type = "water_pump" }
+rack = { type = "weapon_rack" }
+vending = { type = "vending_machine" }

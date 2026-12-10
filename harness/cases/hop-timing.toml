@@ -1,0 +1,8 @@
+name = "Power through six branches"
+circuit = "hop-timing.wyc"
+duration = 3.0
+actions = [
+    { at = 0.5, part = "sw", action = "switch", value = 1 },
+    { at = 1.5, part = "sw", action = "switch", value = 0 },
+    { at = 1.6, part = "sw", action = "switch", value = 1 },
+]

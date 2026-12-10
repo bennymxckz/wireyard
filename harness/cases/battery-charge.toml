@@ -1,0 +1,3 @@
+name = "A battery keeps 80% of what comes in, up to 4x its output"
+circuit = "battery-charge.wyc"
+duration = 10.0

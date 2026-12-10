@@ -1,0 +1,3 @@
+name = "A root combiner ignores power fed back from its own output, at any loop length"
+circuit = "combiner-loops.wyc"
+duration = 3.0

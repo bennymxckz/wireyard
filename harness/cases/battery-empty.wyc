@@ -1,0 +1,18 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "A small battery running empty"
+wires = [
+    "gen.out1 -> bat.in",
+    "bat.out -> split.in",
+    "split.out1 -> l1.in",
+    "split.out2 -> l2.in",
+    "split.out3 -> l3.in",
+]
+
+[parts]
+bat = { type = "small_battery", charge = 1 }
+gen = { type = "test_generator", output = 0 }
+l1 = { type = "ceiling_light" }
+l2 = { type = "ceiling_light" }
+l3 = { type = "ceiling_light" }
+split = { type = "splitter" }

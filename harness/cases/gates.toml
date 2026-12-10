@@ -1,0 +1,9 @@
+name = "Gates with 10 rW on a and 5 rW on b"
+circuit = "gates.wyc"
+duration = 5.0
+actions = [
+    { at = 0.5, part = "swa", action = "switch", value = 1 },
+    { at = 1.5, part = "swb", action = "switch", value = 1 },
+    { at = 2.5, part = "swa", action = "switch", value = 0 },
+    { at = 3.5, part = "swb", action = "switch", value = 0 },
+]

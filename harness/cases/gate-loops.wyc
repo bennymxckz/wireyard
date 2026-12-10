@@ -1,0 +1,48 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Loops of 8 and 9 parts through an OR gate"
+wires = [
+    "gen.out1 -> swa.in",
+    "swa.out -> ora.a",
+    "ora.out -> ra1.in",
+    "ra1.out -> ra2.in",
+    "ra2.out -> ra3.in",
+    "ra3.out -> ra4.in",
+    "ra4.out -> ra5.in",
+    "ra5.out -> ra6.in",
+    "ra6.out -> ra7.in",
+    "ra7.out -> ora.b",
+    "gen.out2 -> swb.in",
+    "swb.out -> orb.a",
+    "orb.out -> rb1.in",
+    "rb1.out -> rb2.in",
+    "rb2.out -> rb3.in",
+    "rb3.out -> rb4.in",
+    "rb4.out -> rb5.in",
+    "rb5.out -> rb6.in",
+    "rb6.out -> rb7.in",
+    "rb7.out -> rb8.in",
+    "rb8.out -> orb.b",
+]
+
+[parts]
+gen = { type = "test_generator", output = 20 }
+ora = { type = "or_switch" }
+orb = { type = "or_switch" }
+ra1 = { type = "branch", amount = 1 }
+ra2 = { type = "branch", amount = 1 }
+ra3 = { type = "branch", amount = 1 }
+ra4 = { type = "branch", amount = 1 }
+ra5 = { type = "branch", amount = 1 }
+ra6 = { type = "branch", amount = 1 }
+ra7 = { type = "branch", amount = 1 }
+rb1 = { type = "branch", amount = 1 }
+rb2 = { type = "branch", amount = 1 }
+rb3 = { type = "branch", amount = 1 }
+rb4 = { type = "branch", amount = 1 }
+rb5 = { type = "branch", amount = 1 }
+rb6 = { type = "branch", amount = 1 }
+rb7 = { type = "branch", amount = 1 }
+rb8 = { type = "branch", amount = 1 }
+swa = { type = "switch", on = 1 }
+swb = { type = "switch", on = 1 }

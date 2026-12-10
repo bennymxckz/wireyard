@@ -1,0 +1,3 @@
+name = "A full battery downstream asks for nothing, an empty one for 4x its output (issue 48)"
+circuit = "battery-full-downstream.wyc"
+duration = 10.0

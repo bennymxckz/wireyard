@@ -1,0 +1,15 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Batteries feeding full and empty batteries"
+wires = [
+    "up.out -> full.in",
+    "full.out -> lamp.in",
+    "up2.out -> empty.in",
+]
+
+[parts]
+empty = { type = "small_battery", charge = 0 }
+full = { type = "small_battery", charge = 400 }
+lamp = { type = "simple_light" }
+up = { type = "small_battery", charge = 400 }
+up2 = { type = "small_battery", charge = 400 }

@@ -1,0 +1,13 @@
+name = "Memory cell set, toggle and reset"
+circuit = "memory-cell.wyc"
+duration = 5.0
+actions = [
+    { at = 0.5, part = "set", action = "switch", value = 1 },
+    { at = 1.0, part = "set", action = "switch", value = 0 },
+    { at = 1.5, part = "toggle", action = "switch", value = 1 },
+    { at = 2.0, part = "toggle", action = "switch", value = 0 },
+    { at = 2.5, part = "toggle", action = "switch", value = 1 },
+    { at = 3.0, part = "toggle", action = "switch", value = 0 },
+    { at = 3.5, part = "set", action = "switch", value = 1 },
+    { at = 4.0, part = "reset", action = "switch", value = 1 },
+]

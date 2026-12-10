@@ -1,0 +1,7 @@
+name = "Door controller opens on power and closes on power loss"
+circuit = "door-controller.wyc"
+duration = 6.0
+actions = [
+    { at = 0.5, part = "sw", action = "switch", value = 1 },
+    { at = 3.5, part = "sw", action = "switch", value = 0 },
+]

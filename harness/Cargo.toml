@@ -1,0 +1,20 @@
+[package]
+name = "wireyard-harness"
+description = "Runs circuits on a Rust dedicated server and compares them with the simulator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+base64 = "0.23.1"
+serde.workspace = true
+serde_json.workspace = true
+toml.workspace = true
+tungstenite = "0.30.0"
+wireyard-core = { path = "../crates/wireyard-core" }

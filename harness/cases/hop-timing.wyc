@@ -1,0 +1,24 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Switch into a chain of branches"
+wires = [
+    "gen.out1 -> sw.in",
+    "sw.out -> b1.in",
+    "b1.out -> b2.in",
+    "b2.out -> b3.in",
+    "b3.out -> b4.in",
+    "b4.out -> b5.in",
+    "b5.out -> b6.in",
+    "b6.out -> lamp.in",
+]
+
+[parts]
+b1 = { type = "branch", amount = 1 }
+b2 = { type = "branch", amount = 1 }
+b3 = { type = "branch", amount = 1 }
+b4 = { type = "branch", amount = 1 }
+b5 = { type = "branch", amount = 1 }
+b6 = { type = "branch", amount = 1 }
+gen = { type = "test_generator", output = 20 }
+lamp = { type = "simple_light" }
+sw = { type = "switch" }

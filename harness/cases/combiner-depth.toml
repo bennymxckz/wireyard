@@ -1,0 +1,3 @@
+name = "A root combiner input takes power from at most 15 parts upstream, counting the source"
+circuit = "combiner-depth.wyc"
+duration = 2.0
