@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using Newtonsoft.Json;
 using UnityEngine;
@@ -38,6 +39,9 @@ namespace Oxide.Plugins
             public int? charge;
             public bool? on;
             public int? level;
+            public int? length;
+            public int? target;
+            public int? passthrough;
             public string door;
         }
 
@@ -286,6 +290,19 @@ namespace Oxide.Plugins
                 battery.rustWattSeconds = spec.charge.Value * 60f;
             if (spec.on.HasValue && io is ElectricSwitch electricSwitch)
                 electricSwitch.SetSwitch(spec.on.Value);
+            if (spec.length.HasValue && io is TimerSwitch timerSwitch)
+                timerSwitch.timerLength = spec.length.Value;
+            if (io is PowerCounter counter)
+            {
+                if (spec.target.HasValue)
+                {
+                    // The target has no public setter.
+                    var field = typeof(PowerCounter).GetField("targetCounterNumber", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+                        ?? throw new Exception("PowerCounter has no targetCounterNumber");
+                    field.SetValue(counter, spec.target.Value);
+                }
+                counter.SetFlag(BaseEntity.Flags.Reserved2, spec.passthrough == 1);
+            }
             if (spec.door != null && io is DoorManipulator manipulator)
             {
                 var door = Spawn(run, spec.door, position + new Vector3(0f, 0f, 0.5f)) as Door;

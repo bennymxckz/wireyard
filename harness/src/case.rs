@@ -69,6 +69,12 @@ pub struct Entity {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub level: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub length: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub passthrough: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub door: Option<&'static str>,
 }
 
@@ -121,6 +127,8 @@ fn prefab(kind: &str) -> Option<&'static str> {
         "sam_site" => "sam_site_turret_deployed",
         "rand_switch" => "electrical.random.switch.deployed",
         "seismic_sensor" => "electric.seismicsensor.deployed",
+        "timer" => "assets/prefabs/deployable/playerioents/timers/timer.prefab",
+        "counter" => "counter",
         _ => return None,
     })
 }
@@ -175,6 +183,9 @@ impl Case {
                 charge: param("charge"),
                 on: matches!(spec.behavior, Behavior::Switch).then(|| param("on") == Some(1)),
                 level: param("level"),
+                length: param("length"),
+                target: param("target"),
+                passthrough: param("passthrough"),
                 door: matches!(spec.behavior, Behavior::Door).then_some(DOOR),
             });
         }
@@ -220,9 +231,11 @@ pub fn signals(file: &CircuitFile, catalog: &Catalog) -> Vec<String> {
         let state = match spec.behavior {
             Behavior::Consumer | Behavior::SamSite => Some("powered"),
             Behavior::Door => Some("open"),
-            Behavior::Switch | Behavior::AutoTurret | Behavior::Rand | Behavior::Seismic => {
-                Some("on")
-            }
+            Behavior::Switch
+            | Behavior::AutoTurret
+            | Behavior::Rand
+            | Behavior::Seismic
+            | Behavior::Timer => Some("on"),
             _ => None,
         };
         if let Some(state) = state {
