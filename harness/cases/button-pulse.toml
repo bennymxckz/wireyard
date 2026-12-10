@@ -1,0 +1,6 @@
+name = "Button pulse length"
+circuit = "button-pulse.wyc"
+duration = 3.0
+actions = [
+    { at = 0.5, part = "btn", action = "press" },
+]
