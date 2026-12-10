@@ -18,6 +18,15 @@ current rules, a node editor for desktop and the browser, and an optional
 There are no releases yet. To try it, build it from source as described in
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Roadmap
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/roadmap-dark.svg">
+  <img alt="Wireyard roadmap" src=".github/roadmap-light.svg">
+</picture>
+
+What each release covers and how far along it is: [ROADMAP.md](ROADMAP.md).
+
 ## Documentation
 
 The user guide lives in [book/src](book/src/introduction.md): how power works, the circuit file
