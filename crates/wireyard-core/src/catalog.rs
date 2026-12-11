@@ -354,12 +354,16 @@ pub enum Confidence {
 
 /// An integer setting on a part, such as a branch's amount. A param without a
 /// default must be set by every circuit that uses the part.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ParamSpec {
     pub default: Option<i64>,
     pub min: Option<i64>,
     pub max: Option<i64>,
+    /// Names for each value from `min` to `max`, when the value picks one of a
+    /// few options.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub choices: Vec<String>,
 }
 
 impl ParamSpec {
@@ -376,6 +380,18 @@ impl ParamSpec {
         if let (Some(min), Some(max)) = (self.min, self.max) {
             if min > max {
                 return Err(format!("minimum {min} is above maximum {max}"));
+            }
+        }
+        if !self.choices.is_empty() {
+            let (Some(min), Some(max)) = (self.min, self.max) else {
+                return Err("choices need a minimum and maximum".into());
+            };
+            if self.choices.len() as i64 != max - min + 1 {
+                return Err(format!(
+                    "{} choices for the {} values from {min} to {max}",
+                    self.choices.len(),
+                    max - min + 1
+                ));
             }
         }
         match self.default {
@@ -478,9 +494,22 @@ mod tests {
             default: None,
             min: Some(1),
             max: Some(10),
+            choices: Vec::new(),
         };
         assert!(spec.check(0).is_err());
         assert!(spec.check(5).is_ok());
         assert!(spec.check(11).is_err());
+    }
+
+    #[test]
+    fn param_choices_cover_the_range() {
+        let spec = |choices: &[&str]| ParamSpec {
+            default: None,
+            min: Some(1),
+            max: Some(3),
+            choices: choices.iter().map(|c| c.to_string()).collect(),
+        };
+        assert!(spec(&["Light", "Medium", "Heavy"]).validate().is_ok());
+        assert!(spec(&["Light", "Heavy"]).validate().is_err());
     }
 }

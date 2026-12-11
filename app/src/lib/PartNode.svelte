@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Handle, Position, type NodeProps } from '@xyflow/svelte';
     import PartIcon from './PartIcon.svelte';
-    import { isToggle } from './catalog';
+    import { choiceName, isToggle } from './catalog';
     import { editor, type PartNode } from './editor.svelte';
     import { power } from './power.svelte';
     import { settings } from './settings.svelte';
@@ -92,7 +92,7 @@
                 <span>Uses <b>{spec.consumption} rW</b></span>
             {/if}
             {#each params as [name, value] (name)}
-                <span>{name} <b>{value}</b></span>
+                <span>{name} <b>{choiceName(spec?.params[name], value) ?? value}</b></span>
             {/each}
         </div>
     {/if}
