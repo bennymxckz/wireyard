@@ -44,7 +44,20 @@
                     {@const value = node.data.params[name]}
                     <div class="field">
                         <span>{name}</span>
-                        {#if isToggle(param)}
+                        {#if param.choices?.length}
+                            <div class="choices" role="radiogroup" aria-label={name}>
+                                {#each param.choices as choice, i (choice)}
+                                    {@const option = (param.min ?? 0) + i}
+                                    <button
+                                        role="radio"
+                                        aria-checked={value === option}
+                                        onclick={() => set(name, option)}
+                                    >
+                                        {choice}
+                                    </button>
+                                {/each}
+                            </div>
+                        {:else if isToggle(param)}
                             <button
                                 class="toggle"
                                 role="switch"
@@ -222,6 +235,33 @@
     .toggle[aria-checked='true']::after {
         background: var(--accent-text);
         transform: translateX(16px);
+    }
+    .choices {
+        display: flex;
+        height: 32px;
+        padding: 2px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--input);
+    }
+    .choices button {
+        padding: 0 10px;
+        border: 0;
+        border-radius: calc(var(--radius) - 3px);
+        background: none;
+        color: var(--faint);
+        font-size: 12px;
+        cursor: pointer;
+        transition:
+            background-color 120ms var(--ease),
+            color 120ms var(--ease);
+    }
+    .choices button:hover {
+        color: var(--text);
+    }
+    .choices button[aria-checked='true'] {
+        background: var(--line-2);
+        color: var(--text);
     }
     .stepper {
         display: flex;
