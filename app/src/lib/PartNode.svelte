@@ -269,6 +269,7 @@
     }
     .badge .pic {
         position: absolute;
+        z-index: 1;
         top: -28px;
         left: 50%;
         width: 60px;
