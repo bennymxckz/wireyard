@@ -7,8 +7,8 @@ export interface ParamSpec {
     default: number | null;
     min: number | null;
     max: number | null;
-    /** Names for each value from `min` to `max`. */
-    choices?: string[];
+    /** One choice for each value from `min` to `max`. */
+    choices?: { name: string; example?: string }[];
 }
 
 export interface PartInfo {
@@ -52,7 +52,7 @@ export function isToggle(param: ParamSpec): boolean {
 
 /** The name of a param's value, for params that pick one of a few options. */
 export function choiceName(param: ParamSpec | undefined, value: number): string | undefined {
-    return param?.choices?.[value - (param.min ?? 0)];
+    return param?.choices?.[value - (param.min ?? 0)]?.name;
 }
 
 /** The value a new part starts with. Params without a default start at their maximum. */

@@ -46,14 +46,15 @@
                         <span>{name}</span>
                         {#if param.choices?.length}
                             <div class="choices" role="radiogroup" aria-label={name}>
-                                {#each param.choices as choice, i (choice)}
+                                {#each param.choices as choice, i (choice.name)}
                                     {@const option = (param.min ?? 0) + i}
                                     <button
                                         role="radio"
                                         aria-checked={value === option}
+                                        title={choice.example}
                                         onclick={() => set(name, option)}
                                     >
-                                        {choice}
+                                        {choice.name}
                                     </button>
                                 {/each}
                             </div>
@@ -89,6 +90,10 @@
                             </div>
                         {/if}
                     </div>
+                    {@const example = param.choices?.[value - (param.min ?? 0)]?.example}
+                    {#if example}
+                        <p class="example">{example}</p>
+                    {/if}
                 {/each}
             </section>
         {/if}
@@ -200,8 +205,15 @@
         gap: 12px;
         color: var(--dim);
     }
-    .field + .field {
+    .field + .field,
+    .example + .field {
         margin-top: 8px;
+    }
+    .example {
+        margin: 6px 0 0;
+        color: var(--faint);
+        font-size: 12px;
+        line-height: 1.4;
     }
     .toggle {
         position: relative;

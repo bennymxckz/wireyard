@@ -686,10 +686,19 @@ behavior = "seismic"
 inputs = ["in"]
 outputs = ["out"]
 consumption = 1
-params.level = { default = 3, min = 1, max = 3, choices = ["Light", "Medium", "Heavy"] }
 confidence = "sourced"
 source = "https://github.com/MillionthOdin16/RustChangelog"
-notes = "While powered, a vibration sends its level to `out`, not the input power, until 3 s after the last one; a stronger vibration raises the level. Losing power clears it. Shake it with a press; `level` sets what caused it. Light (1): landmines, F1 grenades, beancans, HV and incendiary rockets, flame turrets. Medium (2): satchel charges, explosive ammo, 40 mm HE grenades, mortar shells. Heavy (3): timed explosive charges, rockets and MLRS rockets. Levels were read from the prefabs on a local server; the 3 s hold was measured there."
+notes = "While powered, a vibration sends its level to `out`, not the input power, until 3 s after the last one; a stronger vibration raises the level. Losing power clears it. Shake it with a press; `level` sets what caused it. Levels were read from the prefabs on a local server; the 3 s hold was measured there."
+
+[parts.seismic_sensor.params.level]
+default = 3
+min = 1
+max = 3
+choices = [
+    { name = "Light", example = "Landmines, F1 grenades, beancans, HV and incendiary rockets, flame turrets" },
+    { name = "Medium", example = "Satchel charges, explosive ammo, 40 mm HE grenades, mortar shells" },
+    { name = "Heavy", example = "C4, rockets, MLRS rockets" },
+]
 
 [parts.laser_detector]
 name = "Laser Detector"
