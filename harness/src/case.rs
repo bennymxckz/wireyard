@@ -38,6 +38,8 @@ pub enum ActionKind {
     Press,
     Switch,
     Output,
+    /// Starts (1) or stops (0) a detector or pressure pad detecting.
+    Detect,
 }
 
 /// What the plugin builds, in the shape it reads.
@@ -65,6 +67,21 @@ pub struct Entity {
     pub charge: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub on: Option<bool>,
+    /// How strongly a press shakes a seismic sensor.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub level: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub length: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub target: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub passthrough: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub players: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fuel: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub frequency: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub door: Option<&'static str>,
 }
@@ -114,6 +131,39 @@ fn prefab(kind: &str) -> Option<&'static str> {
         "weapon_rack" => "weaponracklight",
         "water_pump" => "water.pump.deployed",
         "fluid_switch" => "fluidswitch",
+        "auto_turret" => "autoturret_deployed",
+        "sam_site" => "sam_site_turret_deployed",
+        "rand_switch" => "electrical.random.switch.deployed",
+        "seismic_sensor" => "electric.seismicsensor.deployed",
+        "timer" => "assets/prefabs/deployable/playerioents/timers/timer.prefab",
+        "counter" => "counter",
+        "laser_detector" => "laserdetector",
+        "hbhf_sensor" => "hbhfsensor.deployed",
+        "pressure_pad" => "pressurepad.deployed",
+        "storage_monitor" => "storagemonitor.deployed",
+        "reactive_target" => "reactivetarget_deployed",
+        "digital_clock" => "electric.digitalclock.deployed",
+        "small_generator" => "small_fuel_generator.deployed",
+        "rf_broadcaster" => "rfbroadcaster",
+        "rf_receiver" => "rfreceiver",
+        "bulb_string_lights" => "electric.bulbstringlights.deployed",
+        "tripod_spot_light" => "electric.spotlight.tripod.deployed",
+        "twitch_neon_sign" => "neonsigntr.deployed",
+        "laser_light" => "laserlight.deployed",
+        "sound_light" => "soundlight.deployed",
+        "boom_box" => "boombox.deployed",
+        "connected_speaker" => "connectedspeaker.deployed",
+        "telephone" => "telephone.deployed",
+        "microphone_stand" => "microphonestandio.entity",
+        "tesla_coil" => "teslacoil.deployed",
+        "hopper" => "hopper.deployed",
+        "strobe_light" => "strobelight",
+        "snow_machine" => "snowmachine",
+        "fogger" => "fogmachine",
+        "cable_tunnel" => "cabletunnel",
+        "table_lamp" => "electric.tablelamp.deployed",
+        "fluorescent_light" => "electric.fluorescentlight.deployed",
+        "ceiling_fluorescent" => "electric.fluorescentlight.ceiling.deployed",
         _ => return None,
     })
 }
@@ -166,7 +216,15 @@ impl Case {
                 output: param("output"),
                 amount: param("amount"),
                 charge: param("charge"),
-                on: matches!(spec.behavior, Behavior::Switch).then(|| param("on") == Some(1)),
+                on: matches!(spec.behavior, Behavior::Switch | Behavior::FuelGenerator)
+                    .then(|| param("on") == Some(1)),
+                level: param("level"),
+                length: param("length"),
+                target: param("target"),
+                passthrough: param("passthrough"),
+                players: param("players"),
+                fuel: param("fuel"),
+                frequency: param("frequency"),
                 door: matches!(spec.behavior, Behavior::Door).then_some(DOOR),
             });
         }
@@ -210,9 +268,18 @@ pub fn signals(file: &CircuitFile, catalog: &Catalog) -> Vec<String> {
             signals.push(format!("{id}.{output}"));
         }
         let state = match spec.behavior {
-            Behavior::Consumer => Some("powered"),
+            Behavior::Consumer | Behavior::SamSite => Some("powered"),
             Behavior::Door => Some("open"),
-            Behavior::Switch => Some("on"),
+            Behavior::Switch
+            | Behavior::AutoTurret
+            | Behavior::Rand
+            | Behavior::Seismic
+            | Behavior::Timer
+            | Behavior::StorageMonitor
+            | Behavior::ReactiveTarget
+            | Behavior::FuelGenerator
+            | Behavior::Receiver
+            | Behavior::Toggled => Some("on"),
             _ => None,
         };
         if let Some(state) = state {

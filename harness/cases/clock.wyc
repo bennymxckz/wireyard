@@ -1,0 +1,8 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Digital clock"
+wires = ["gen.out1 -> clock.in"]
+
+[parts]
+clock = { type = "digital_clock" }
+gen = { type = "test_generator", output = 10 }

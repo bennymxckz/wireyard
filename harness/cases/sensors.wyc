@@ -1,0 +1,20 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Sensors"
+wires = [
+    "g1.out1 -> laser.in",
+    "g1.out2 -> hbhf.in",
+    "g1.out3 -> monitor.in",
+    "g2.out1 -> target.in",
+    "g2.out2 -> pad.in",
+]
+
+[parts]
+bare = { type = "pressure_pad" }
+g1 = { type = "test_generator", output = 10 }
+g2 = { type = "test_generator", output = 0 }
+hbhf = { type = "hbhf_sensor", players = 3 }
+laser = { type = "laser_detector" }
+monitor = { type = "storage_monitor" }
+pad = { type = "pressure_pad" }
+target = { type = "reactive_target" }

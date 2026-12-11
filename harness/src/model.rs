@@ -37,6 +37,11 @@ pub fn simulate(case: &Case, file: &CircuitFile, catalog: &Catalog) -> Result<Tr
                 ActionKind::Press => {
                     sim.press(&action.part);
                 }
+                ActionKind::Switch if sim.fuel(&action.part).is_some() => {
+                    if sim.is_on(&action.part) != Some(action.value != 0) {
+                        sim.flip(&action.part);
+                    }
+                }
                 ActionKind::Switch => {
                     edit(
                         &mut sim,
@@ -46,6 +51,11 @@ pub fn simulate(case: &Case, file: &CircuitFile, catalog: &Catalog) -> Result<Tr
                         "on",
                         action.value,
                     )?;
+                }
+                ActionKind::Detect => {
+                    if sim.is_on(&action.part) != Some(action.value != 0) {
+                        sim.flip(&action.part);
+                    }
                 }
                 ActionKind::Output => {
                     let value = action.value;

@@ -1,0 +1,8 @@
+name = "Small generator starts and stops on its inputs and runs out of fuel"
+circuit = "small-generator.wyc"
+duration = 25.0
+actions = [
+    { at = 0.5, part = "go", action = "press" },
+    { at = 2.0, part = "halt", action = "press" },
+    { at = 4.0, part = "go", action = "press" },
+]

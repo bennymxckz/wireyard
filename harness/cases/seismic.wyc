@@ -1,0 +1,8 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Seismic sensor"
+wires = ["gen.out1 -> sensor.in"]
+
+[parts]
+gen = { type = "test_generator", output = 5 }
+sensor = { type = "seismic_sensor", level = 3 }

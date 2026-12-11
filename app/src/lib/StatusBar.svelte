@@ -29,22 +29,24 @@
 </script>
 
 <footer>
+    {#if sim.errors.length}
+        <span class="state error" title={sim.errors.join('\n')}>{sim.errors[0]}</span>
+    {:else if sim.snapshot.settled}
+        <span class="state settled">Settled</span>
+    {:else}
+        <span class="state changing">Changing</span>
+    {/if}
     <span title="Power made by generators, turbines and panels">
-        Generation <b>{totals.generation} rW</b>
+        Generated <b>{totals.generation}</b> rW
     </span>
     {#if totals.batteries}
-        <span title="Power batteries give out from their charge, and power going in to charge them">
-            Batteries <b>{totals.stored} rW</b> out · <b>{totals.charging} rW</b> in
+        <span
+            title="{totals.stored} rW given out from batteries, {totals.charging} rW going in to charge them"
+        >
+            Batteries <b>{totals.stored}</b> rW
         </span>
     {/if}
-    <span>Draw <b>{totals.draw} rW</b></span>
-    {#if sim.errors.length}
-        <span class="error" title={sim.errors.join('\n')}>{sim.errors[0]}</span>
-    {:else if sim.snapshot.settled}
-        <span class="settled">Settled</span>
-    {:else}
-        <span>Changing</span>
-    {/if}
+    <span title="Power used by parts that are on">Used <b>{totals.draw}</b> rW</span>
     <span class="right">{editor.nodes.length} parts · {editor.edges.length} wires</span>
     {#if editor.catalog}<span class="ruleset">{editor.catalog.ruleset}</span>{/if}
 </footer>
@@ -54,30 +56,53 @@
         grid-area: status;
         display: flex;
         align-items: center;
-        gap: 18px;
-        padding: 0 12px;
+        gap: 20px;
+        padding: 0 16px;
         background: var(--panel);
         border-top: 1px solid var(--line);
-        color: var(--dim);
+        color: var(--faint);
         font-size: 12px;
         white-space: nowrap;
     }
     b {
-        font: 500 11.5px var(--font-num);
+        font: 400 12px var(--font-num);
+        font-variant-numeric: tabular-nums;
         color: var(--text);
     }
-    .settled {
-        color: var(--text);
+    .state {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--dim);
     }
-    .error {
+    .state::before {
+        content: '';
+        flex: none;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--faint);
+    }
+    .state.settled::before {
+        background: var(--good);
+    }
+    .state.changing::before {
+        background: var(--power);
+    }
+    .state.error {
+        min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         color: var(--bad);
     }
+    .state.error::before {
+        background: var(--bad);
+    }
     .right {
         margin-left: auto;
+        font-variant-numeric: tabular-nums;
     }
     .ruleset {
-        font: 11.5px var(--font-num);
+        font: 12px var(--font-num);
     }
 </style>

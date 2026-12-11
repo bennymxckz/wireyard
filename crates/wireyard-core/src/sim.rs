@@ -28,6 +28,7 @@ pub struct Simulation {
     /// The tick each part last updated on, to hold it to one update per tick.
     updated: Vec<u64>,
     batteries: Vec<usize>,
+    generators: Vec<usize>,
     ticks: u64,
 }
 
@@ -51,18 +52,124 @@ struct SimPart {
 
 #[derive(Debug, Clone, Copy)]
 enum Logic {
-    Source { output: u32 },
+    Source {
+        output: u32,
+    },
     Splitter,
-    Branch { amount: u32 },
+    Branch {
+        amount: u32,
+    },
     Combiner,
-    Consumer { consumption: u32 },
-    Switch { start: bool, on: bool },
+    Consumer {
+        consumption: u32,
+    },
+    Switch {
+        start: bool,
+        on: bool,
+    },
     Blocker,
     Gate(Gate),
-    MemoryCell { set: bool },
+    MemoryCell {
+        set: bool,
+    },
     Button(Button),
-    Door { consumption: u32, open: bool },
+    Door {
+        consumption: u32,
+        open: bool,
+    },
     Battery(Battery),
+    Turret(Turret),
+    Rand {
+        on: bool,
+        rng: u64,
+    },
+    Seismic(Seismic),
+    Timer {
+        length: u32,
+        left: Option<u32>,
+    },
+    Counter {
+        count: u32,
+        target: u32,
+        passthrough: bool,
+    },
+    Detector {
+        consumption: u32,
+        cap: Option<u32>,
+        detecting: bool,
+    },
+    PressurePad {
+        pressed: bool,
+        burst: u32,
+    },
+    StorageMonitor {
+        consumption: u32,
+        left: u32,
+    },
+    Clock {
+        consumption: u32,
+        left: u32,
+    },
+    Target(Target),
+    Generator(Generator),
+    Toggled {
+        on: bool,
+    },
+    Tunnel,
+    Broadcaster {
+        frequency: u32,
+        broadcasting: bool,
+    },
+    Receiver {
+        frequency: u32,
+        consumption: u32,
+        signal: bool,
+    },
+}
+
+/// Fuel use is counted in tenths of a second of running.
+#[derive(Debug, Clone, Copy)]
+struct Generator {
+    output: u32,
+    start: (bool, u32),
+    running: bool,
+    fuel: u32,
+    burned: u32,
+    /// Ticks until it next burns fuel.
+    next: u32,
+}
+
+/// Times are in ticks.
+#[derive(Debug, Clone, Copy)]
+struct Target {
+    up: bool,
+    knocked: bool,
+    /// Knocked down by a press, to take effect on the next update.
+    hit: bool,
+    /// Ticks since it last went up or down, counted up to `TARGET_SETTLE`.
+    since: u32,
+    /// Ticks until it tries to stand back up after being knocked down.
+    reset_in: Option<u32>,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Turret {
+    consumption: u32,
+    sam: bool,
+    target: bool,
+    ammo: u32,
+    /// Ticks left of the startup, while starting up.
+    boot: Option<u32>,
+    online: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Seismic {
+    consumption: u32,
+    level: u32,
+    vibration: u32,
+    /// Ticks left before the vibration wears off.
+    hold: u32,
 }
 
 /// Times are in ticks.
@@ -124,6 +231,42 @@ const MS_PER_TICK: u32 = 100;
 const BUTTON_SIGNAL: u32 = 2;
 /// Ticks a button stays pressed after a press, ignoring further presses.
 const BUTTON_HELD: u32 = 10;
+
+/// Ticks from a turret getting power to coming online.
+const TURRET_BOOT: u32 = 20;
+/// An auto turret reports low ammo at this many rounds or fewer, a SAM site
+/// below this many.
+const TURRET_LOW_AMMO: u32 = 50;
+const SAM_LOW_AMMO: u32 = 5;
+/// Ticks a seismic sensor holds a vibration after the last one.
+const SEISMIC_HOLD: u32 = 30;
+
+/// Ticks a pressure pad sends at least `PAD_SIGNAL` for after being stepped on.
+const PAD_BURST: u32 = 5;
+const PAD_SIGNAL: u32 = 1;
+/// Ticks a storage monitor gives power for after its container changes.
+const MONITOR_PULSE: u32 = 5;
+/// A fuel generator burns a unit of fuel per this many tenths of a second, and
+/// burns fuel every `GENERATOR_FUEL_TICK` ticks while running.
+const GENERATOR_FUEL: u32 = 144;
+const GENERATOR_FUEL_TICK: u32 = 30;
+
+/// Ticks a digital clock rings for.
+const CLOCK_RING: u32 = 50;
+/// A reactive target can only go up or down again once more than this many
+/// ticks have passed since it last did, or more than `TARGET_QUICK_TOGGLE`
+/// (0.25 s) while `reset` has power.
+const TARGET_SETTLE: u32 = 10;
+const TARGET_QUICK_TOGGLE: u32 = 2;
+/// Ticks a knocked-down target waits before standing up, or
+/// `TARGET_QUICK_TOGGLE` while `reset` has power.
+const TARGET_RESET: u32 = 60;
+/// Ticks a knocked-down target gives `TARGET_SIGNAL` for without power.
+const TARGET_BURST: u32 = 5;
+const TARGET_SIGNAL: u32 = 1;
+
+/// The highest a counter counts to.
+const COUNTER_MAX: u32 = 999;
 
 /// Marks a part that hasn't updated yet.
 const NEVER: u64 = u64::MAX;
@@ -189,6 +332,88 @@ impl Simulation {
                     consumption: spec.consumption,
                     open: false,
                 },
+                Behavior::AutoTurret | Behavior::SamSite => Logic::Turret(Turret {
+                    consumption: spec.consumption,
+                    sam: matches!(spec.behavior, Behavior::SamSite),
+                    target: param("target") > 0,
+                    ammo: param("ammo"),
+                    boot: None,
+                    online: false,
+                }),
+                Behavior::Rand => Logic::Rand {
+                    on: false,
+                    rng: seed(id),
+                },
+                Behavior::Seismic => Logic::Seismic(Seismic {
+                    consumption: spec.consumption,
+                    level: param("level"),
+                    vibration: 0,
+                    hold: 0,
+                }),
+                Behavior::Timer => Logic::Timer {
+                    length: param("length") * TICKS_PER_SECOND as u32,
+                    left: None,
+                },
+                Behavior::Counter => Logic::Counter {
+                    count: 0,
+                    target: param("target"),
+                    passthrough: param("passthrough") > 0,
+                },
+                Behavior::Detector => Logic::Detector {
+                    consumption: spec.consumption,
+                    cap: spec
+                        .params
+                        .contains_key("players")
+                        .then(|| param("players")),
+                    detecting: false,
+                },
+                Behavior::PressurePad => Logic::PressurePad {
+                    pressed: false,
+                    burst: 0,
+                },
+                Behavior::StorageMonitor => Logic::StorageMonitor {
+                    consumption: spec.consumption,
+                    left: 0,
+                },
+                Behavior::Toggled => Logic::Toggled { on: false },
+                Behavior::Tunnel => Logic::Tunnel,
+                Behavior::Broadcaster => Logic::Broadcaster {
+                    frequency: param("frequency"),
+                    broadcasting: false,
+                },
+                Behavior::Receiver => Logic::Receiver {
+                    frequency: param("frequency"),
+                    consumption: spec.consumption,
+                    signal: false,
+                },
+                Behavior::FuelGenerator => {
+                    let start = (param("on") > 0, param("fuel"));
+                    let mut generator = Generator {
+                        output: param("output"),
+                        start,
+                        running: false,
+                        fuel: start.1,
+                        burned: 0,
+                        next: 0,
+                    };
+                    if start.0 {
+                        generator.turn_on();
+                        // As if started on the first tick, which counts one off.
+                        generator.next += 1;
+                    }
+                    Logic::Generator(generator)
+                }
+                Behavior::Clock => Logic::Clock {
+                    consumption: spec.consumption,
+                    left: 0,
+                },
+                Behavior::ReactiveTarget => Logic::Target(Target {
+                    up: true,
+                    knocked: false,
+                    hit: false,
+                    since: TARGET_SETTLE + 1,
+                    reset_in: None,
+                }),
                 Behavior::Battery => {
                     let spec = spec.battery.expect("validated battery");
                     let start = u64::from(param("charge")) * MILLI_PER_RW_MIN;
@@ -227,6 +452,9 @@ impl Simulation {
             updated: vec![NEVER; parts.len()],
             batteries: (0..parts.len())
                 .filter(|&i| matches!(parts[i].logic, Logic::Battery(_)))
+                .collect(),
+            generators: (0..parts.len())
+                .filter(|&i| matches!(parts[i].logic, Logic::Generator(_)))
                 .collect(),
             parts,
             index,
@@ -306,6 +534,19 @@ impl Simulation {
                 }
             }
         }
+        let frequencies: Vec<u32> = self
+            .parts
+            .iter()
+            .filter_map(|p| match p.logic {
+                Logic::Receiver { frequency, .. } => Some(frequency),
+                _ => None,
+            })
+            .collect();
+        for frequency in frequencies {
+            for i in self.retune(frequency) {
+                self.enqueue(i);
+            }
+        }
         self.ticks = previous.ticks;
     }
 
@@ -316,6 +557,7 @@ impl Simulation {
     /// part that already has takes the change on the next tick.
     pub fn tick(&mut self) {
         self.run_batteries();
+        self.run_generators();
         let mut stack = std::mem::take(&mut self.queue);
         for &i in &stack {
             self.queued[i] = false;
@@ -329,13 +571,28 @@ impl Simulation {
             }
             let part = &mut self.parts[i];
             let before = part.outputs.clone();
+            let was_broadcasting = part.broadcast();
             // An update that sees nothing new doesn't count, so recalculating
             // every part after an edit doesn't hold any of them back.
             let mut changed = part.busy() || part.inputs != part.previous;
             part.update();
             changed |= part.outputs != before;
-            if part.busy() {
+            let busy = part.busy();
+            let retuned = part
+                .broadcast()
+                .filter(|&now| Some(now) != was_broadcasting);
+            if busy {
                 self.enqueue(i);
+            }
+            if let Some((frequency, _)) = retuned {
+                changed = true;
+                for to in self.retune(frequency) {
+                    if self.updated[to] == self.ticks {
+                        self.enqueue(to);
+                    } else {
+                        stack.push(to);
+                    }
+                }
             }
             if !changed {
                 continue;
@@ -363,6 +620,30 @@ impl Simulation {
             }
         }
         self.ticks += 1;
+    }
+
+    /// Gives every receiver on `frequency` the signal from its broadcasters,
+    /// and returns the receivers whose signal changed.
+    fn retune(&mut self, frequency: u32) -> Vec<usize> {
+        let signal = self
+            .parts
+            .iter()
+            .any(|p| p.broadcast() == Some((frequency, true)));
+        let mut changed = Vec::new();
+        for (i, part) in self.parts.iter_mut().enumerate() {
+            if let Logic::Receiver {
+                frequency: f,
+                signal: s,
+                ..
+            } = &mut part.logic
+            {
+                if *f == frequency && *s != signal {
+                    *s = signal;
+                    changed.push(i);
+                }
+            }
+        }
+        changed
     }
 
     fn enqueue(&mut self, part: usize) {
@@ -421,6 +702,29 @@ impl Simulation {
         }
     }
 
+    /// Burns fuel in running generators, and stops any that have run out.
+    fn run_generators(&mut self) {
+        for k in 0..self.generators.len() {
+            let i = self.generators[k];
+            let Logic::Generator(generator) = &mut self.parts[i].logic else {
+                continue;
+            };
+            if !generator.running {
+                continue;
+            }
+            generator.next -= 1;
+            if generator.next == 0 {
+                if generator.fuel == 0 {
+                    generator.running = false;
+                    self.enqueue(i);
+                } else {
+                    generator.burn(GENERATOR_FUEL_TICK * 10 / TICKS_PER_SECOND as u32);
+                    generator.next = GENERATOR_FUEL_TICK;
+                }
+            }
+        }
+    }
+
     /// The battery's Active Usage: what the powered parts downstream of `out` use,
     /// up to its output. Control inputs, gate inputs that aren't winning and
     /// anything past another battery add nothing; a battery downstream that is
@@ -444,6 +748,42 @@ impl Simulation {
                     usage = usage.saturating_add(consumption);
                 }
                 Logic::Door { .. } => continue,
+                // Each status output that is giving its signal adds 1.
+                Logic::Turret(t) if powered(part.inputs[0], t.consumption) => {
+                    let signals = part.outputs[..3].iter().filter(|&&o| o > 0).count();
+                    let signals = u32::try_from(signals).unwrap_or(0);
+                    usage = usage.saturating_add(t.consumption + signals);
+                }
+                Logic::Turret(_) => continue,
+                Logic::Seismic(s) => {
+                    if powered(part.inputs[0], s.consumption) {
+                        usage = usage.saturating_add(s.consumption);
+                    }
+                    continue;
+                }
+                Logic::Rand { on: false, .. } | Logic::Timer { left: None, .. } => continue,
+                Logic::Detector { consumption, .. }
+                | Logic::StorageMonitor { consumption, .. }
+                | Logic::Clock { consumption, .. }
+                    if powered(part.inputs[0], consumption) =>
+                {
+                    usage = usage.saturating_add(consumption);
+                }
+                Logic::Detector { .. } | Logic::StorageMonitor { .. } | Logic::Clock { .. } => {
+                    continue;
+                }
+                Logic::Target(t) if powered(part.inputs[0], 1) => {
+                    usage = usage.saturating_add(1);
+                    if t.up {
+                        continue;
+                    }
+                }
+                Logic::Target(_) => continue,
+                Logic::Counter {
+                    count,
+                    target,
+                    passthrough,
+                } if !passthrough && count < target => continue,
                 Logic::Battery(b) => {
                     if part.inputs[0] > 0 && b.charge < b.capacity {
                         usage = usage.saturating_add(b.output * CHARGE_RATE_FACTOR);
@@ -501,6 +841,22 @@ impl Simulation {
     }
 
     /// Charge held by a battery, in rW·min.
+    /// How much fuel a fuel generator has left.
+    pub fn fuel(&self, part: &str) -> Option<u32> {
+        match self.parts[*self.index.get(part)?].logic {
+            Logic::Generator(g) => Some(g.fuel),
+            _ => None,
+        }
+    }
+
+    /// A counter's count.
+    pub fn count(&self, part: &str) -> Option<u32> {
+        match self.parts[*self.index.get(part)?].logic {
+            Logic::Counter { count, .. } => Some(count),
+            _ => None,
+        }
+    }
+
     pub fn charge(&self, part: &str) -> Option<f64> {
         match self.parts[*self.index.get(part)?].logic {
             Logic::Battery(b) => Some(b.charge as f64 / MILLI_PER_RW_MIN as f64),
@@ -521,39 +877,86 @@ impl Simulation {
     pub fn is_on(&self, part: &str) -> Option<bool> {
         let part = &self.parts[*self.index.get(part)?];
         match part.logic {
-            Logic::Splitter | Logic::Branch { .. } | Logic::Combiner | Logic::Blocker => None,
+            Logic::Splitter
+            | Logic::Branch { .. }
+            | Logic::Combiner
+            | Logic::Blocker
+            | Logic::Tunnel => None,
             _ => Some(part.on),
         }
     }
 
-    /// Presses a button. Returns false, and does nothing, if `part` isn't a
-    /// button or is still pressed from the last press.
+    /// Presses a button, shakes a seismic sensor, changes what is in a storage
+    /// monitor's container, or knocks down a reactive target. Returns false,
+    /// and does nothing, if `part` is none of those, is a button still
+    /// pressed from the last press, is an unpowered storage monitor, or is a
+    /// target that is already down.
     pub fn press(&mut self, part: &str) -> bool {
         let Some(&i) = self.index.get(part) else {
             return false;
         };
-        let Logic::Button(button) = &mut self.parts[i].logic else {
-            return false;
-        };
-        if button.left > 0 || button.held > 0 {
-            return false;
+        let input = self.parts[i].inputs.first().copied().unwrap_or(0);
+        match &mut self.parts[i].logic {
+            Logic::Button(button) => {
+                if button.left > 0 || button.held > 0 {
+                    return false;
+                }
+                button.left = button.pulse;
+                button.held = BUTTON_HELD;
+            }
+            Logic::StorageMonitor { consumption, left } => {
+                if !powered(input, *consumption) {
+                    return false;
+                }
+                // This tick's update already counts one off.
+                *left = MONITOR_PULSE + 1;
+            }
+            Logic::Clock { consumption, left } => {
+                if !powered(input, *consumption) {
+                    return false;
+                }
+                *left = CLOCK_RING + 1;
+            }
+            Logic::Target(target) => {
+                if !target.up || target.hit {
+                    return false;
+                }
+                target.hit = true;
+            }
+            Logic::Seismic(seismic) => {
+                seismic.vibration = seismic.vibration.max(seismic.level);
+                // This tick's update already counts one off.
+                seismic.hold = SEISMIC_HOLD + 1;
+            }
+            _ => return false,
         }
-        button.left = button.pulse;
-        button.held = BUTTON_HELD;
         self.enqueue(i);
         true
     }
 
-    /// Flips a switch, as a player does in game. Returns false, and does
-    /// nothing, if `part` isn't a switch.
+    /// Flips a switch, as a player does in game, or starts or stops a
+    /// detector or pressure pad detecting. Returns false, and does nothing,
+    /// if `part` is none of those.
     pub fn flip(&mut self, part: &str) -> bool {
         let Some(&i) = self.index.get(part) else {
             return false;
         };
-        let Logic::Switch { on, .. } = &mut self.parts[i].logic else {
-            return false;
-        };
-        *on = !*on;
+        match &mut self.parts[i].logic {
+            Logic::Switch { on, .. } | Logic::Detector { detecting: on, .. } => *on = !*on,
+            Logic::Generator(generator) => {
+                if generator.running {
+                    generator.running = false;
+                } else {
+                    generator.turn_on();
+                }
+            }
+            Logic::PressurePad { pressed, burst } => {
+                *pressed = !*pressed;
+                // This tick's update already counts one off.
+                *burst = if *pressed { PAD_BURST + 1 } else { 0 };
+            }
+            _ => return false,
+        }
         self.enqueue(i);
         true
     }
@@ -595,6 +998,58 @@ impl Logic {
             (Logic::Door { consumption, .. }, Logic::Door { open, .. }) => {
                 Logic::Door { consumption, open }
             }
+            (Logic::Turret(new), Logic::Turret(old)) => Logic::Turret(Turret {
+                boot: old.boot,
+                online: old.online,
+                ..new
+            }),
+            (Logic::Rand { .. }, Logic::Rand { on, rng }) => Logic::Rand { on, rng },
+            (Logic::Timer { length, .. }, Logic::Timer { left, .. }) => Logic::Timer {
+                length,
+                left: left.map(|left| left.min(length)),
+            },
+            (
+                Logic::Detector {
+                    consumption, cap, ..
+                },
+                Logic::Detector { detecting, .. },
+            ) => Logic::Detector {
+                consumption,
+                cap,
+                detecting,
+            },
+            (Logic::PressurePad { .. }, old @ Logic::PressurePad { .. })
+            | (Logic::Target(_), old @ Logic::Target(_)) => old,
+            (Logic::StorageMonitor { consumption, .. }, Logic::StorageMonitor { left, .. }) => {
+                Logic::StorageMonitor { consumption, left }
+            }
+            (Logic::Toggled { .. }, old @ Logic::Toggled { .. }) => old,
+            (Logic::Generator(new), Logic::Generator(old)) if new.start == old.start => {
+                Logic::Generator(Generator {
+                    output: new.output,
+                    ..old
+                })
+            }
+            (Logic::Clock { consumption, .. }, Logic::Clock { left, .. }) => {
+                Logic::Clock { consumption, left }
+            }
+            (
+                Logic::Counter {
+                    target,
+                    passthrough,
+                    ..
+                },
+                Logic::Counter { count, .. },
+            ) => Logic::Counter {
+                count,
+                target,
+                passthrough,
+            },
+            (Logic::Seismic(new), Logic::Seismic(old)) => Logic::Seismic(Seismic {
+                vibration: old.vibration,
+                hold: old.hold,
+                ..new
+            }),
             (Logic::Battery(new), Logic::Battery(old)) if new.start == old.start => {
                 Logic::Battery(Battery {
                     charge: old.charge.min(new.capacity),
@@ -604,6 +1059,25 @@ impl Logic {
             }
             _ => self,
         }
+    }
+}
+
+impl Generator {
+    /// Starts it, burning a second's worth of fuel, if it has any.
+    fn turn_on(&mut self) {
+        if self.running || self.fuel == 0 {
+            return;
+        }
+        self.running = true;
+        self.next = GENERATOR_FUEL_TICK;
+        self.burn(10);
+    }
+
+    fn burn(&mut self, tenths: u32) {
+        self.burned += tenths;
+        let used = (self.burned / GENERATOR_FUEL).min(self.fuel);
+        self.fuel -= used;
+        self.burned %= GENERATOR_FUEL;
     }
 }
 
@@ -622,6 +1096,18 @@ impl Battery {
 }
 
 impl SimPart {
+    /// A broadcaster's frequency and whether it is broadcasting.
+    fn broadcast(&self) -> Option<(u32, bool)> {
+        match self.logic {
+            Logic::Broadcaster {
+                frequency,
+                broadcasting,
+                ..
+            } => Some((frequency, broadcasting)),
+            _ => None,
+        }
+    }
+
     fn is_battery(&self) -> bool {
         matches!(self.logic, Logic::Battery(_))
     }
@@ -634,7 +1120,16 @@ impl SimPart {
 
     /// Whether the part will change on the next tick without any new input.
     fn busy(&self) -> bool {
-        matches!(self.logic, Logic::Button(b) if b.held > 0 || self.on)
+        match self.logic {
+            Logic::Button(b) => b.held > 0 || self.on,
+            Logic::Turret(t) => t.boot.is_some(),
+            Logic::Seismic(s) => s.hold > 0,
+            Logic::Timer { left, .. } => left.is_some(),
+            Logic::PressurePad { burst, .. } => burst > 0,
+            Logic::StorageMonitor { left, .. } | Logic::Clock { left, .. } => left > 0,
+            Logic::Target(t) => t.hit || t.since <= TARGET_SETTLE || t.reset_in.is_some(),
+            _ => false,
+        }
     }
 
     /// Whether power arrived at input `index` since the last update.
@@ -689,6 +1184,169 @@ impl SimPart {
                     }
                 }
                 Logic::Door { consumption, open }
+            }
+            Logic::Turret(mut turret) => {
+                let is_powered = powered(self.inputs[0], turret.consumption);
+                if turret.sam {
+                    turret.online = is_powered;
+                } else if is_powered {
+                    match turret.boot {
+                        _ if turret.online => {}
+                        None => turret.boot = Some(TURRET_BOOT),
+                        Some(left) if left <= 1 => {
+                            turret.boot = None;
+                            turret.online = true;
+                        }
+                        Some(left) => turret.boot = Some(left - 1),
+                    }
+                } else {
+                    turret.boot = None;
+                    turret.online = false;
+                }
+                Logic::Turret(turret)
+            }
+            Logic::Rand { mut on, mut rng } => {
+                if self.changed_to_power(1) {
+                    on = next_random(&mut rng) & 1 == 1;
+                }
+                if self.changed_to_power(2) {
+                    on = false;
+                }
+                Logic::Rand { on, rng }
+            }
+            Logic::Seismic(mut seismic) => {
+                if powered(self.inputs[0], seismic.consumption) {
+                    if seismic.hold > 0 {
+                        seismic.hold -= 1;
+                        if seismic.hold == 0 {
+                            seismic.vibration = 0;
+                        }
+                    }
+                } else {
+                    seismic.vibration = 0;
+                    seismic.hold = 0;
+                }
+                Logic::Seismic(seismic)
+            }
+            Logic::Timer { length, mut left } => {
+                if self.inputs[0] == 0 {
+                    left = None;
+                } else if let Some(n) = left {
+                    left = n.checked_sub(1).filter(|&n| n > 0);
+                } else if self.changed_to_power(1) && length > 0 {
+                    left = Some(length);
+                }
+                Logic::Timer { length, left }
+            }
+            Logic::PressurePad { pressed, burst } => Logic::PressurePad {
+                pressed,
+                burst: burst.saturating_sub(1),
+            },
+            Logic::StorageMonitor { consumption, left } => Logic::StorageMonitor {
+                consumption,
+                left: if powered(self.inputs[0], consumption) {
+                    left.saturating_sub(1)
+                } else {
+                    0
+                },
+            },
+            Logic::Toggled { mut on } => {
+                if self.inputs[0] != self.previous[0] {
+                    on = self.inputs[0] > 0;
+                }
+                if self.changed_to_power(1) {
+                    on = true;
+                }
+                if self.changed_to_power(2) {
+                    on = false;
+                }
+                Logic::Toggled { on }
+            }
+            Logic::Broadcaster { frequency, .. } => Logic::Broadcaster {
+                frequency,
+                broadcasting: self.inputs[0] > 0,
+            },
+            Logic::Generator(mut generator) => {
+                if self.changed_to_power(0) {
+                    generator.turn_on();
+                }
+                if self.changed_to_power(1) {
+                    generator.running = false;
+                }
+                Logic::Generator(generator)
+            }
+            Logic::Clock { consumption, left } => Logic::Clock {
+                consumption,
+                left: if powered(self.inputs[0], consumption) {
+                    left.saturating_sub(1)
+                } else {
+                    0
+                },
+            },
+            Logic::Target(mut target) => {
+                let quick = self.inputs[1] > 0;
+                let wait = if quick {
+                    TARGET_QUICK_TOGGLE
+                } else {
+                    TARGET_SETTLE
+                };
+                let settled = target.since > wait;
+                let can_reset = self.inputs[1] > self.inputs[2] || self.inputs[2] == 0;
+                let can_lower = self.inputs[2] > self.inputs[1] || self.inputs[1] == 0;
+                let mut stand = self.changed_to_power(1);
+                if let Some(n) = target.reset_in {
+                    target.reset_in = n.checked_sub(1).filter(|&n| n > 0);
+                    stand |= target.reset_in.is_none();
+                }
+                if target.hit {
+                    target = Target {
+                        up: false,
+                        knocked: true,
+                        hit: false,
+                        since: 0,
+                        reset_in: Some(if quick {
+                            TARGET_QUICK_TOGGLE + 1
+                        } else {
+                            TARGET_RESET
+                        }),
+                    };
+                } else if stand && !target.up && settled && can_reset {
+                    target = Target {
+                        up: true,
+                        knocked: false,
+                        hit: false,
+                        since: 0,
+                        reset_in: None,
+                    };
+                } else if self.changed_to_power(2) && target.up && settled && can_lower {
+                    target.up = false;
+                    target.since = 0;
+                } else {
+                    target.since = (target.since + 1).min(TARGET_SETTLE + 1);
+                }
+                Logic::Target(target)
+            }
+            Logic::Counter {
+                mut count,
+                target,
+                passthrough,
+            } => {
+                if !passthrough {
+                    if self.changed_to_power(1) {
+                        count = (count + 1).min(COUNTER_MAX);
+                    }
+                    if self.changed_to_power(2) {
+                        count = count.saturating_sub(1);
+                    }
+                    if self.changed_to_power(3) {
+                        count = 0;
+                    }
+                }
+                Logic::Counter {
+                    count,
+                    target,
+                    passthrough,
+                }
             }
             logic => logic,
         };
@@ -773,6 +1431,114 @@ impl SimPart {
                 button.held = button.held.saturating_sub(1);
                 self.logic = Logic::Button(button);
             }
+            Logic::Turret(turret) => {
+                self.on = turret.online;
+                let signal = self.inputs[0].saturating_sub(turret.consumption).min(1);
+                let low = if turret.sam {
+                    turret.ammo > 0 && turret.ammo < SAM_LOW_AMMO
+                } else {
+                    turret.ammo <= TURRET_LOW_AMMO
+                };
+                let states = [turret.online && turret.target, low, turret.ammo == 0];
+                for (out, state) in self.outputs.iter_mut().zip(states) {
+                    *out = if state { signal } else { 0 };
+                }
+                if let Some(out) = self.outputs.get_mut(3) {
+                    *out = self.inputs[0].saturating_sub(turret.consumption);
+                }
+            }
+            Logic::Detector {
+                consumption,
+                cap,
+                detecting,
+            } => {
+                self.on = detecting;
+                let input = self.inputs[0];
+                self.outputs[0] = if detecting && powered(input, consumption) {
+                    cap.map_or(input, |cap| (input - consumption).min(cap))
+                } else {
+                    0
+                };
+            }
+            Logic::PressurePad { pressed, burst } => {
+                self.on = pressed;
+                let input = self.inputs[0];
+                self.outputs[0] = match (pressed, burst > 0) {
+                    (true, true) => input.max(PAD_SIGNAL),
+                    (true, false) => input,
+                    (false, _) => 0,
+                };
+            }
+            Logic::StorageMonitor { consumption, left } => {
+                self.on = left > 0;
+                let rest = self.inputs[0].saturating_sub(consumption);
+                self.outputs[0] = if self.on { rest.min(1) } else { 0 };
+                self.outputs[1] = rest - self.outputs[0];
+            }
+            Logic::Broadcaster { broadcasting, .. } => self.on = broadcasting,
+            Logic::Toggled { on } => self.on = on,
+            Logic::Tunnel => self.outputs.clone_from(&self.inputs),
+            Logic::Receiver {
+                consumption,
+                signal,
+                ..
+            } => {
+                self.on = signal;
+                self.outputs[0] = if signal {
+                    self.inputs[0].saturating_sub(consumption)
+                } else {
+                    0
+                };
+            }
+            Logic::Generator(generator) => {
+                self.on = generator.running;
+                self.outputs[0] = if generator.running {
+                    generator.output
+                } else {
+                    0
+                };
+            }
+            Logic::Clock { consumption, left } => {
+                self.on = left > 0;
+                let rest = self.inputs[0].saturating_sub(consumption);
+                self.outputs[0] = if self.on { rest } else { 0 };
+            }
+            Logic::Target(target) => {
+                self.on = target.up;
+                self.outputs[0] = if target.up {
+                    0
+                } else if powered(self.inputs[0], 1) {
+                    self.inputs[0] - 1
+                } else if target.knocked && target.since < TARGET_BURST {
+                    TARGET_SIGNAL
+                } else {
+                    0
+                };
+            }
+            Logic::Timer { left, .. } => {
+                self.on = left.is_some();
+                self.outputs[0] = if self.on { self.inputs[0] } else { 0 };
+            }
+            Logic::Counter {
+                count,
+                target,
+                passthrough,
+            } => {
+                self.on = passthrough || count >= target;
+                self.outputs[0] = if self.on { self.inputs[0] } else { 0 };
+            }
+            Logic::Rand { on, .. } => {
+                self.on = on;
+                self.outputs[0] = if on { self.inputs[0] } else { 0 };
+            }
+            Logic::Seismic(seismic) => {
+                self.on = seismic.vibration > 0;
+                self.outputs[0] = if powered(self.inputs[0], seismic.consumption) {
+                    seismic.vibration
+                } else {
+                    0
+                };
+            }
             Logic::Door { consumption, open } => {
                 self.on = open;
                 let input = self.inputs[0];
@@ -784,6 +1550,23 @@ impl SimPart {
             }
         }
     }
+}
+
+/// A starting point for a RAND switch's rolls that depends only on the part's
+/// id, so the same circuit rolls the same way every run.
+fn seed(id: &str) -> u64 {
+    let hash = id.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    });
+    hash | 1
+}
+
+/// Xorshift: plenty for a coin flip.
+fn next_random(state: &mut u64) -> u64 {
+    *state ^= *state << 13;
+    *state ^= *state >> 7;
+    *state ^= *state << 17;
+    *state
 }
 
 /// Whether `graph` has a path from `start` to `target` of at most `max_hops` edges.
@@ -1744,5 +2527,437 @@ mod tests {
         let mut after = Simulation::new(&c, Catalog::vanilla()).unwrap();
         after.carry_over(&before);
         assert_eq!(charge_seconds(&after, "bat"), 48.0);
+    }
+
+    fn turret(kind: &str, power: i64, target: i64, ammo: i64) -> Circuit {
+        let mut c = Circuit::new();
+        generator(&mut c, "gen", power);
+        let t = c.add_part("t", kind).unwrap();
+        t.set_param("target", target);
+        t.set_param("ammo", ammo);
+        c.connect("gen.out1".parse().unwrap(), "t.in".parse().unwrap())
+            .unwrap();
+        c
+    }
+
+    #[test]
+    fn turret_comes_online_2_s_after_power() {
+        let mut sim =
+            Simulation::new(&turret("auto_turret", 11, 1, 100), Catalog::vanilla()).unwrap();
+        let target = trace(&mut sim, "t.target", 22);
+        assert_eq!(target.iter().position(|&v| v > 0), Some(20));
+        assert_eq!(sim.is_on("t"), Some(true));
+    }
+
+    #[test]
+    fn turret_signals_need_more_than_its_consumption() {
+        let sim = settled(&turret("auto_turret", 10, 1, 0));
+        assert_eq!(sim.is_on("t"), Some(true));
+        assert_eq!(out(&sim, "t.target"), 0);
+        assert_eq!(out(&sim, "t.no_ammo"), 0);
+
+        let sim = settled(&turret("auto_turret", 30, 1, 0));
+        assert_eq!(out(&sim, "t.target"), 1);
+        assert_eq!(out(&sim, "t.low_ammo"), 1);
+        assert_eq!(out(&sim, "t.no_ammo"), 1);
+    }
+
+    #[test]
+    fn turret_low_ammo_thresholds() {
+        let sim = settled(&turret("auto_turret", 11, 0, 50));
+        assert_eq!(out(&sim, "t.target"), 0);
+        assert_eq!(out(&sim, "t.low_ammo"), 1);
+        assert_eq!(out(&sim, "t.no_ammo"), 0);
+        let sim = settled(&turret("auto_turret", 11, 0, 51));
+        assert_eq!(out(&sim, "t.low_ammo"), 0);
+
+        let sim = settled(&turret("sam_site", 26, 0, 4));
+        assert_eq!(out(&sim, "t.low_ammo"), 1);
+        let sim = settled(&turret("sam_site", 26, 0, 0));
+        assert_eq!(out(&sim, "t.low_ammo"), 0);
+        assert_eq!(out(&sim, "t.no_ammo"), 1);
+    }
+
+    #[test]
+    fn sam_site_needs_no_startup() {
+        let mut sim = Simulation::new(&turret("sam_site", 26, 0, 0), Catalog::vanilla()).unwrap();
+        sim.tick();
+        assert_eq!(sim.is_on("t"), Some(true));
+        assert_eq!(out(&sim, "t.no_ammo"), 1);
+    }
+
+    #[test]
+    fn sam_site_passes_on_what_it_does_not_use() {
+        let sim = settled(&turret("sam_site", 40, 0, 100));
+        assert_eq!(out(&sim, "t.out"), 15);
+        let sim = settled(&turret("sam_site", 20, 0, 100));
+        assert_eq!(out(&sim, "t.out"), 0);
+    }
+
+    #[test]
+    fn turret_goes_offline_at_once_without_power() {
+        let c = turret("auto_turret", 11, 1, 100);
+        let before = settled(&c);
+        let mut c = c;
+        c.part_mut("gen").unwrap().set_param("output", 5);
+        let mut after = Simulation::new(&c, Catalog::vanilla()).unwrap();
+        after.carry_over(&before);
+        after.tick();
+        assert_eq!(after.is_on("t"), Some(false));
+        assert_eq!(out(&after, "t.target"), 0);
+    }
+
+    #[test]
+    fn rand_rolls_both_ways_and_resets() {
+        let mut ons = 0;
+        for n in 0..20 {
+            let id = format!("r{n}");
+            let mut c = circuit(&[("b", "button"), (&id, "rand_switch")], &[]);
+            generator(&mut c, "gen", 10);
+            c.connect(
+                "gen.out1".parse().unwrap(),
+                format!("{id}.in").parse().unwrap(),
+            )
+            .unwrap();
+            c.connect(
+                "b.out".parse().unwrap(),
+                format!("{id}.roll").parse().unwrap(),
+            )
+            .unwrap();
+            let mut sim = settled(&c);
+            assert_eq!(out(&sim, &format!("{id}.out")), 0);
+            sim.press("b");
+            sim.settle(100).unwrap();
+            let on = out(&sim, &format!("{id}.out"));
+            assert!(on == 0 || on == 10);
+            ons += usize::from(on == 10);
+        }
+        assert!(ons > 0 && ons < 20, "{ons} of 20 rolled on");
+    }
+
+    #[test]
+    fn rand_reset_turns_it_off() {
+        let mut c = circuit(
+            &[("b", "button"), ("r", "rand_switch")],
+            &["b.out -> r.reset"],
+        );
+        generator(&mut c, "gen", 10);
+        c.connect("gen.out1".parse().unwrap(), "r.in".parse().unwrap())
+            .unwrap();
+        let mut sim = settled(&c);
+        let Logic::Rand { on, .. } = &mut sim.parts[sim.index["r"]].logic else {
+            unreachable!()
+        };
+        *on = true;
+        sim.enqueue(sim.index["r"]);
+        sim.tick();
+        assert_eq!(out(&sim, "r.out"), 10);
+        sim.press("b");
+        sim.tick();
+        assert_eq!(out(&sim, "r.out"), 0);
+    }
+
+    #[test]
+    fn seismic_holds_a_vibration_for_3_s() {
+        let mut c = Circuit::new();
+        generator(&mut c, "gen", 5);
+        c.add_part("s", "seismic_sensor")
+            .unwrap()
+            .set_param("level", 3);
+        c.connect("gen.out1".parse().unwrap(), "s.in".parse().unwrap())
+            .unwrap();
+        let mut sim = settled(&c);
+        assert_eq!(out(&sim, "s.out"), 0);
+        assert!(sim.press("s"));
+        let levels = trace(&mut sim, "s.out", 32);
+        assert_eq!(levels.iter().filter(|&&v| v == 3).count(), 30);
+        assert_eq!(levels[30..], [0, 0]);
+    }
+
+    #[test]
+    fn seismic_needs_power() {
+        let mut sim = settled(&circuit(&[("s", "seismic_sensor")], &[]));
+        sim.press("s");
+        assert_eq!(trace(&mut sim, "s.out", 3), [0, 0, 0]);
+    }
+
+    #[test]
+    fn timer_runs_for_its_length() {
+        let mut c = circuit(&[("b", "button")], &[]);
+        c.add_part("t", "timer").unwrap().set_param("length", 2);
+        generator(&mut c, "gen", 10);
+        c.connect("gen.out1".parse().unwrap(), "t.in".parse().unwrap())
+            .unwrap();
+        c.connect("b.out".parse().unwrap(), "t.trigger".parse().unwrap())
+            .unwrap();
+        let mut sim = settled(&c);
+        assert_eq!(out(&sim, "t.out"), 0);
+        sim.press("b");
+        let levels = trace(&mut sim, "t.out", 22);
+        assert_eq!(levels.iter().filter(|&&v| v == 10).count(), 20);
+        assert_eq!(levels[20..], [0, 0]);
+    }
+
+    #[test]
+    fn timer_needs_power() {
+        let mut c = circuit(&[("b", "button"), ("t", "timer")], &["b.out -> t.trigger"]);
+        let mut sim = settled(&c);
+        sim.press("b");
+        sim.settle(100).unwrap();
+        assert_eq!(sim.is_on("t"), Some(false));
+
+        generator(&mut c, "gen", 10);
+        c.connect("gen.out1".parse().unwrap(), "t.in".parse().unwrap())
+            .unwrap();
+        assert_eq!(out(&settled(&c), "t.out"), 0);
+    }
+
+    #[test]
+    fn counter_counts_to_its_target() {
+        let mut c = circuit(
+            &[("up", "button"), ("down", "button"), ("clear", "button")],
+            &[],
+        );
+        c.add_part("n", "counter").unwrap().set_param("target", 2);
+        generator(&mut c, "gen", 7);
+        for wire in [
+            "gen.out1 -> n.in",
+            "up.out -> n.increment",
+            "down.out -> n.decrement",
+            "clear.out -> n.reset",
+        ] {
+            let (from, to) = wire.split_once(" -> ").unwrap();
+            c.connect(from.parse().unwrap(), to.parse().unwrap())
+                .unwrap();
+        }
+        let mut sim = settled(&c);
+        let press = |sim: &mut Simulation, button: &str| {
+            sim.press(button);
+            sim.settle(100).unwrap();
+        };
+        press(&mut sim, "up");
+        assert_eq!((sim.count("n"), out(&sim, "n.out")), (Some(1), 0));
+        press(&mut sim, "up");
+        assert_eq!((sim.count("n"), out(&sim, "n.out")), (Some(2), 7));
+        press(&mut sim, "down");
+        assert_eq!((sim.count("n"), out(&sim, "n.out")), (Some(1), 0));
+        press(&mut sim, "clear");
+        assert_eq!(sim.count("n"), Some(0));
+        press(&mut sim, "down");
+        assert_eq!(sim.count("n"), Some(0));
+    }
+
+    fn powered_part(kind: &str, power: i64) -> Circuit {
+        let mut c = Circuit::new();
+        generator(&mut c, "gen", power);
+        c.add_part("p", kind).unwrap();
+        c.connect("gen.out1".parse().unwrap(), "p.in".parse().unwrap())
+            .unwrap();
+        c
+    }
+
+    #[test]
+    fn detectors_pass_power_while_detecting() {
+        let mut sim = settled(&powered_part("laser_detector", 10));
+        assert_eq!(out(&sim, "p.out"), 0);
+        assert!(sim.flip("p"));
+        sim.settle(10).unwrap();
+        assert_eq!(out(&sim, "p.out"), 10);
+
+        let mut c = powered_part("hbhf_sensor", 10);
+        c.part_mut("p").unwrap().set_param("players", 3);
+        let mut sim = settled(&c);
+        sim.flip("p");
+        sim.settle(10).unwrap();
+        assert_eq!(out(&sim, "p.out"), 3);
+    }
+
+    #[test]
+    fn pressure_pad_bursts_then_passes_power() {
+        let mut sim = settled(&circuit(&[("p", "pressure_pad")], &[]));
+        sim.flip("p");
+        assert_eq!(trace(&mut sim, "p.out", 7), [1, 1, 1, 1, 1, 0, 0]);
+
+        let mut sim = settled(&powered_part("pressure_pad", 6));
+        sim.flip("p");
+        assert_eq!(trace(&mut sim, "p.out", 7), [6; 7]);
+        sim.flip("p");
+        sim.tick();
+        assert_eq!(out(&sim, "p.out"), 0);
+    }
+
+    #[test]
+    fn storage_monitor_pulses_when_its_container_changes() {
+        let mut sim = settled(&powered_part("storage_monitor", 5));
+        assert_eq!(out(&sim, "p.passthrough"), 4);
+        assert!(sim.press("p"));
+        assert_eq!(trace(&mut sim, "p.out", 7), [1, 1, 1, 1, 1, 0, 0]);
+        assert_eq!(out(&sim, "p.passthrough"), 4);
+        sim.press("p");
+        sim.tick();
+        assert_eq!(out(&sim, "p.passthrough"), 3);
+        assert!(!settled(&circuit(&[("p", "storage_monitor")], &[])).press("p"));
+    }
+
+    #[test]
+    fn reactive_target_knocked_down_bursts_and_stands_up() {
+        let mut sim = settled(&circuit(&[("p", "reactive_target")], &[]));
+        assert!(sim.press("p"));
+        assert!(!sim.press("p"));
+        let levels = trace(&mut sim, "p.out", 62);
+        assert_eq!(levels[..6], [1, 1, 1, 1, 1, 0]);
+        assert_eq!(sim.is_on("p"), Some(true));
+    }
+
+    #[test]
+    fn reactive_target_lowered_by_input_passes_power() {
+        let mut c = powered_part("reactive_target", 5);
+        c.add_part("b", "button").unwrap();
+        c.connect("b.out".parse().unwrap(), "p.lower".parse().unwrap())
+            .unwrap();
+        let mut sim = settled(&c);
+        assert_eq!(out(&sim, "p.out"), 0);
+        sim.press("b");
+        sim.tick();
+        assert_eq!(out(&sim, "p.out"), 4);
+        assert_eq!(sim.is_on("p"), Some(false));
+    }
+
+    #[test]
+    fn digital_clock_rings_for_5_s() {
+        let mut sim = settled(&powered_part("digital_clock", 4));
+        assert!(sim.press("p"));
+        let levels = trace(&mut sim, "p.out", 52);
+        assert_eq!(levels.iter().filter(|&&v| v == 3).count(), 50);
+        assert_eq!(levels[50..], [0, 0]);
+    }
+
+    fn small_generator(fuel: i64) -> Circuit {
+        let mut c = Circuit::new();
+        c.add_part("g", "small_generator")
+            .unwrap()
+            .set_param("fuel", fuel);
+        c
+    }
+
+    #[test]
+    fn small_generator_runs_until_its_fuel_is_gone() {
+        let mut sim = Simulation::new(&small_generator(1), Catalog::vanilla()).unwrap();
+        let levels = trace(&mut sim, "g.out", 200);
+        let stop = levels.iter().position(|&v| v == 0).unwrap();
+        assert!(levels[..stop].iter().all(|&v| v == 40));
+        assert_eq!(stop, 180);
+        assert_eq!(sim.fuel("g"), Some(0));
+        assert!(sim.is_settled());
+    }
+
+    #[test]
+    fn small_generator_needs_fuel_to_start() {
+        let mut sim = settled(&small_generator(0));
+        assert_eq!(out(&sim, "g.out"), 0);
+        sim.flip("g");
+        sim.settle(10).unwrap();
+        assert_eq!(out(&sim, "g.out"), 0);
+    }
+
+    #[test]
+    fn small_generator_start_and_stop_inputs() {
+        let mut c = small_generator(10);
+        c.part_mut("g").unwrap().set_param("on", 0);
+        c.add_part("go", "button").unwrap();
+        c.add_part("halt", "button").unwrap();
+        c.connect("go.out".parse().unwrap(), "g.start".parse().unwrap())
+            .unwrap();
+        c.connect("halt.out".parse().unwrap(), "g.stop".parse().unwrap())
+            .unwrap();
+        let mut sim = settled(&c);
+        assert_eq!(out(&sim, "g.out"), 0);
+        sim.press("go");
+        sim.settle(30).unwrap();
+        assert_eq!(out(&sim, "g.out"), 40);
+        sim.press("halt");
+        sim.settle(30).unwrap();
+        assert_eq!(out(&sim, "g.out"), 0);
+    }
+
+    fn radio(frequencies: (i64, i64)) -> Circuit {
+        let mut c = circuit(&[("b", "button")], &[]);
+        generator(&mut c, "gen", 10);
+        c.add_part("tx", "rf_broadcaster")
+            .unwrap()
+            .set_param("frequency", frequencies.0);
+        c.add_part("rx", "rf_receiver")
+            .unwrap()
+            .set_param("frequency", frequencies.1);
+        for wire in ["b.out -> tx.in", "gen.out1 -> rx.in"] {
+            let (from, to) = wire.split_once(" -> ").unwrap();
+            c.connect(from.parse().unwrap(), to.parse().unwrap())
+                .unwrap();
+        }
+        c
+    }
+
+    #[test]
+    fn receiver_passes_power_while_its_frequency_is_broadcast() {
+        let mut sim = settled(&radio((1234, 1234)));
+        assert_eq!(out(&sim, "rx.out"), 0);
+        sim.press("b");
+        sim.tick();
+        assert_eq!(out(&sim, "rx.out"), 9);
+        sim.settle(100).unwrap();
+        assert_eq!(out(&sim, "rx.out"), 0);
+    }
+
+    #[test]
+    fn receiver_ignores_other_frequencies() {
+        let mut sim = settled(&radio((1, 2)));
+        sim.press("b");
+        sim.tick();
+        assert_eq!(out(&sim, "rx.out"), 0);
+    }
+
+    #[test]
+    fn toggled_parts_follow_in_on_and_off() {
+        let mut c = circuit(
+            &[("go", "button"), ("halt", "button"), ("s", "strobe_light")],
+            &[],
+        );
+        for wire in ["go.out -> s.on", "halt.out -> s.off"] {
+            let (from, to) = wire.split_once(" -> ").unwrap();
+            c.connect(from.parse().unwrap(), to.parse().unwrap())
+                .unwrap();
+        }
+        let mut sim = settled(&c);
+        assert_eq!(sim.is_on("s"), Some(false));
+        sim.press("go");
+        sim.settle(30).unwrap();
+        assert_eq!(sim.is_on("s"), Some(true));
+        sim.press("halt");
+        sim.settle(30).unwrap();
+        assert_eq!(sim.is_on("s"), Some(false));
+
+        let sim = settled(&powered_part_at("strobe_light", 1, "in"));
+        assert_eq!(sim.is_on("p"), Some(true));
+    }
+
+    #[test]
+    fn cable_tunnel_passes_each_wire_through() {
+        let sim = settled(&powered_part_at("cable_tunnel", 7, "in3"));
+        assert_eq!(
+            ["out1", "out2", "out3", "out4"].map(|o| out(&sim, &format!("p.{o}"))),
+            [0, 0, 7, 0]
+        );
+    }
+
+    fn powered_part_at(kind: &str, power: i64, input: &str) -> Circuit {
+        let mut c = Circuit::new();
+        generator(&mut c, "gen", power);
+        c.add_part("p", kind).unwrap();
+        c.connect(
+            "gen.out1".parse().unwrap(),
+            format!("p.{input}").parse().unwrap(),
+        )
+        .unwrap();
+        c
     }
 }

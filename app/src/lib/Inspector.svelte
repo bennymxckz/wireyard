@@ -2,11 +2,13 @@
     import { isToggle } from './catalog';
     import { editor } from './editor.svelte';
     import PartIcon from './PartIcon.svelte';
+    import { power } from './power.svelte';
     import { cutReasons, sim } from './sim.svelte';
 
     let node = $derived(editor.selected);
     let spec = $derived(node && editor.spec(node.data.kind));
     let live = $derived(node && sim.snapshot.parts[node.id]);
+    let origin = $derived(node && power.origins.get(node.id));
 
     const confidenceLabel = {
         verified: 'Verified in game',
@@ -25,11 +27,14 @@
     }
 </script>
 
-<aside>
+<aside style:--flow={origin ? `var(--${origin})` : undefined}>
     {#if node && spec}
         <section class="head">
-            <span class="icon"><PartIcon part={spec} size={30} /></span>
-            <b title={node.id}>{editor.label(node.id, node.data.kind)}</b>
+            <span class="icon"><PartIcon part={spec} size={32} /></span>
+            <div>
+                <b>{editor.label(node.id, node.data.kind)}</b>
+                <small>{node.id}</small>
+            </div>
         </section>
 
         {#if Object.keys(spec.params).length}
@@ -81,17 +86,29 @@
                 {#each spec.inputs as name (name)}
                     {@const cut = live?.cuts[name]}
                     <dt>{name}</dt>
-                    <dd class:cut title={cut ? cutReasons[cut] : undefined}>
+                    <dd
+                        class:cut
+                        class:live={!cut && live?.inputs[name]}
+                        title={cut ? cutReasons[cut] : undefined}
+                    >
                         {cut ? 'cut' : `${live?.inputs[name] ?? 0} rW`}
                     </dd>
                 {/each}
                 {#each spec.outputs as name (name)}
                     <dt>{name}</dt>
-                    <dd>{live?.outputs[name] ?? 0} rW</dd>
+                    <dd class:live={live?.outputs[name]}>{live?.outputs[name] ?? 0} rW</dd>
                 {/each}
                 {#if spec.battery && live?.charge != null}
                     <dt>charge</dt>
                     <dd>{Math.floor(live.charge)} / {spec.battery.capacity} rW·min</dd>
+                {/if}
+                {#if live?.fuel != null}
+                    <dt>fuel</dt>
+                    <dd>{live.fuel}</dd>
+                {/if}
+                {#if live?.count != null}
+                    <dt>count</dt>
+                    <dd>{live.count}</dd>
                 {/if}
                 {#if spec.consumption}
                     <dt>uses</dt>
@@ -99,18 +116,18 @@
                 {/if}
             </dl>
             {#each Object.entries(live?.cuts ?? {}) as [name, cut] (name)}
-                <p class="warning">{name}: {cutReasons[cut]}.</p>
+                <p class="warning">{name}: {cutReasons[cut]}</p>
             {/each}
         </section>
 
         <section>
             <h4>Rules</h4>
-            <span class="badge {spec.confidence}">{confidenceLabel[spec.confidence]}</span>
+            <span class="confidence {spec.confidence}">{confidenceLabel[spec.confidence]}</span>
             {#if spec.notes}<p class="notes">{spec.notes}</p>{/if}
             {#if spec.source}<p class="source">{spec.source}</p>{/if}
         </section>
     {:else}
-        <p class="empty">Select a part to see its settings.</p>
+        <p class="empty">Select a part to see its settings and live readings</p>
     {/if}
 </aside>
 
@@ -123,47 +140,51 @@
         user-select: text;
     }
     section {
-        padding: 14px 16px;
+        padding: 16px;
         border-bottom: 1px solid var(--line);
     }
     .head {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
     }
     .icon {
         display: grid;
         place-items: center;
-        width: 34px;
-        height: 34px;
-        border-radius: 9px;
-        background: var(--panel-2);
+        flex: none;
+        width: 40px;
+        height: 40px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--input);
     }
     .head b {
         display: block;
         font-size: 14px;
-        font-weight: 600;
+        font-weight: 500;
+    }
+    .head small {
+        display: block;
+        font: 12px var(--font-num);
+        color: var(--faint);
     }
     h4 {
         display: flex;
         justify-content: space-between;
-        margin-bottom: 10px;
-        font-size: 11px;
+        margin-bottom: 12px;
+        font-size: 12px;
         font-weight: 500;
         color: var(--faint);
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
     }
     h4 span {
-        font: 11px var(--font-num);
-        text-transform: none;
-        letter-spacing: 0;
+        font: 12px var(--font-num);
+        font-variant-numeric: tabular-nums;
     }
     .field {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 12px;
         color: var(--dim);
     }
     .field + .field {
@@ -174,9 +195,12 @@
         width: 36px;
         height: 20px;
         border: 1px solid var(--line-2);
-        border-radius: 99px;
+        border-radius: 10px;
         background: var(--input);
         cursor: pointer;
+        transition:
+            background-color 150ms var(--ease),
+            border-color 150ms var(--ease);
     }
     .toggle::after {
         content: '';
@@ -187,11 +211,13 @@
         height: 12px;
         border-radius: 50%;
         background: var(--faint);
-        transition: transform 0.15s;
+        transition:
+            transform 150ms var(--ease),
+            background-color 150ms var(--ease);
     }
     .toggle[aria-checked='true'] {
-        border-color: var(--power);
-        background: var(--power);
+        border-color: var(--accent);
+        background: var(--accent);
     }
     .toggle[aria-checked='true']::after {
         background: var(--accent-text);
@@ -200,9 +226,9 @@
     .stepper {
         display: flex;
         align-items: center;
-        height: 30px;
-        border: 1px solid var(--line-2);
-        border-radius: var(--radius-sm);
+        height: 32px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
         background: var(--input);
     }
     .stepper button {
@@ -210,15 +236,16 @@
         height: 100%;
         border: 0;
         background: none;
-        color: var(--dim);
-        font-size: 15px;
+        color: var(--faint);
+        font-size: 16px;
         cursor: pointer;
+        transition: color 120ms var(--ease);
     }
     .stepper button:hover:not(:disabled) {
         color: var(--text);
     }
     .stepper button:disabled {
-        opacity: 0.35;
+        opacity: 0.4;
         cursor: default;
     }
     .stepper input {
@@ -227,7 +254,8 @@
         background: none;
         outline: none;
         text-align: center;
-        font: 500 13px var(--font-num);
+        font: 13px var(--font-num);
+        font-variant-numeric: tabular-nums;
         appearance: textfield;
     }
     .stepper input::-webkit-inner-spin-button {
@@ -242,35 +270,46 @@
         color: var(--dim);
     }
     dd {
-        font: 500 12px var(--font-num);
+        font: 12px var(--font-num);
+        font-variant-numeric: tabular-nums;
         text-align: right;
+        color: var(--faint);
+    }
+    dd.live {
+        color: var(--flow, var(--power));
     }
     dd.cut,
     .warning {
-        color: var(--warn);
+        color: var(--bad);
     }
     .warning {
-        margin-top: 10px;
+        margin-top: 12px;
         line-height: 1.5;
     }
-    .badge {
-        display: inline-block;
-        padding: 3px 8px;
-        border-radius: 99px;
-        background: var(--panel-2);
+    .confidence {
+        display: flex;
+        align-items: center;
+        gap: 8px;
         color: var(--dim);
-        font-size: 12px;
     }
-    .badge.verified {
-        color: var(--text);
+    .confidence::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--faint);
     }
-    .badge.unverified {
-        color: var(--warn);
+    .confidence.verified::before {
+        background: var(--good);
+    }
+    .confidence.unverified::before {
+        background: none;
+        box-shadow: inset 0 0 0 1px var(--faint);
     }
     .notes,
     .source {
-        margin-top: 10px;
-        line-height: 1.55;
+        margin-top: 12px;
+        line-height: 1.5;
         color: var(--dim);
     }
     .source {

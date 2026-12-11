@@ -103,7 +103,7 @@
         defaultEdgeOptions={{ type: 'power' }}
         isValidConnection={(c) => editor.canConnect(c)}
         deleteKey={['Backspace', 'Delete']}
-        snapGrid={[11, 11]}
+        snapGrid={[12, 12]}
         forceColorMode="dark"
         onnodedragstop={() => editor.checkpoint()}
         onnodecontextmenu={({ event, node }) => {
@@ -118,11 +118,11 @@
                 { label: 'Arrange circuit', shortcut: 'Ctrl+L', action: () => arrange() },
             ])}
     >
-        <Background variant={BackgroundVariant.Dots} gap={22} size={2} />
+        <Background variant={BackgroundVariant.Dots} gap={24} size={1.5} />
         <Controls showLock={false}>
             {#snippet after()}
                 <ControlButton title="Arrange circuit (Ctrl+L)" onclick={() => arrange()}>
-                    <Icon name="arrange" size={14} />
+                    <Icon name="arrange" />
                 </ControlButton>
             {/snippet}
         </Controls>
@@ -153,7 +153,7 @@
         --xy-background-color: var(--app);
         --xy-background-pattern-color: var(--grid);
         --xy-connectionline-stroke-default: var(--dim);
-        --xy-connectionline-stroke-width-default: 1.6;
+        --xy-connectionline-stroke-width-default: 1.5;
         --xy-edge-label-background-color-default: transparent;
         --xy-controls-button-background-color: var(--panel);
         --xy-controls-button-background-color-hover: var(--panel-2);
@@ -161,7 +161,7 @@
         --xy-controls-button-color-hover: var(--text);
         --xy-controls-button-border-color: var(--line);
         --xy-controls-box-shadow: none;
-        --xy-selection-background-color: #ffffff0d;
+        --xy-selection-background-color: #ededed0a;
         --xy-selection-border-default: 1px dashed var(--faint);
     }
     main :global(.svelte-flow__attribution) {
@@ -173,7 +173,12 @@
     }
     main :global(.svelte-flow__controls) {
         border: 1px solid var(--line);
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius);
         overflow: hidden;
+    }
+    main :global(.svelte-flow__controls-button) {
+        width: 32px;
+        height: 32px;
+        padding: 8px;
     }
 </style>

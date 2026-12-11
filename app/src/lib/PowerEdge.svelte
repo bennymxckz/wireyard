@@ -1,5 +1,6 @@
 <script lang="ts">
     import { BaseEdge, EdgeLabel, getBezierPath, type EdgeProps } from '@xyflow/svelte';
+    import { power } from './power.svelte';
     import { cutReasons, sim } from './sim.svelte';
 
     let {
@@ -23,18 +24,26 @@
     let value = $derived(sim.snapshot.parts[source]?.outputs[sourceHandleId ?? ''] ?? 0);
     let cut = $derived(sim.snapshot.parts[target]?.cuts[targetHandleId ?? '']);
     let live = $derived(value > 0 && !cut);
+    let origin = $derived(power.origins.get(source));
+    let flow = $derived(origin ? `var(--${origin})` : undefined);
 </script>
 
-<BaseEdge {id} path={geometry[0]} class="wire {live ? 'live' : ''} {cut ? 'cut' : ''}" />
+<BaseEdge
+    {id}
+    path={geometry[0]}
+    class="wire {live ? 'live' : ''} {cut ? 'cut' : ''}"
+    style={flow && `--flow: ${flow}`}
+/>
 {#if live}
-    <path class="flow" d={geometry[0]} />
+    <path class="flow" d={geometry[0]} style:--flow={flow} />
 {/if}
 <EdgeLabel x={geometry[1]} y={geometry[2]} selectEdgeOnClick>
     <span
-        class="pill"
+        class="reading"
         class:live
         class:cut
         class:selected
+        style:--flow={flow}
         title={cut ? cutReasons[cut] : undefined}
     >
         {cut ? 'cut' : `${value} rW`}
@@ -44,16 +53,17 @@
 <style>
     :global(.svelte-flow__edge-path.wire) {
         stroke: var(--wire-off);
-        stroke-width: 1.6;
-        stroke-dasharray: 4 5;
+        stroke-width: 1.5;
+        stroke-dasharray: 4 4;
+        transition: stroke 180ms var(--ease);
     }
     :global(.svelte-flow__edge-path.wire.live) {
-        stroke: var(--power);
-        stroke-width: 2.2;
+        stroke: var(--flow, var(--power));
+        stroke-width: 2;
         stroke-dasharray: none;
     }
     :global(.svelte-flow__edge-path.wire.cut) {
-        stroke: var(--warn);
+        stroke: var(--bad);
     }
     :global(.svelte-flow__edge:hover .svelte-flow__edge-path.wire) {
         stroke-width: 3;
@@ -61,13 +71,14 @@
     :global(.svelte-flow__edge.selected .svelte-flow__edge-path.wire) {
         stroke: var(--accent);
     }
+    /* Current moving along a live wire. */
     .flow {
         fill: none;
-        stroke: #fff;
-        stroke-width: 1.4;
+        stroke: color-mix(in srgb, var(--flow, var(--power)) 25%, white);
+        stroke-width: 1.5;
         stroke-dasharray: 2 14;
         stroke-linecap: round;
-        opacity: 0.55;
+        opacity: 0.6;
         pointer-events: none;
         animation: flow 1s linear infinite;
     }
@@ -76,27 +87,33 @@
             stroke-dashoffset: -16;
         }
     }
-    .pill {
+    @media (prefers-reduced-motion: reduce) {
+        .flow {
+            animation: none;
+        }
+    }
+    .reading {
         display: inline-block;
-        cursor: pointer;
-        padding: 2px 6px;
-        border: 1px solid var(--wire-off);
-        border-radius: 99px;
+        height: 20px;
+        padding: 0 4px;
+        border: 1px solid var(--line-2);
+        border-radius: var(--radius-sm);
         background: var(--app);
         color: var(--faint);
-        font: 500 10.5px var(--font-num);
+        font: 12px/18px var(--font-num);
+        font-variant-numeric: tabular-nums;
         white-space: nowrap;
+        cursor: pointer;
     }
-    .pill.live {
-        border-color: var(--power);
-        background: var(--power);
-        color: var(--accent-text);
+    .reading.live {
+        border-color: color-mix(in srgb, var(--flow, var(--power)) 30%, transparent);
+        color: var(--flow, var(--power));
     }
-    .pill.cut {
-        border-color: var(--warn);
-        color: var(--warn);
+    .reading.cut {
+        border-color: #e5484d66;
+        color: var(--bad);
     }
-    .pill.selected {
+    .reading.selected {
         border-color: var(--accent);
     }
 </style>

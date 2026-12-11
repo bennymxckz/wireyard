@@ -112,7 +112,7 @@
             {/if}
         {/each}
         {#if parts.length && !matching.length}
-            <p class="empty">No parts match “{query}”.</p>
+            <p class="empty">No parts match “{query}”</p>
         {/if}
     </div>
 </aside>
@@ -138,15 +138,16 @@
         align-items: center;
         gap: 8px;
         height: 32px;
-        margin: 12px;
-        padding: 0 10px;
-        border: 1px solid var(--line-2);
-        border-radius: var(--radius-sm);
+        margin: 12px 12px 4px;
+        padding: 0 4px 0 8px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
         background: var(--input);
         color: var(--faint);
+        transition: border-color 120ms var(--ease);
     }
     .search:focus-within {
-        border-color: var(--faint);
+        border-color: var(--line-2);
     }
     input {
         flex: 1;
@@ -160,38 +161,54 @@
         color: var(--faint);
     }
     kbd {
-        font: 11px var(--font-num);
-        padding: 0 5px;
+        display: grid;
+        place-items: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 4px;
         border: 1px solid var(--line-2);
-        border-radius: 4px;
+        border-bottom-width: 2px;
+        border-radius: var(--radius-sm);
+        font: 12px var(--font-num);
+        color: var(--faint);
     }
     .list {
         overflow: auto;
         padding: 0 8px 12px;
     }
     section {
-        margin-top: 10px;
+        margin-top: 16px;
     }
     h4 {
         display: flex;
         justify-content: space-between;
-        padding: 6px 8px;
-        font-size: 11px;
+        padding: 0 8px 4px;
+        font-size: 12px;
         font-weight: 500;
         color: var(--faint);
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
+    }
+    h4 span {
+        font: 12px var(--font-num);
     }
     .item {
         display: flex;
         align-items: center;
-        gap: 10px;
-        padding: 6px 8px;
-        border-radius: var(--radius-sm);
+        gap: 8px;
+        height: 36px;
+        padding: 0 8px 0 4px;
+        border-radius: 6px;
+        color: var(--dim);
         cursor: grab;
+        transition:
+            background-color 120ms var(--ease),
+            color 120ms var(--ease);
+    }
+    .item + .item {
+        margin-top: 2px;
     }
     .item:hover {
         background: var(--panel-2);
+        color: var(--text);
     }
     .icon {
         display: grid;
@@ -199,13 +216,7 @@
         flex: none;
         width: 28px;
         height: 28px;
-        border-radius: 6px;
-        background: var(--panel-2);
-        color: var(--dim);
-    }
-    .item:hover .icon {
-        background: var(--line-2);
-        color: var(--text);
+        color: var(--faint);
     }
     .name {
         white-space: nowrap;
@@ -216,7 +227,7 @@
         flex: none;
         margin-left: auto;
         white-space: nowrap;
-        font: 11px var(--font-num);
+        font: 12px var(--font-num);
         color: var(--faint);
     }
     .rw::after {
@@ -228,9 +239,10 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 6px 10px;
+        height: 36px;
+        padding: 0 12px 0 8px;
         border: 1px solid var(--line-2);
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius);
         background: var(--panel-2);
         box-shadow: 0 8px 24px #0006;
         transform: translate(-50%, -50%);

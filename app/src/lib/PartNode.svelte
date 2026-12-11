@@ -3,6 +3,7 @@
     import PartIcon from './PartIcon.svelte';
     import { isToggle } from './catalog';
     import { editor, type PartNode } from './editor.svelte';
+    import { power } from './power.svelte';
     import { settings } from './settings.svelte';
     import { cutReasons, sim } from './sim.svelte';
 
@@ -10,6 +11,7 @@
 
     let spec = $derived(editor.spec(data.kind));
     let live = $derived(sim.snapshot.parts[id]);
+    let origin = $derived(power.origins.get(id));
     // On/off settings show as the state dot rather than a number.
     let params = $derived(
         Object.entries(data.params).filter(([name]) => !(spec && isToggle(spec.params[name]))),
@@ -31,13 +33,31 @@
 {/snippet}
 
 {#snippet controls()}
-    {#if spec?.pressable}
+    {#if spec?.control === 'button'}
         <button class="press nodrag" disabled={live?.on} onclick={() => sim.press(id)}>
             Press
         </button>
-    {:else if spec?.flippable}
+    {:else if spec?.control === 'shake'}
+        <button class="press nodrag" onclick={() => sim.press(id)}>Shake</button>
+    {:else if spec?.control === 'ring'}
+        <button class="press nodrag" onclick={() => sim.press(id)}>Set off alarm</button>
+    {:else if spec?.control === 'change'}
+        <button class="press nodrag" onclick={() => sim.press(id)}>Change items</button>
+    {:else if spec?.control === 'hit'}
+        <button class="press nodrag" disabled={!live?.on} onclick={() => sim.press(id)}>
+            Knock down
+        </button>
+    {:else if spec?.control === 'switch'}
         <button class="press nodrag" onclick={() => sim.flip(id)}>
             {live?.on ? 'Turn off' : 'Turn on'}
+        </button>
+    {:else if spec?.control === 'detect'}
+        <button class="press nodrag" onclick={() => sim.flip(id)}>
+            {live?.on ? 'Stop detecting' : 'Detect'}
+        </button>
+    {:else if spec?.control === 'stand'}
+        <button class="press nodrag" onclick={() => sim.flip(id)}>
+            {live?.on ? 'Step off' : 'Step on'}
         </button>
     {/if}
 {/snippet}
@@ -47,6 +67,16 @@
         <div class="sub">
             <span>
                 Charge <b>{Math.floor((live.charge / spec.battery.capacity) * 100)}%</b>
+            </span>
+        </div>
+    {:else if live?.fuel != null}
+        <div class="sub">
+            <span>Fuel <b>{live.fuel}</b></span>
+        </div>
+    {:else if live?.count != null}
+        <div class="sub">
+            <span>
+                Count <b>{live.count} / {data.params.target ?? spec?.params.target?.default}</b>
             </span>
         </div>
     {:else if spec?.consumption || params.length}
@@ -100,6 +130,8 @@
     <div
         class="node {settings.nodeStyle}"
         class:selected
+        class:powered={power.powered(id)}
+        style:--flow={origin ? `var(--${origin})` : undefined}
         class:on={live?.on}
         class:off={live?.on === false}
     >
@@ -141,24 +173,54 @@
         position: relative;
         background: var(--node);
         border: 1px solid var(--node-line);
-        border-radius: 10px;
-        box-shadow:
-            0 1px 0 #0005,
-            0 8px 24px #0004;
+        border-radius: var(--radius-node);
+        box-shadow: 0 4px 12px #0000004d;
+        transition: border-color 120ms var(--ease);
+    }
+    .node.powered {
+        border-color: color-mix(in srgb, var(--flow, var(--power)) 30%, transparent);
+    }
+    .node.powered::after {
+        content: '';
+        position: absolute;
+        inset: -1px;
+        padding: 1.5px;
+        border-radius: inherit;
+        background: conic-gradient(
+            from var(--spin),
+            transparent 0turn,
+            var(--flow, var(--power)) 0.1turn,
+            transparent 0.25turn 0.5turn,
+            var(--flow, var(--power)) 0.6turn,
+            transparent 0.75turn
+        );
+        mask:
+            linear-gradient(#000 0 0) content-box exclude,
+            linear-gradient(#000 0 0);
+        animation: spin 4s linear infinite;
+        pointer-events: none;
+    }
+    @keyframes spin {
+        to {
+            --spin: 1turn;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .node.powered::after {
+            animation: none;
+        }
     }
     .node.selected {
-        border-color: var(--accent);
-        box-shadow:
-            0 0 0 3px #ffffff22,
-            0 8px 24px #0004;
+        border-color: #ededed99;
     }
     .pic {
         display: grid;
         place-items: center;
-        background: var(--panel-2);
-        transition:
-            border-color 0.2s,
-            box-shadow 0.2s;
+        background: var(--input);
+        transition: border-color 180ms var(--ease);
+    }
+    .pic :global(img) {
+        transition: filter 180ms var(--ease);
     }
     .node.off .pic :global(img) {
         filter: saturate(0.4) brightness(0.8);
@@ -168,11 +230,10 @@
         width: 8px;
         height: 8px;
         border-radius: 50%;
-        background: #4a4a50;
+        background: var(--wire-off);
     }
     .node.on .state {
-        background: var(--power);
-        box-shadow: 0 0 0 3px #ffffff1a;
+        background: var(--flow, var(--power));
     }
     .name {
         display: block;
@@ -191,39 +252,38 @@
     .sub {
         display: flex;
         flex-wrap: wrap;
-        gap: 0 10px;
-        font-size: 11px;
+        gap: 0 12px;
+        font-size: 12px;
         color: var(--faint);
     }
     .sub b {
-        font: 500 11px var(--font-num);
+        font: 400 12px var(--font-num);
+        font-variant-numeric: tabular-nums;
         color: var(--dim);
     }
 
     .badge {
         width: 172px;
         margin-top: 28px;
-        padding: 34px 0 5px;
-        border-radius: 14px;
+        padding: 36px 0 4px;
     }
     .badge .pic {
         position: absolute;
         top: -28px;
         left: 50%;
         width: 60px;
-        height: 54px;
+        height: 52px;
         transform: translateX(-50%);
         border: 1px solid var(--node-line);
-        border-radius: 14px;
+        border-radius: var(--radius-node);
     }
     .badge.on .pic {
-        border-color: #55555c;
-        box-shadow: 0 0 18px #ffffff1f;
+        border-color: color-mix(in srgb, var(--flow, var(--power)) 30%, transparent);
     }
     .badge .state {
         position: absolute;
-        top: 10px;
-        right: 10px;
+        top: 12px;
+        right: 12px;
     }
     .badge .name {
         padding: 0 12px;
@@ -231,80 +291,78 @@
     }
     .badge .sub {
         justify-content: center;
-        margin-top: 1px;
         padding: 0 12px;
     }
 
     .card {
         width: 176px;
-        padding-bottom: 2px;
     }
     .card .pic {
         position: relative;
-        height: 92px;
+        height: 88px;
         border-bottom: 1px solid var(--line);
-        border-radius: 9px 9px 0 0;
+        border-radius: 11px 11px 0 0;
     }
     .card.on .pic {
-        box-shadow: inset 0 0 28px #ffffff14;
+        border-bottom-color: color-mix(in srgb, var(--flow, var(--power)) 30%, transparent);
     }
     .card .state {
         position: absolute;
-        top: 10px;
-        right: 10px;
+        top: 12px;
+        right: 12px;
     }
     .card .name {
-        padding: 9px 12px 0;
+        padding: 8px 12px 0;
     }
     .card .sub {
         justify-content: space-between;
         margin-top: 4px;
-        padding: 6px 12px 4px;
+        padding: 8px 12px;
         border-top: 1px solid var(--line);
     }
 
     .tile {
         display: flex;
-        width: 236px;
+        width: 240px;
     }
     .tile .pic {
         flex: none;
         width: 72px;
         border-right: 1px solid var(--line);
-        border-radius: 9px 0 0 9px;
+        border-radius: 11px 0 0 11px;
     }
     .tile.on .pic {
-        box-shadow: inset 0 0 22px #ffffff14;
+        border-right-color: color-mix(in srgb, var(--flow, var(--power)) 30%, transparent);
     }
     .tile .body {
         flex: 1;
         min-width: 0;
-        padding: 8px 0 6px;
+        padding: 8px 0;
     }
     .tile .top {
-        padding: 0 10px 2px;
+        padding: 0 12px 4px;
     }
     .tile .sub {
-        padding: 3px 10px 0;
+        padding: 4px 12px 0;
     }
     .tile .port :global(.svelte-flow__handle-left) {
         left: -73px;
     }
 
     .backdrop {
-        width: 196px;
+        width: 200px;
         min-height: 120px;
-        overflow: visible;
     }
     .backdrop .pic {
         position: absolute;
         inset: 0;
         place-items: center end;
-        padding-right: 6px;
+        padding-right: 8px;
         background: none;
-        border-radius: 9px;
+        border-radius: 11px;
         overflow: hidden;
         opacity: 0.45;
+        transition: opacity 180ms var(--ease);
     }
     .backdrop.on .pic {
         opacity: 0.7;
@@ -313,18 +371,18 @@
         content: '';
         position: absolute;
         inset: 0;
-        background: linear-gradient(90deg, var(--node) 25%, #1f1f22b0 60%, transparent);
+        background: linear-gradient(90deg, var(--node) 25%, #1c1c1eb0 60%, transparent);
     }
     .backdrop .content {
         position: relative;
-        padding: 10px 0 5px;
+        padding: 12px 0 4px;
     }
     .backdrop .top,
     .backdrop .sub {
         padding: 0 12px;
     }
     .backdrop .sub {
-        margin-top: 2px;
+        margin-top: 4px;
     }
     .backdrop .ports {
         border-top-color: transparent;
@@ -332,16 +390,23 @@
 
     .press {
         display: block;
-        margin: 6px auto 0;
-        padding: 3px 14px;
-        font-size: 11.5px;
+        height: 24px;
+        margin: 8px auto 0;
+        padding: 0 12px;
+        font-size: 12px;
         background: var(--panel-2);
-        border: 1px solid var(--node-line);
-        border-radius: 7px;
+        border: 1px solid var(--line-2);
+        border-radius: 6px;
         cursor: pointer;
+        transition:
+            border-color 120ms var(--ease),
+            transform 120ms var(--ease);
     }
     .press:hover:not(:disabled) {
-        border-color: var(--text);
+        border-color: var(--faint);
+    }
+    .press:active:not(:disabled) {
+        transform: scale(0.97);
     }
     .press:disabled {
         color: var(--faint);
@@ -358,35 +423,38 @@
         position: relative;
         display: flex;
         align-items: center;
-        gap: 6px;
-        height: 22px;
+        gap: 8px;
+        height: 24px;
         padding: 0 12px;
-        font-size: 11.5px;
+        font-size: 12px;
         color: var(--dim);
     }
     .port.out {
         justify-content: flex-end;
     }
-    .port.cut,
-    .port.cut .value {
-        color: var(--warn);
-    }
     .value {
-        font: 11px var(--font-num);
-        color: var(--text);
+        font: 12px var(--font-num);
+        font-variant-numeric: tabular-nums;
+        color: var(--flow, var(--power));
     }
     .value.zero {
         color: var(--faint);
     }
+    .port.cut,
+    .port.cut .value {
+        color: var(--bad);
+    }
     .node :global(.svelte-flow__handle) {
+        z-index: 1;
         width: 10px;
         height: 10px;
         background: var(--node);
         border: 1.5px solid var(--wire-off);
+        transition: border-color 120ms var(--ease);
     }
     .node :global(.svelte-flow__handle.live) {
-        background: var(--power);
-        border-color: var(--power);
+        background: var(--flow, var(--power));
+        border-color: var(--flow, var(--power));
     }
     .node :global(.svelte-flow__handle:hover) {
         border-color: var(--text);

@@ -10,6 +10,8 @@ export interface PartState {
     cuts: Record<string, Cut>;
     /** Battery charge in rW·min. */
     charge: number | null;
+    count: number | null;
+    fuel: number | null;
 }
 
 export interface Snapshot {

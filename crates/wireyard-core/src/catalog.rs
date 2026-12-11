@@ -166,6 +166,54 @@ impl PartSpec {
                 param("duration")
             }
             Behavior::Door => ports(&["in", "open", "close"], &["out"]),
+            Behavior::AutoTurret => {
+                ports(&["in"], &["target", "low_ammo", "no_ammo"])?;
+                param("target")?;
+                param("ammo")
+            }
+            Behavior::SamSite => {
+                ports(&["in", "mode"], &["target", "low_ammo", "no_ammo", "out"])?;
+                param("target")?;
+                param("ammo")
+            }
+            Behavior::Rand => ports(&["in", "roll", "reset"], &["out"]),
+            Behavior::Seismic => {
+                ports(&["in"], &["out"])?;
+                param("level")
+            }
+            Behavior::Timer => {
+                ports(&["in", "trigger"], &["out"])?;
+                param("length")
+            }
+            Behavior::Detector | Behavior::PressurePad | Behavior::Clock => {
+                ports(&["in"], &["out"])
+            }
+            Behavior::StorageMonitor => ports(&["in"], &["out", "passthrough"]),
+            Behavior::ReactiveTarget => ports(&["in", "reset", "lower"], &["out"]),
+            Behavior::Toggled => ports(&["in", "on", "off"], &[]),
+            Behavior::Tunnel => ports(
+                &["in1", "in2", "in3", "in4"],
+                &["out1", "out2", "out3", "out4"],
+            ),
+            Behavior::Broadcaster => {
+                ports(&["in"], &[])?;
+                param("frequency")
+            }
+            Behavior::Receiver => {
+                ports(&["in"], &["out"])?;
+                param("frequency")
+            }
+            Behavior::FuelGenerator => {
+                ports(&["start", "stop"], &["out"])?;
+                param("output")?;
+                param("fuel")?;
+                param("on")
+            }
+            Behavior::Counter => {
+                ports(&["in", "increment", "decrement", "reset"], &["out"])?;
+                param("target")?;
+                param("passthrough")
+            }
             Behavior::Battery => {
                 ports(&["in"], &["out", "full"])?;
                 if self.battery.is_none() {
@@ -226,6 +274,61 @@ pub enum Behavior {
     /// `full` gives 1 rW while it is fully charged. `charge` is how full it
     /// starts, in rW·min.
     Battery,
+    /// Uses `consumption` rW and comes online 2 s after it gets enough. Each
+    /// output gives 1 rW while it holds and the input is above `consumption`:
+    /// `target` while online with a target, `low_ammo` at 50 rounds or fewer,
+    /// and `no_ammo` with none.
+    AutoTurret,
+    /// Like the auto turret, but with no startup, `low_ammo` only below 5
+    /// rounds and not when empty, and `out` passing on what is left of `in`
+    /// after its consumption. `mode` switches what it targets and carries no
+    /// power.
+    SamSite,
+    /// Sends `in` to `out` while on. Power arriving at `roll` turns it on or
+    /// off at even odds, and at `reset` turns it off.
+    Rand,
+    /// Uses `consumption` rW. While powered, a vibration sends `level` rW to
+    /// `out` until 3 s after the last one.
+    Seismic,
+    /// While `in` has power, power arriving at `trigger` sends `in` to `out`
+    /// for `length` seconds. Losing power stops it.
+    Timer,
+    /// Counts up when power arrives at `increment`, down at `decrement`, and
+    /// back to 0 at `reset`, between 0 and 999. Sends `in` to `out` once the
+    /// count reaches `target`, or always with `passthrough` set.
+    Counter,
+    /// While it detects something and has `consumption` rW, passes `in` on,
+    /// or 1 rW per player up to what is left after `consumption` if it has a
+    /// `players` param.
+    Detector,
+    /// While stood on, sends `in` to `out`, and at least 1 rW for the first
+    /// 0.5 s.
+    PressurePad,
+    /// Uses `consumption` rW. When the container changes, `out` gives 1 rW
+    /// for 0.5 s, taken from what `passthrough` passes on.
+    StorageMonitor,
+    /// Uses `consumption` rW. When an alarm goes off, it rings for 5 s and
+    /// passes the rest on while it does.
+    Clock,
+    /// Gives `output` rW while running and burns a unit of fuel every 14.4 s.
+    /// Power arriving at `start` starts it if it has fuel, and at `stop`
+    /// stops it. It starts running if `on` is set.
+    FuelGenerator,
+    /// Broadcasts on `frequency` while `in` has power.
+    Broadcaster,
+    /// Uses `consumption` rW and passes on the rest while something
+    /// broadcasts on its `frequency`.
+    Receiver,
+    /// Turns on and off without using power: on while `in` has power, and
+    /// when power arrives at `on`; off when `in` loses it, and when power
+    /// arrives at `off`.
+    Toggled,
+    /// Four separate wires through a wall: each `outN` carries what `inN` gets.
+    Tunnel,
+    /// Uses `consumption` rW and passes on the rest while lowered. Knocked
+    /// down, it gives 1 rW for 0.5 s even without power, and stands back up
+    /// after 6 s. Power arriving at `reset` stands it up, at `lower` lowers it.
+    ReactiveTarget,
 }
 
 /// What a battery can give and hold.

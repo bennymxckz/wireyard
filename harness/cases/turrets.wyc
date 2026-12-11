@@ -1,0 +1,13 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Empty auto turret and SAM site"
+wires = [
+    "g1.out1 -> turret.in",
+    "g2.out1 -> sam.in",
+]
+
+[parts]
+g1 = { type = "test_generator", output = 0 }
+g2 = { type = "test_generator", output = 0 }
+sam = { type = "sam_site", ammo = 0 }
+turret = { type = "auto_turret", ammo = 0 }

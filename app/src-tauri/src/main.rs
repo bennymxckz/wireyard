@@ -37,13 +37,24 @@ struct PartInfo {
     consumption: u32,
     params: BTreeMap<String, ParamSpec>,
     battery: Option<BatterySpec>,
-    /// Whether the part is a button that can be pressed.
-    pressable: bool,
-    /// Whether the part is a switch a player can flip.
-    flippable: bool,
+    /// What a player can do to the part by hand, if anything.
+    control: Option<Control>,
     confidence: Confidence,
     source: Option<String>,
     notes: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Control {
+    Button,
+    Switch,
+    Shake,
+    Detect,
+    Stand,
+    Change,
+    Hit,
+    Ring,
 }
 
 #[tauri::command]
@@ -62,8 +73,17 @@ fn catalog() -> CatalogInfo {
                 consumption: spec.consumption,
                 params: spec.params.clone(),
                 battery: spec.battery,
-                pressable: matches!(spec.behavior, Behavior::Button),
-                flippable: matches!(spec.behavior, Behavior::Switch),
+                control: match spec.behavior {
+                    Behavior::Button => Some(Control::Button),
+                    Behavior::Switch | Behavior::FuelGenerator => Some(Control::Switch),
+                    Behavior::Seismic => Some(Control::Shake),
+                    Behavior::Detector => Some(Control::Detect),
+                    Behavior::PressurePad => Some(Control::Stand),
+                    Behavior::StorageMonitor => Some(Control::Change),
+                    Behavior::ReactiveTarget => Some(Control::Hit),
+                    Behavior::Clock => Some(Control::Ring),
+                    _ => None,
+                },
                 confidence: spec.confidence,
                 source: spec.source.clone(),
                 notes: spec.notes.clone(),

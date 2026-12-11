@@ -19,6 +19,30 @@ confidence = "sourced"
 source = "https://rustrician.io/handbook/"
 notes = "Creative and admin only. Each output gives the full amount."
 
+[parts.small_generator]
+name = "Small Generator"
+category = "source"
+behavior = "fuel_generator"
+inputs = ["start", "stop"]
+controls = ["start", "stop"]
+outputs = ["out"]
+params.output = { default = 40, min = 40, max = 40 }
+params.fuel = { default = 100, min = 0, max = 500 }
+params.on = { default = 1, min = 0, max = 1 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Gives 40 rW while running and burns one low grade fuel every 14.4 s, checked every 3 s; it stops at the first check after the last unit is used. Power changing to a value above 0 at `start` starts it if it has fuel, and at `stop` stops it. `fuel` is how much low grade it starts with."
+
+[parts.water_wheel]
+name = "Water Wheel"
+category = "source"
+behavior = "source"
+outputs = ["out"]
+params.output = { default = 30, min = 0, max = 60 }
+confidence = "unverified"
+source = "https://wiki.rustclash.com/item/water-wheel"
+notes = "Gives up to 30 rW in flowing water, more in the ocean or with fast flow, and up to 60 rW while a player turns it. The game caps water power at 30 and manual power at 60; Wireyard takes the output as set."
+
 [parts.solar_panel]
 name = "Large Solar Panel"
 category = "source"
@@ -144,6 +168,42 @@ confidence = "sourced"
 source = "https://rustrician.io/handbook/"
 notes = "Rust has no NOT gate; a blocker with constant power into `in` does the same job."
 
+[parts.timer]
+name = "Timer"
+category = "logic"
+behavior = "timer"
+inputs = ["in", "trigger"]
+controls = ["trigger"]
+outputs = ["out"]
+params.length = { default = 10, min = 1, max = 3600 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "While `in` has power, power changing to a value above 0 at `trigger` sends `in` to `out` for `length` seconds. Triggering it again while it runs does nothing, and losing power stops it."
+
+[parts.counter]
+name = "Counter"
+category = "logic"
+behavior = "counter"
+inputs = ["in", "increment", "decrement", "reset"]
+controls = ["increment", "decrement", "reset"]
+outputs = ["out"]
+params.target = { default = 10, min = 0, max = 999 }
+params.passthrough = { default = 0, min = 0, max = 1 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Counts up when power changes to a value above 0 at `increment`, down at `decrement`, and back to 0 at `reset`, between 0 and 999. Sends `in` to `out` once the count reaches `target`. With `passthrough` set, it always sends `in` on and stops counting."
+
+[parts.rand_switch]
+name = "RAND Switch"
+category = "logic"
+behavior = "rand"
+inputs = ["in", "roll", "reset"]
+controls = ["roll", "reset"]
+outputs = ["out"]
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Power changing to a value above 0 at `roll` turns it on or off at even odds; at `reset` it turns it off. While on it passes `in` to `out`. Wireyard seeds the rolls from the part id, so a circuit rolls the same way every run."
+
 [parts.and_switch]
 name = "AND Switch"
 category = "logic"
@@ -249,7 +309,7 @@ confidence = "sourced"
 source = "https://rustrician.io/handbook/"
 
 [parts.table_lamp]
-name = "Table Lamp"
+name = "Electric Table Lamp"
 category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
@@ -591,3 +651,285 @@ inputs = ["in"]
 consumption = 5
 confidence = "verified"
 source = "https://rustrician.io/handbook/"
+
+[parts.auto_turret]
+name = "Auto Turret"
+category = "consumer"
+behavior = "auto_turret"
+inputs = ["in"]
+outputs = ["target", "low_ammo", "no_ammo"]
+consumption = 10
+params.target = { default = 0, min = 0, max = 1 }
+params.ammo = { default = 100, min = 0, max = 10000 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Comes online 2 s after it gets 10 rW and goes offline at once without it. Each output gives 1 rW, but only when `in` is above 10: `target` while online with a target, `low_ammo` at 50 rounds or fewer, including none, and `no_ammo` with none. Each output giving its signal adds 1 rW to what a battery sees it use. `target` and `ammo` stand in for what happens in game. The startup and the empty-turret outputs were measured on a local server."
+
+[parts.sam_site]
+name = "SAM Site"
+category = "consumer"
+behavior = "sam_site"
+inputs = ["in", "mode"]
+controls = ["mode"]
+outputs = ["target", "low_ammo", "no_ammo", "out"]
+consumption = 25
+params.target = { default = 0, min = 0, max = 1 }
+params.ammo = { default = 100, min = 0, max = 10000 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Like the auto turret, but uses 25 rW and needs no startup, `low_ammo` gives its signal only below 5 rounds and not when empty, and `out` passes on what is left of `in` after the 25 rW. Power at `mode` switches between targeting all aircraft and only hostile ones, which Wireyard doesn't model."
+
+[parts.seismic_sensor]
+name = "Seismic Sensor"
+category = "consumer"
+behavior = "seismic"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+params.level = { default = 1, min = 1, max = 100 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "While powered, a vibration sends its level to `out`, not the input power, until 3 s after the last one; a stronger vibration raises the level. Losing power clears it. Shake it with a press; `level` sets how strong that is, since in game it depends on what caused it. The 3 s hold was measured on a local server."
+
+[parts.laser_detector]
+name = "Laser Detector"
+category = "consumer"
+behavior = "detector"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "While it detects something in its beam and has at least 1 rW, sends all of `in` to `out`. Turn detection on and off by hand. Checked on a local server."
+
+[parts.hbhf_sensor]
+name = "HBHF Sensor"
+category = "consumer"
+behavior = "detector"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+params.players = { default = 1, min = 1, max = 100 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "While it detects players, sends 1 rW per player to `out`, up to what is left of `in` after its 1 rW. `players` sets how many it sees. Which players count depends on its settings in game. Checked on a local server."
+
+[parts.pressure_pad]
+name = "Pressure Pad"
+category = "logic"
+behavior = "pressure_pad"
+inputs = ["in"]
+outputs = ["out"]
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "While stood on, sends `in` to `out`, and at least 1 rW for the first 0.5 s even with nothing on `in`. Costs nothing. Checked on a local server."
+
+[parts.storage_monitor]
+name = "Storage Monitor"
+category = "consumer"
+behavior = "storage_monitor"
+inputs = ["in"]
+outputs = ["out", "passthrough"]
+consumption = 1
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Uses 1 rW and passes the rest to `passthrough`. When what is in the container it sits on changes, `out` gives 1 rW of that for 0.5 s. Checked on a local server."
+
+[parts.reactive_target]
+name = "Reactive Target"
+category = "consumer"
+behavior = "reactive_target"
+inputs = ["in", "reset", "lower"]
+controls = ["reset", "lower"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "While lowered, sends what is left of `in` after its 1 rW to `out`. Knocked down, it gives 1 rW for 0.5 s even without power and stands back up after 6 s. Power arriving at `reset` stands it up and at `lower` lowers it, but not within 1 s of its last move, or 0.25 s while `reset` has power. Knocking down and standing up were checked on a local server."
+
+[parts.digital_clock]
+name = "Digital Clock"
+category = "consumer"
+behavior = "clock"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/digital-clock"
+notes = "When one of its alarms goes off, rings for 5 s and passes on what is left of `in` after its 1 rW while it does. Set an alarm off by hand; game time isn't modeled. The ring was checked on a local server."
+
+[parts.rf_broadcaster]
+name = "RF Broadcaster"
+category = "consumer"
+behavior = "broadcaster"
+inputs = ["in"]
+consumption = 1
+params.frequency = { default = 1, min = 1, max = 9999 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Broadcasts on `frequency` while `in` has any power. Every receiver on that frequency hears it, whatever the distance. Checked on a local server; the 1 s minimum broadcast in older game code no longer applies."
+
+[parts.rf_receiver]
+name = "RF Receiver"
+category = "consumer"
+behavior = "receiver"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+params.frequency = { default = 1, min = 1, max = 9999 }
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "While something broadcasts on its `frequency`, passes on what is left of `in` after its 1 rW. Checked on a local server."
+
+[parts.bulb_string_lights]
+name = "Bulb String Lights"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 5
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/bulb-string-lights"
+notes = "Draw and slots read from a local server."
+
+[parts.tripod_spot_light]
+name = "Tripod Spot Light"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 5
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/tripod-spot-light"
+notes = "Draw and slots read from a local server."
+
+[parts.twitch_neon_sign]
+name = "Twitch Rivals Neon Sign"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+consumption = 1
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/twitch-rivals-neon-sign"
+notes = "Draw and slots read from a local server."
+
+[parts.laser_light]
+name = "Laser Light"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 1
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/laser-light"
+notes = "Draw and slots read from a local server. Its other output carries audio, not power."
+
+[parts.sound_light]
+name = "Sound Light"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 1
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/sound-light"
+notes = "Draw and slots read from a local server. Its other output carries audio, not power."
+
+[parts.boom_box]
+name = "Boom Box"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 10
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/boom-box"
+notes = "Draw and slots read from a local server. Its Toggle Play input and audio output carry no power and are not modeled."
+
+[parts.connected_speaker]
+name = "Connected Speaker"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 1
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/connected-speaker"
+notes = "Draw and slots read from a local server. Its other output carries audio, not power."
+
+[parts.telephone]
+name = "Telephone"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 1
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/telephone"
+notes = "Draw and slots read from a local server. Its other output passes calls, not power."
+
+[parts.microphone_stand]
+name = "Microphone Stand"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 5
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/microphone-stand"
+notes = "Draw and slots read from a local server. Its other output carries audio, not power."
+
+[parts.tesla_coil]
+name = "Tesla Coil"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 25
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Draws up to 25 rW, and does more damage the more it gets, up to 35 per second. In game it works with less than 25; Wireyard only turns it on at 25."
+
+[parts.hopper]
+name = "Hopper"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+consumption = 8
+confidence = "sourced"
+source = "https://wiki.rustclash.com/item/hopper"
+notes = "Draw and slots read from a local server. Its industrial slots are not modeled."
+
+[parts.strobe_light]
+name = "Strobe Light"
+category = "consumer"
+behavior = "toggled"
+inputs = ["in", "on", "off"]
+controls = ["on", "off"]
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Uses no power. On while `in` has power, and when power arrives at `on`; off when `in` loses power, and when power arrives at `off`. It wears out while on."
+
+[parts.snow_machine]
+name = "Snow Machine"
+category = "consumer"
+behavior = "toggled"
+inputs = ["in", "on", "off"]
+controls = ["on", "off"]
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Uses no power. Switches like the strobe light, but only starts with fuel in it, which Wireyard doesn't check."
+
+[parts.fogger]
+name = "Fogger-3000"
+category = "consumer"
+behavior = "toggled"
+inputs = ["in", "on", "off"]
+controls = ["on", "off"]
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Uses no power. Switches like the strobe light, but only starts with fuel in it, which Wireyard doesn't check."
+
+[parts.cable_tunnel]
+name = "Cable Tunnel"
+category = "distribution"
+behavior = "tunnel"
+inputs = ["in1", "in2", "in3", "in4"]
+outputs = ["out1", "out2", "out3", "out4"]
+confidence = "sourced"
+source = "https://github.com/MillionthOdin16/RustChangelog"
+notes = "Takes four wires through a wall: each output carries what its input gets, with nothing taken off."

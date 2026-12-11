@@ -20,7 +20,7 @@
     <header>
         <h2>Settings</h2>
         <button class="close" aria-label="Close" onclick={() => (settings.open = false)}>
-            <Icon name="close" size={15} />
+            <Icon name="close" />
         </button>
     </header>
 
@@ -49,14 +49,23 @@
 
 <style>
     dialog {
-        width: 440px;
+        width: 448px;
         margin: auto;
         padding: 0;
         color: var(--text);
         background: var(--panel);
         border: 1px solid var(--line-2);
-        border-radius: 12px;
-        box-shadow: 0 24px 60px #0008;
+        border-radius: 16px;
+        box-shadow: 0 24px 64px #0009;
+    }
+    dialog[open] {
+        animation: open 220ms var(--ease);
+    }
+    @keyframes open {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
     }
     dialog::backdrop {
         background: #0009;
@@ -65,38 +74,39 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 14px 16px;
+        padding: 12px 12px 12px 20px;
         border-bottom: 1px solid var(--line);
     }
     h2 {
         font-size: 14px;
-        font-weight: 600;
+        font-weight: 500;
     }
     .close {
         display: grid;
         place-items: center;
-        width: 26px;
-        height: 26px;
-        color: var(--dim);
+        width: 32px;
+        height: 32px;
+        color: var(--faint);
         background: none;
         border: none;
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius);
         cursor: pointer;
+        transition:
+            background-color 120ms var(--ease),
+            color 120ms var(--ease);
     }
     .close:hover {
         color: var(--text);
         background: var(--panel-2);
     }
     section {
-        padding: 14px 16px 18px;
+        padding: 20px;
     }
     h3 {
-        margin-bottom: 10px;
-        font-size: 11px;
+        margin-bottom: 12px;
+        font-size: 12px;
         font-weight: 500;
         color: var(--faint);
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
     }
     fieldset {
         border: none;
@@ -113,18 +123,22 @@
     label {
         display: flex;
         flex-direction: column;
-        gap: 2px;
-        padding: 10px 12px;
-        background: var(--panel-2);
-        border: 1px solid var(--line-2);
+        gap: 4px;
+        padding: 12px;
+        background: var(--input);
+        border: 1px solid var(--line);
         border-radius: var(--radius);
         cursor: pointer;
+        transition:
+            border-color 120ms var(--ease),
+            background-color 120ms var(--ease);
     }
     label:hover {
-        border-color: var(--faint);
+        border-color: var(--line-2);
     }
     label.chosen {
-        border-color: var(--accent);
+        background: var(--panel-2);
+        border-color: #ededed99;
     }
     label:has(input:focus-visible) {
         outline: 2px solid var(--accent);
@@ -139,7 +153,7 @@
         font-weight: 500;
     }
     label span {
-        font-size: 11.5px;
+        font-size: 12px;
         color: var(--faint);
     }
 </style>

@@ -1,0 +1,14 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Small generator with one fuel"
+wires = [
+    "go.out -> gen.start",
+    "halt.out -> gen.stop",
+    "gen.out -> light.in",
+]
+
+[parts]
+gen = { type = "small_generator", fuel = 1, on = 0 }
+go = { type = "button" }
+halt = { type = "button" }
+light = { type = "simple_light" }

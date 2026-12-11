@@ -56,42 +56,42 @@
             title={sim.playing ? 'Pause (Space)' : 'Play (Space)'}
             onclick={() => (sim.playing = !sim.playing)}
         >
-            <Icon name={sim.playing ? 'pause' : 'play'} size={14} />
+            <Icon name={sim.playing ? 'pause' : 'play'} />
         </button>
         <button title="Step one tick (.)" disabled={sim.playing} onclick={() => sim.step()}>
-            <Icon name="step" size={14} />
+            <Icon name="step" />
         </button>
         <button title="Run until nothing changes" onclick={() => sim.settle()}>Settle</button>
-        <span class="time">
-            t = {(sim.snapshot.ticks / 10).toFixed(1)} s <small>tick {sim.snapshot.ticks}</small>
+        <span class="time" title="Game time, at 10 ticks a second">
+            {(sim.snapshot.ticks / 10).toFixed(1)} s <small>tick {sim.snapshot.ticks}</small>
         </span>
         <button class="speed" title="Simulation speed" onclick={cycleSpeed}>{sim.speed}×</button>
     </div>
 
     <div class="files">
         <button title="Undo (Ctrl+Z)" disabled={!editor.canUndo} onclick={() => editor.undo()}>
-            <Icon name="undo" size={15} />
+            <Icon name="undo" />
         </button>
         <button
             title="Redo (Ctrl+Shift+Z)"
             disabled={!editor.canRedo}
             onclick={() => editor.redo()}
         >
-            <Icon name="redo" size={15} />
+            <Icon name="redo" />
         </button>
         <span class="divider"></span>
         <button title="New circuit (Ctrl+N)" onclick={() => circuitDocument.newCircuit()}>
-            <Icon name="file" size={15} />
+            <Icon name="file" />
         </button>
         <button title="Open (Ctrl+O)" onclick={() => circuitDocument.open()}>
-            <Icon name="folder" size={15} />
+            <Icon name="folder" />
         </button>
         <button title="Save (Ctrl+S)" onclick={() => circuitDocument.save()}>
-            <Icon name="save" size={15} />
+            <Icon name="save" />
         </button>
         <span class="divider"></span>
         <button title="Settings (Ctrl+,)" onclick={() => (settings.open = true)}>
-            <Icon name="settings" size={15} />
+            <Icon name="settings" />
         </button>
     </div>
 </header>
@@ -102,7 +102,7 @@
         display: flex;
         align-items: center;
         gap: 12px;
-        padding: 0 12px;
+        padding: 0 12px 0 16px;
         background: var(--panel);
         border-bottom: 1px solid var(--line);
     }
@@ -110,11 +110,11 @@
         display: flex;
         align-items: center;
         gap: 8px;
-        height: 28px;
-        padding-right: 12px;
+        height: 24px;
+        padding-right: 16px;
         border-right: 1px solid var(--line);
-        font-weight: 600;
-        letter-spacing: -0.01em;
+        font-size: 14px;
+        font-weight: 500;
     }
     .file {
         display: flex;
@@ -126,75 +126,89 @@
         width: 6px;
         height: 6px;
         border-radius: 50%;
-        background: var(--dim);
+        background: var(--faint);
     }
     .files {
         display: flex;
         align-items: center;
-        gap: 2px;
+        gap: 4px;
     }
     .divider {
         width: 1px;
-        height: 18px;
-        margin: 0 6px;
-        background: var(--line);
+        height: 16px;
+        margin: 0 4px;
+        background: var(--line-2);
     }
     .transport {
         display: flex;
         align-items: center;
         gap: 4px;
         margin: 0 auto;
-        padding: 3px;
+        padding: 4px;
         border: 1px solid var(--line);
-        border-radius: var(--radius-sm);
+        border-radius: var(--radius);
         background: var(--input);
     }
     button {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-width: 28px;
-        height: 28px;
+        min-width: 32px;
+        height: 32px;
         padding: 0 8px;
         border: 0;
-        border-radius: 4px;
+        border-radius: 6px;
         background: none;
         color: var(--dim);
         cursor: pointer;
+        transition:
+            background-color 120ms var(--ease),
+            color 120ms var(--ease),
+            transform 120ms var(--ease);
+    }
+    .transport button {
+        min-width: 28px;
+        height: 28px;
+        border-radius: var(--radius-sm);
     }
     button:hover:not(:disabled) {
         background: var(--panel-2);
         color: var(--text);
     }
+    button:active:not(:disabled) {
+        transform: scale(0.97);
+    }
     button:disabled {
         opacity: 0.4;
         cursor: default;
     }
-    .play {
+    .transport .play {
+        min-width: 36px;
         background: var(--accent);
         color: var(--accent-text);
+        box-shadow: inset 0 1px 0 #ffffff40;
     }
-    .play:hover:not(:disabled) {
-        background: var(--power);
+    .transport .play:hover:not(:disabled) {
+        background: #ffffff;
         color: var(--accent-text);
     }
     .time {
         display: flex;
-        align-items: center;
-        gap: 6px;
-        min-width: 150px;
-        height: 22px;
-        padding: 0 10px;
+        align-items: baseline;
+        gap: 8px;
+        min-width: 144px;
+        height: 20px;
+        padding: 0 12px;
         border-left: 1px solid var(--line);
         border-right: 1px solid var(--line);
-        font: 12px var(--font-num);
+        font: 12px/20px var(--font-num);
+        font-variant-numeric: tabular-nums;
     }
     .time small {
-        font-size: 11px;
+        font-size: 12px;
         color: var(--faint);
     }
     .speed {
-        min-width: 40px;
         font: 12px var(--font-num);
     }
 </style>

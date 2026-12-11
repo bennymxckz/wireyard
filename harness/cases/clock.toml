@@ -1,0 +1,4 @@
+name = "Digital clock rings for 5 s"
+circuit = "clock.wyc"
+duration = 7.0
+actions = [{ at = 0.5, part = "clock", action = "press" }]
