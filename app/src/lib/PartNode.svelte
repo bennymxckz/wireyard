@@ -55,6 +55,13 @@
         <button class="press nodrag" onclick={() => sim.flip(id)}>
             {live?.on ? 'Stop detecting' : 'Detect'}
         </button>
+    {:else if spec?.control === 'target'}
+        <button
+            class="press nodrag"
+            onclick={() => editor.setParam(id, 'target', data.params.target ? 0 : 1)}
+        >
+            {data.params.target ? 'Lose target' : 'Spot target'}
+        </button>
     {:else if spec?.control === 'stand'}
         <button class="press nodrag" onclick={() => sim.flip(id)}>
             {live?.on ? 'Step off' : 'Step on'}

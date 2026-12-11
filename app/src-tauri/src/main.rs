@@ -55,6 +55,7 @@ enum Control {
     Change,
     Hit,
     Ring,
+    Target,
 }
 
 #[tauri::command]
@@ -82,6 +83,7 @@ fn catalog() -> CatalogInfo {
                     Behavior::StorageMonitor => Some(Control::Change),
                     Behavior::ReactiveTarget => Some(Control::Hit),
                     Behavior::Clock => Some(Control::Ring),
+                    Behavior::AutoTurret | Behavior::SamSite => Some(Control::Target),
                     _ => None,
                 },
                 confidence: spec.confidence,
