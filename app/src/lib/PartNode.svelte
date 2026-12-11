@@ -148,6 +148,8 @@
         class:selected
         class:powered={power.powered(id)}
         style:--flow={origin ? `var(--${origin})` : undefined}
+        style:--ring={traces.parts.get(id)}
+        class:traced={traces.parts.has(id)}
         class:on={live?.on}
         class:off={live?.on === false}
     >
@@ -193,27 +195,35 @@
         box-shadow: 0 4px 12px #0000004d;
         transition: border-color 120ms var(--ease);
     }
-    .node.powered {
-        border-color: color-mix(in srgb, var(--flow, var(--power)) 30%, transparent);
+    /* A part with long wires takes their colour, so the two can be matched. */
+    .node.traced {
+        border-color: color-mix(in srgb, var(--ring) 45%, transparent);
     }
+    .node.powered {
+        --lit: var(--ring, var(--flow, var(--power)));
+        border-color: color-mix(in srgb, var(--lit) 40%, transparent);
+    }
+    /* Two bright heads with fading tails chase round a powered part. */
     .node.powered::after {
         content: '';
         position: absolute;
-        inset: -1px;
-        padding: 1.5px;
-        border-radius: inherit;
+        inset: -2px;
+        padding: 2.5px;
+        border-radius: calc(var(--radius-node) + 1px);
         background: conic-gradient(
             from var(--spin),
             transparent 0turn,
-            var(--flow, var(--power)) 0.1turn,
-            transparent 0.25turn 0.5turn,
-            var(--flow, var(--power)) 0.6turn,
-            transparent 0.75turn
+            var(--lit) 0.3turn,
+            color-mix(in srgb, var(--lit) 50%, white) 0.36turn,
+            transparent 0.36turn 0.5turn,
+            var(--lit) 0.8turn,
+            color-mix(in srgb, var(--lit) 50%, white) 0.86turn,
+            transparent 0.86turn
         );
         mask:
             linear-gradient(#000 0 0) content-box exclude,
             linear-gradient(#000 0 0);
-        animation: spin 4s linear infinite;
+        animation: spin 2.4s linear infinite;
         pointer-events: none;
     }
     @keyframes spin {
