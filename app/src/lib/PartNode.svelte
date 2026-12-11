@@ -6,12 +6,19 @@
     import { power } from './power.svelte';
     import { settings } from './settings.svelte';
     import { cutReasons, sim } from './sim.svelte';
+    import { traces } from './traces.svelte';
 
     let { id, data, selected }: NodeProps<PartNode> = $props();
 
     let spec = $derived(editor.spec(data.kind));
     let live = $derived(sim.snapshot.parts[id]);
     let origin = $derived(power.origins.get(id));
+
+    /** Gives a port the colour of its wire, if that wire has one. */
+    function trace(port: string): string | undefined {
+        const colour = traces.ports.get(`${id}.${port}`);
+        return colour && `--trace: ${colour}`;
+    }
     // On/off settings show as the state dot rather than a number.
     let params = $derived(
         Object.entries(data.params).filter(([name]) => !(spec && isToggle(spec.params[name]))),
@@ -110,6 +117,7 @@
                         position={Position.Left}
                         id={name}
                         class={value ? 'live' : ''}
+                        style={trace(name)}
                     />
                     {name} <span class="value" class:zero={!value}>{value}</span>
                 </div>
@@ -126,6 +134,7 @@
                         position={Position.Right}
                         id={name}
                         class={value ? 'live' : ''}
+                        style={trace(name)}
                     />
                 </div>
             {/each}
@@ -463,6 +472,10 @@
     .node :global(.svelte-flow__handle.live) {
         background: var(--flow, var(--power));
         border-color: var(--flow, var(--power));
+    }
+    .node :global(.svelte-flow__handle[style*='--trace']) {
+        border-color: var(--trace);
+        border-width: 2.5px;
     }
     .node :global(.svelte-flow__handle:hover) {
         border-color: var(--text);

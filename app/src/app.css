@@ -25,6 +25,12 @@
     --mixed: #e6dcc4;
     --power: var(--generated);
     --wire-off: #3c3c41;
+    /* Long and backward wires, so they can be followed across the canvas. */
+    --trace-1: #a78bfa;
+    --trace-2: #f472b6;
+    --trace-3: #2dd4bf;
+    --trace-4: #a3e635;
+    --trace-5: #67e8f9;
     --grid: #2c2c30;
     --bad: #e5484d;
     --good: #4cc38a;

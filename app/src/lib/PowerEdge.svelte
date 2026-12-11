@@ -2,6 +2,7 @@
     import { BaseEdge, EdgeLabel, getBezierPath, type EdgeProps } from '@xyflow/svelte';
     import { power } from './power.svelte';
     import { cutReasons, sim } from './sim.svelte';
+    import { traces } from './traces.svelte';
 
     let {
         id,
@@ -26,13 +27,14 @@
     let live = $derived(value > 0 && !cut);
     let origin = $derived(power.origins.get(source));
     let flow = $derived(origin ? `var(--${origin})` : undefined);
+    let trace = $derived(traces.colours.get(id));
 </script>
 
 <BaseEdge
     {id}
     path={geometry[0]}
-    class="wire {live ? 'live' : ''} {cut ? 'cut' : ''}"
-    style={flow && `--flow: ${flow}`}
+    class="wire {live ? 'live' : ''} {cut ? 'cut' : ''} {trace ? 'traced' : ''}"
+    style="{flow ? `--flow: ${flow};` : ''}{trace ? `--trace: ${trace};` : ''}"
 />
 {#if live}
     <path class="flow" d={geometry[0]} style:--flow={flow} />
@@ -61,6 +63,12 @@
         stroke: var(--flow, var(--power));
         stroke-width: 2;
         stroke-dasharray: none;
+    }
+    :global(.svelte-flow__edge-path.wire.traced) {
+        stroke: color-mix(in srgb, var(--trace) 45%, var(--wire-off));
+    }
+    :global(.svelte-flow__edge-path.wire.traced.live) {
+        stroke: var(--trace);
     }
     :global(.svelte-flow__edge-path.wire.cut) {
         stroke: var(--bad);
