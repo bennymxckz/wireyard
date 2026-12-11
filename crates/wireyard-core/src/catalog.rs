@@ -360,10 +360,20 @@ pub struct ParamSpec {
     pub default: Option<i64>,
     pub min: Option<i64>,
     pub max: Option<i64>,
-    /// Names for each value from `min` to `max`, when the value picks one of a
-    /// few options.
+    /// One choice for each value from `min` to `max`, when the value picks one
+    /// of a few options.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub choices: Vec<String>,
+    pub choices: Vec<Choice>,
+}
+
+/// A named value of a param.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Choice {
+    pub name: String,
+    /// What the choice stands for in game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub example: Option<String>,
 }
 
 impl ParamSpec {
@@ -503,11 +513,17 @@ mod tests {
 
     #[test]
     fn param_choices_cover_the_range() {
-        let spec = |choices: &[&str]| ParamSpec {
+        let spec = |names: &[&str]| ParamSpec {
             default: None,
             min: Some(1),
             max: Some(3),
-            choices: choices.iter().map(|c| c.to_string()).collect(),
+            choices: names
+                .iter()
+                .map(|name| Choice {
+                    name: name.to_string(),
+                    example: None,
+                })
+                .collect(),
         };
         assert!(spec(&["Light", "Medium", "Heavy"]).validate().is_ok());
         assert!(spec(&["Light", "Heavy"]).validate().is_err());
