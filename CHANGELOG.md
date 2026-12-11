@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.2.0](https://github.com/bennymxckz/wireyard/compare/v0.1.0...v0.2.0) (2026-12-11)
+
+
+### Features
+
+* **app:** add a settings window with a choice of node design ([#69](https://github.com/bennymxckz/wireyard/issues/69)) ([197d300](https://github.com/bennymxckz/wireyard/commit/197d300924bc61990ab94608dfac7b599cf18468))
+* **app:** add a target button to turrets and sam sites ([#92](https://github.com/bennymxckz/wireyard/issues/92)) ([448e212](https://github.com/bennymxckz/wireyard/commit/448e212409ba2f5b8a11b0b5639a33864830ba34))
+* **app:** add icons for the new parts ([#90](https://github.com/bennymxckz/wireyard/issues/90)) ([6b93942](https://github.com/bennymxckz/wireyard/commit/6b939427e34ae9a0e44e4294c2ec6e4497ba6699))
+* **app:** arrange the circuit by power flow ([#70](https://github.com/bennymxckz/wireyard/issues/70)) ([ac3d4af](https://github.com/bennymxckz/wireyard/commit/ac3d4afcfb5a942d8361acddbe013c5683e6d46f))
+* **app:** colour live power by where it comes from ([#73](https://github.com/bennymxckz/wireyard/issues/73)) ([cdb733f](https://github.com/bennymxckz/wireyard/commit/cdb733f05833aaf3c243c5cba230bc4ffaa0eeab))
+* **app:** colour long wires and their ports to make them easy to follow ([#96](https://github.com/bennymxckz/wireyard/issues/96)) ([1995566](https://github.com/bennymxckz/wireyard/commit/1995566d9a88f942b930432369c6da2a21b85506))
+* **app:** flip switches from the canvas ([#65](https://github.com/bennymxckz/wireyard/issues/65)) ([65a06e4](https://github.com/bennymxckz/wireyard/commit/65a06e42e89ed62fe51a54b2c99e262885bc3732))
+* **app:** give parts the colour of their long wires and a brighter ring ([#97](https://github.com/bennymxckz/wireyard/issues/97)) ([077b25f](https://github.com/bennymxckz/wireyard/commit/077b25f6310cae2cacb72c5457d11f71846712de))
+* **app:** redesign the interface around live power ([#71](https://github.com/bennymxckz/wireyard/issues/71)) ([4b53dc0](https://github.com/bennymxckz/wireyard/commit/4b53dc0935de09125191d4e72e08c7da1932a8f6))
+* **app:** simplify the status bar ([#72](https://github.com/bennymxckz/wireyard/issues/72)) ([2b69bb1](https://github.com/bennymxckz/wireyard/commit/2b69bb12f45acc7eca1eb4077302bbea6b11e50c))
+* **core:** add sensors and the digital clock ([#86](https://github.com/bennymxckz/wireyard/issues/86)) ([0903f01](https://github.com/bennymxckz/wireyard/commit/0903f01b560beaeed5151c4a3cff84885410194d))
+* **core:** add the rf broadcaster and receiver ([#88](https://github.com/bennymxckz/wireyard/issues/88)) ([7b27b14](https://github.com/bennymxckz/wireyard/commit/7b27b1422a25ec85d14d5b816d8eb1e5ffec684c))
+* **core:** add the small generator and water wheel ([#87](https://github.com/bennymxckz/wireyard/issues/87)) ([c1b4029](https://github.com/bennymxckz/wireyard/commit/c1b4029319f3119cf16c56d45a7d208727fc15a1))
+* **core:** add the timer and counter ([#85](https://github.com/bennymxckz/wireyard/issues/85)) ([a9047db](https://github.com/bennymxckz/wireyard/commit/a9047db4736527e09493b9435a8f8fbac21bb2ee))
+* **core:** add turrets, the rand switch and the seismic sensor ([#84](https://github.com/bennymxckz/wireyard/issues/84)) ([789a9c0](https://github.com/bennymxckz/wireyard/commit/789a9c03696da4b837ad33f238ff8d4e97c8cbb1))
+* **core:** lay out circuits by power flow ([#66](https://github.com/bennymxckz/wireyard/issues/66)) ([151bc56](https://github.com/bennymxckz/wireyard/commit/151bc56cd7005ef87bcc5c00c5ac25662880a217))
+* **core:** lay out circuits in ordered, lined-up columns ([#95](https://github.com/bennymxckz/wireyard/issues/95)) ([922baf1](https://github.com/bennymxckz/wireyard/commit/922baf11d2c3044dc5887e57aa515ae27e4121e0))
+* **rules:** add the remaining lights, audio parts and powered props ([#89](https://github.com/bennymxckz/wireyard/issues/89)) ([759c995](https://github.com/bennymxckz/wireyard/commit/759c995b175375db63cbc1fab4a90095ab2d0042))
+* **rules:** pick the seismic sensor's vibration by what caused it ([#93](https://github.com/bennymxckz/wireyard/issues/93)) ([f2fd2a0](https://github.com/bennymxckz/wireyard/commit/f2fd2a0fe00d66757aaa5a18c23491130e13c9f7))
+* **rules:** show what causes each seismic vibration level ([#94](https://github.com/bennymxckz/wireyard/issues/94)) ([55ca76b](https://github.com/bennymxckz/wireyard/commit/55ca76b4310df2a7815c787293e40d7214ef775e))
+
+
+### Bug fixes
+
+* **app:** count battery output apart from generation ([#68](https://github.com/bennymxckz/wireyard/issues/68)) ([5346c20](https://github.com/bennymxckz/wireyard/commit/5346c2085480e2ec76daed046c8b85502b2eb161))
+* **app:** keep the badge icon above the powered ring ([#91](https://github.com/bennymxckz/wireyard/issues/91)) ([795b35f](https://github.com/bennymxckz/wireyard/commit/795b35fca7f44809bdec74c1d6f10899c52c206b))
+
 ## 0.1.0 (2026-12-10)
 
 
