@@ -1,6 +1,6 @@
 import { editor } from './editor.svelte';
 
-/** Colours for wires that are hard to follow, kept apart from the power colours. */
+/** Colours for parts with wires that are hard to follow, kept apart from the power colours. */
 const COLOURS = ['--trace-1', '--trace-2', '--trace-3', '--trace-4', '--trace-5'];
 
 /** A wire needs a colour when it skips past a column, runs backwards or drops this far. */
@@ -11,21 +11,30 @@ const DROP = 240;
 const NEAR = 40;
 
 interface Box {
-    id: string;
     left: number;
     right: number;
     top: number;
     bottom: number;
 }
 
+function near(a: Box, b: Box): boolean {
+    return (
+        a.left < b.right + NEAR &&
+        b.left < a.right + NEAR &&
+        a.top < b.bottom + NEAR &&
+        b.top < a.bottom + NEAR
+    );
+}
+
+function size(box: Box): number {
+    return box.right - box.left + box.bottom - box.top;
+}
+
 class Traces {
-    /**
-     * A colour for each wire that is long or runs backwards, keyed by wire id.
-     * Wires that pass close to each other get different colours where possible.
-     */
-    colours = $derived.by(() => {
+    /** Wires that are long or run backwards, keyed by wire id, with the part they leave. */
+    private long = $derived.by(() => {
         const nodes = new Map(editor.nodes.map((n) => [n.id, n]));
-        const boxes: Box[] = [];
+        const long = new Map<string, { source: string; box: Box }>();
         for (const edge of editor.edges) {
             const from = nodes.get(edge.source);
             const to = nodes.get(edge.target);
@@ -35,39 +44,61 @@ class Traces {
             const endX = to.position.x;
             const endY = to.position.y + (to.measured?.height ?? 0) / 2;
             if (endX - startX <= SKIP && endX > startX && Math.abs(endY - startY) <= DROP) continue;
-            boxes.push({
-                id: edge.id,
-                left: Math.min(startX, endX),
-                right: Math.max(startX, endX),
-                top: Math.min(startY, endY),
-                bottom: Math.max(startY, endY),
+            long.set(edge.id, {
+                source: edge.source,
+                box: {
+                    left: Math.min(startX, endX),
+                    right: Math.max(startX, endX),
+                    top: Math.min(startY, endY),
+                    bottom: Math.max(startY, endY),
+                },
             });
         }
-        // Longest first, so the wires that cross the most get the widest choice.
-        boxes.sort(
-            (a, b) => b.right - b.left + b.bottom - b.top - (a.right - a.left + a.bottom - a.top),
-        );
+        return long;
+    });
+
+    /**
+     * A colour for each part that has a long wire leaving it, keyed by part id.
+     * Parts whose wires pass close to each other get different colours where
+     * possible.
+     */
+    parts = $derived.by(() => {
+        const spans = new Map<string, Box>();
+        for (const { source, box } of this.long.values()) {
+            const span = spans.get(source);
+            spans.set(
+                source,
+                span
+                    ? {
+                          left: Math.min(span.left, box.left),
+                          right: Math.max(span.right, box.right),
+                          top: Math.min(span.top, box.top),
+                          bottom: Math.max(span.bottom, box.bottom),
+                      }
+                    : box,
+            );
+        }
+        // Widest first, so the parts whose wires cross the most get the widest choice.
+        const order = [...spans].sort((a, b) => size(b[1]) - size(a[1]));
 
         const colours = new Map<string, string>();
-        const placed: (Box & { colour: number })[] = [];
-        for (const box of boxes) {
+        const placed: { box: Box; colour: number }[] = [];
+        for (const [part, box] of order) {
             const used = new Array<number>(COLOURS.length).fill(0);
             for (const other of placed) {
-                if (
-                    box.left < other.right + NEAR &&
-                    other.left < box.right + NEAR &&
-                    box.top < other.bottom + NEAR &&
-                    other.top < box.bottom + NEAR
-                ) {
-                    used[other.colour]++;
-                }
+                if (near(box, other.box)) used[other.colour]++;
             }
             const colour = used.indexOf(Math.min(...used));
-            placed.push({ ...box, colour });
-            colours.set(box.id, `var(${COLOURS[colour]})`);
+            placed.push({ box, colour });
+            colours.set(part, `var(${COLOURS[colour]})`);
         }
         return colours;
     });
+
+    /** The colour of each long wire, the same as the part it leaves, keyed by wire id. */
+    colours = $derived(
+        new Map([...this.long].map(([id, { source }]) => [id, this.parts.get(source) ?? ''])),
+    );
 
     /** The colour of the wire at each end, keyed by `part.port`, so its ports match. */
     ports = $derived.by(() => {
