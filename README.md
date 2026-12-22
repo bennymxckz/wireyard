@@ -4,7 +4,7 @@ An electricity simulator for the game [Rust](https://rust.facepunch.com/). Build
 where every rW goes, and check it works before you spend a single scrap in game.
 
 Wireyard is in early development. The plan is a fast simulation engine that follows the game's
-current rules, a node editor for desktop and the browser, and an optional
+current rules, a node editor for desktop and the browser, and an
 [MCP](https://modelcontextprotocol.io) server so AI tools can design and test circuits with you.
 
 ## What works so far
@@ -14,6 +14,8 @@ current rules, a node editor for desktop and the browser, and an optional
   handles 10,000 parts with plenty of room to spare.
 - **Desktop editor:** drag parts in, wire them up and watch the power live. Circuits save as
   plain-text `.wyc` files, with undo and redo.
+- **MCP server:** AI tools can look up parts, check circuits, simulate them over time and save
+  them for the editor. See [AI tools](book/src/mcp.md) to set it up.
 
 There are no releases yet. To try it, build it from source as described in
 [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -30,7 +32,7 @@ What each release covers and how far along it is: [ROADMAP.md](ROADMAP.md).
 ## Documentation
 
 The user guide lives in [book/src](book/src/introduction.md): how power works, the circuit file
-format and a reference for every part, with where each number comes from.
+format, a reference for every part with where each number comes from, and MCP setup.
 
 ## License
 
