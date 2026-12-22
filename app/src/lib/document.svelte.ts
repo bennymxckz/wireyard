@@ -1,6 +1,7 @@
 import * as platform from '$platform';
 import { editor, type CircuitData } from './editor.svelte';
 import { settings } from './settings.svelte';
+import { findCode, link } from './share';
 
 /** What a `.wyc` file holds, as the backend sends and receives it. */
 export interface DocumentData {
@@ -18,7 +19,9 @@ class CircuitDocument {
         this.path
             ?.split(/[\\/]/)
             .pop()
-            ?.replace(/\.wyc$/, '') ?? 'Untitled circuit',
+            ?.replace(/\.wyc$/, '') ??
+            this.name ??
+            'Untitled circuit',
     );
 
     data: DocumentData = $derived({
@@ -41,6 +44,7 @@ class CircuitDocument {
         this.path = null;
         this.name = null;
         this.markSaved();
+        showInAddress();
     }
 
     async open() {
@@ -48,10 +52,33 @@ class CircuitDocument {
         try {
             const file = await platform.openFile();
             if (!file) return;
-            editor.replace(file.data.circuit, file.data.layout);
-            this.path = file.path;
-            this.name = file.data.name;
-            this.markSaved();
+            this.show(file.data, file.path);
+            showInAddress();
+        } catch (e) {
+            await platform.showError('Open circuit', `Couldn't open the circuit.\n\n${e}`);
+        }
+    }
+
+    /** Copies a link that opens the circuit in a browser. Returns whether it worked. */
+    async share(): Promise<boolean> {
+        const name = this.path ? this.title : this.name;
+        try {
+            const code = await platform.invoke<string>('share_circuit', {
+                document: { ...this.data, name },
+            });
+            await navigator.clipboard.writeText(link(code));
+            return true;
+        } catch (e) {
+            await platform.showError('Share circuit', `Couldn't copy a link.\n\n${e}`);
+            return false;
+        }
+    }
+
+    async openShared(code: string) {
+        if (!(await this.discardChanges())) return;
+        try {
+            this.show(await platform.invoke<DocumentData>('open_code', { code }), null);
+            showInAddress(code);
         } catch (e) {
             await platform.showError('Open circuit', `Couldn't open the circuit.\n\n${e}`);
         }
@@ -59,8 +86,10 @@ class CircuitDocument {
 
     /** Returns whether the circuit was saved. */
     async save(as = false): Promise<boolean> {
+        // The name can come from someone else's link, so it may not be a valid file name.
+        const fileName = this.title.replace(/[\\/:*?"<>|]/g, '-');
         try {
-            const path = await platform.saveFile(this.data, as ? null : this.path, this.title);
+            const path = await platform.saveFile(this.data, as ? null : this.path, fileName);
             if (!path) return false;
             this.path = path;
         } catch (e) {
@@ -77,12 +106,31 @@ class CircuitDocument {
         return platform.confirmDiscard(`${this.title} has unsaved changes. Discard them?`);
     }
 
+    private show(data: DocumentData, path: string | null) {
+        editor.replace(data.circuit, data.layout);
+        this.path = path;
+        this.name = data.name;
+        this.markSaved();
+    }
+
     private markSaved() {
         this.saved = JSON.stringify(this.data);
     }
 }
 
 export const circuitDocument = new CircuitDocument();
+
+/** Keeps the page's address on the open circuit, so reloading doesn't bring back an older one. */
+function showInAddress(code?: string) {
+    if (platform.desktop) return;
+    history.replaceState(null, '', code ? `#c=${code}` : location.pathname);
+}
+
+/** Opens the circuit in the page's address. */
+export function openLink() {
+    const code = findCode(location.hash);
+    if (code) circuitDocument.openShared(code);
+}
 
 /** Keeps the window's title and theme current, and asks before closing with unsaved changes. */
 export function watchWindow() {

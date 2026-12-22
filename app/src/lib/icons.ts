@@ -31,6 +31,7 @@ const paths = {
     arrange:
         '<rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="15" y="15" width="6" height="5" rx="1"/><path d="M9 6.5h6M12 6.5v11h3"/>',
     theme: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     logo: '<g transform="translate(-1.9 -.45) scale(.21)" stroke="none"><path d="M11.5 40a8.5 8.5 0 0 1 17 0v38a12.5 12.5 0 0 0 20.8 9.4 35 35 0 0 0 8.5 14.9A29.5 29.5 0 0 1 11.5 78z" fill="currentColor"/><path d="M53.5 58a8.5 8.5 0 0 1 17 0v20a12.5 12.5 0 0 0 25 0V54a8.5 8.5 0 0 1-8.5-8.5V32a5 5 0 0 1 4.5-5V15a4 4 0 0 1 8 0v12h9V15a4 4 0 0 1 8 0v12a5 5 0 0 1 4.5 5v13.5a8.5 8.5 0 0 1-8.5 8.5v24a29.5 29.5 0 0 1-59 0z" fill="var(--generated)"/></g>',

@@ -4,10 +4,25 @@
     import { editor } from './editor.svelte';
     import { guide } from './guide.svelte';
     import { settings } from './settings.svelte';
+    import { findCode } from './share';
     import { sim, speeds } from './sim.svelte';
 
     function cycleSpeed() {
         sim.speed = speeds[(speeds.indexOf(sim.speed) + 1) % speeds.length];
+    }
+
+    let copied = $state(false);
+
+    async function share() {
+        if (!(await circuitDocument.share())) return;
+        copied = true;
+        setTimeout(() => (copied = false), 2000);
+    }
+
+    function onpaste(event: ClipboardEvent) {
+        if (event.target instanceof HTMLInputElement || settings.open || guide.open) return;
+        const code = findCode(event.clipboardData?.getData('text') ?? '');
+        if (code) circuitDocument.openShared(code);
     }
 
     const fileShortcuts: Record<string, (shift: boolean) => unknown> = {
@@ -42,7 +57,7 @@
     }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} {onpaste} />
 
 <header>
     <div class="brand"><Icon name="logo" size={20} /> Wireyard</div>
@@ -97,6 +112,9 @@
             <Icon name="save" />
         </button>
         <span class="divider"></span>
+        <button title="Copy a link to this circuit" disabled={!editor.nodes.length} onclick={share}>
+            Share
+        </button>
         <button
             title="Steps for building this circuit in game"
             disabled={!editor.nodes.length}
@@ -107,6 +125,9 @@
         <button title="Settings (Ctrl+,)" onclick={() => (settings.open = true)}>
             <Icon name="settings" />
         </button>
+    </div>
+    <div class="copied" role="status">
+        {#if copied}<p><Icon name="check" /> Link copied</p>{/if}
     </div>
 </header>
 
@@ -134,6 +155,9 @@
         display: flex;
         align-items: center;
         gap: 8px;
+        max-width: 240px;
+        overflow: hidden;
+        white-space: nowrap;
         color: var(--dim);
     }
     .dirty {
@@ -152,6 +176,25 @@
         height: 16px;
         margin: 0 4px;
         background: var(--line-2);
+    }
+    .copied {
+        position: absolute;
+        top: 56px;
+        right: 12px;
+        z-index: 1;
+    }
+    .copied p {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px 8px 12px;
+        background: var(--panel);
+        border: 1px solid var(--line-2);
+        border-radius: var(--radius);
+        box-shadow: 0 8px 24px var(--shadow);
+    }
+    .copied :global(svg) {
+        color: var(--good);
     }
     .transport {
         display: flex;

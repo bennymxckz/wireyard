@@ -12,7 +12,7 @@
     import Toolbar from './lib/Toolbar.svelte';
     import Warnings from './lib/Warnings.svelte';
     import { loadCatalog } from './lib/catalog';
-    import { watchWindow } from './lib/document.svelte';
+    import { openLink, watchWindow } from './lib/document.svelte';
     import { editor } from './lib/editor.svelte';
     import { live, watchLive } from './lib/live.svelte';
     import { settings } from './lib/settings.svelte';
@@ -31,6 +31,7 @@
     onMount(async () => {
         try {
             editor.catalog = await loadCatalog();
+            if (!desktop) openLink();
         } catch (e) {
             error = String(e);
         }
@@ -72,6 +73,7 @@
         if (desktop && !(e.target instanceof HTMLInputElement)) e.preventDefault();
     }}
     {onkeydown}
+    onhashchange={openLink}
 />
 
 <SvelteFlowProvider>
