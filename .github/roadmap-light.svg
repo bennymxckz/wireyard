@@ -22,7 +22,4 @@
 <circle cx="770" cy="36" r="8" fill="#ffffff" stroke="#818b98" stroke-width="1.5"/>
 <text x="770" y="74" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">v1.0</text>
 <text x="770" y="94" text-anchor="middle" font-size="13" fill="#1f2328">Stable</text>
-<rect x="40" y="136" width="760" height="40" rx="8" fill="#f6f8fa" stroke="#d1d9e0"/>
-<text x="58" y="161" font-size="12" fill="#59636e">Next up</text>
-<text x="130" y="161" font-size="13" fill="#1f2328">App logo · Steady-state solver</text>
 </svg>

@@ -18,8 +18,6 @@
 
 ## Next up
 
-- [App logo](https://github.com/bennymxckz/wireyard/issues/43)
-- [Steady-state solver](https://github.com/bennymxckz/wireyard/issues/41)
 
 ## Releases
 
@@ -29,11 +27,11 @@ A desktop editor with live simulation, save and open, undo and redo, and builds 
 
 ### v0.2: Engine breadth
 
-More parts (button, timer, counter, sensors, turrets, RF), auto-layout, item icons, a warnings panel, pass/fail checks, a light theme, timing that matches the game, and a harness that checks the rules against a real server. Still to do: an app logo and a steady-state solver.
+More parts (button, timer, counter, sensors, turrets, RF), auto-layout, item icons, a warnings panel, pass/fail checks, a light theme, timing that matches the game, an app logo, and a harness that checks the rules against a real server.
 
 ### v0.3: CLI and MCP
 
-A `wireyard` command-line tool, a headless MCP server, and build guide export.
+A headless MCP server for designing and testing circuits. Still to do: a `wireyard` command-line tool and build guide export.
 
 ### v0.4: Web and sharing
 
@@ -41,7 +39,7 @@ A web version on GitHub Pages, with share links and codes.
 
 ### v0.5: Live MCP
 
-The MCP server inside the desktop app, optimisers, and badges on values that haven't been checked in game.
+AI tools can change the circuit open in the desktop app while you watch. Still to do: optimisers, and badges on values that haven't been checked in game.
 
 ### v1.0: Stable
 
