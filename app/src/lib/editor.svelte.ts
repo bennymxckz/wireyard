@@ -71,6 +71,10 @@ class Editor {
         this.nodes = [...this.nodes.map((n) => ({ ...n, selected: false })), node];
     }
 
+    select(id: string) {
+        this.nodes = this.nodes.map((n) => ({ ...n, selected: n.id === id }));
+    }
+
     clear() {
         this.unplaced = new Set();
         this.nodes = [];

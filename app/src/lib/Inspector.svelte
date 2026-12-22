@@ -151,7 +151,8 @@
 
 <style>
     aside {
-        grid-area: inspector;
+        flex: 1;
+        min-height: 0;
         overflow: auto;
         background: var(--panel);
         border-left: 1px solid var(--line);

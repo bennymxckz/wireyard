@@ -14,10 +14,20 @@ export interface PartState {
     fuel: number | null;
 }
 
+/** A likely mistake in the circuit. */
+export type Warning = { part: string } & (
+    | { kind: 'cut'; input: string; reason: Cut }
+    | { kind: 'underpowered'; gets: number; needs: number }
+    | { kind: 'overloaded'; gets: number; amount: number }
+    | { kind: 'unpowered' }
+);
+
 export interface Snapshot {
     ticks: number;
     settled: boolean;
     parts: Record<string, PartState>;
+    /** Most serious first. */
+    warnings: Warning[];
 }
 
 export const speeds = [1, 2, 5, 10];
@@ -29,7 +39,7 @@ export const cutReasons: Record<Cut, string> = {
 };
 
 class Sim {
-    snapshot = $state.raw<Snapshot>({ ticks: 0, settled: true, parts: {} });
+    snapshot = $state.raw<Snapshot>({ ticks: 0, settled: true, parts: {}, warnings: [] });
     errors = $state.raw<string[]>([]);
     playing = $state(true);
     speed = $state(1);
