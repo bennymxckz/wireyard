@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/bennymxckz/wireyard/compare/v0.4.1...v0.5.0) (2026-12-22)
+
+
+### Features
+
+* **rules:** add nine missing electrical parts ([#149](https://github.com/bennymxckz/wireyard/issues/149)) ([a65adb9](https://github.com/bennymxckz/wireyard/commit/a65adb99e50c96a0838e69845fd90d0cbe00bc37))
+* **rules:** add the inputs and outputs parts were missing ([#148](https://github.com/bennymxckz/wireyard/issues/148)) ([743cd69](https://github.com/bennymxckz/wireyard/commit/743cd6993208a447931e7a7748a6006a1aeab496))
+
 ## [0.4.1](https://github.com/bennymxckz/wireyard/compare/v0.4.0...v0.4.1) (2026-12-22)
 
 
