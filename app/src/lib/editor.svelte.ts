@@ -18,7 +18,7 @@ export interface CircuitData {
 /** How many steps Undo can go back. */
 const HISTORY_LIMIT = 200;
 
-const CHECK = /^([^. ]+) (on|off|charging)$|^([^. ]+)\.[^ ]+ (=|<|<=|>|>=) \d+$/;
+const CHECK = /^([^. ]+) (on|off|charging)$|^([^. ]+)\.[^ ]+ (=|<|<=|>|>=) \d{1,9}$/;
 
 class Editor {
     catalog = $state.raw<CatalogInfo>();
@@ -113,7 +113,7 @@ class Editor {
                 targetHandle,
             };
         });
-        this.checks = circuit.checks;
+        this.checks = [...new Set(circuit.checks)];
         this.resetHistory();
     }
 
