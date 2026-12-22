@@ -4,13 +4,14 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 use wireyard_core::sim::{Cut, Warning};
-use wireyard_core::{Catalog, Circuit, Port, Simulation};
+use wireyard_core::{Catalog, Check, Circuit, Port, Simulation};
 
 use crate::document::CircuitData;
 
 #[derive(Debug)]
 pub struct Live {
     circuit: Circuit,
+    checks: Vec<Check>,
     catalog: &'static Catalog,
     pub sim: Simulation,
 }
@@ -22,6 +23,8 @@ pub struct Snapshot {
     settled: bool,
     parts: BTreeMap<String, PartState>,
     warnings: Vec<Warning>,
+    /// Whether each check holds, or `None` if it can't be tested.
+    checks: Vec<Option<bool>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -43,6 +46,7 @@ impl Live {
         catalog: &'static Catalog,
         previous: Option<&Live>,
     ) -> Result<Live, Vec<String>> {
+        let checks = data.checks().map_err(|e| vec![e.to_string()])?;
         let circuit = data.build().map_err(|e| vec![e.to_string()])?;
         let mut sim = Simulation::new(&circuit, catalog)
             .map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>())?;
@@ -51,6 +55,7 @@ impl Live {
         }
         Ok(Live {
             circuit,
+            checks,
             catalog,
             sim,
         })
@@ -93,6 +98,7 @@ impl Live {
             settled: self.sim.is_settled(),
             parts,
             warnings: self.sim.warnings(),
+            checks: self.checks.iter().map(|c| self.sim.check(c)).collect(),
         }
     }
 }

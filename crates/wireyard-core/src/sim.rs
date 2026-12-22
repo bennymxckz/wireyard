@@ -18,6 +18,7 @@ mod warnings;
 use std::collections::HashMap;
 
 use crate::catalog::{Behavior, Catalog};
+use crate::check::{Check, State};
 use crate::circuit::{Circuit, CircuitError, Port};
 
 pub use warnings::{Problem, Warning};
@@ -844,7 +845,6 @@ impl Simulation {
         Some(self.parts[part].inputs[input])
     }
 
-    /// Charge held by a battery, in rW·min.
     /// How much fuel a fuel generator has left.
     pub fn fuel(&self, part: &str) -> Option<u32> {
         match self.parts[*self.index.get(part)?].logic {
@@ -861,6 +861,7 @@ impl Simulation {
         }
     }
 
+    /// Charge held by a battery, in rW·min.
     pub fn charge(&self, part: &str) -> Option<f64> {
         match self.parts[*self.index.get(part)?].logic {
             Logic::Battery(b) => Some(b.charge as f64 / MILLI_PER_RW_MIN as f64),
@@ -887,6 +888,32 @@ impl Simulation {
             | Logic::Blocker
             | Logic::Tunnel => None,
             _ => Some(part.on),
+        }
+    }
+
+    /// Whether `check` holds at the moment. `None` if it can't be tested,
+    /// because the part or port doesn't exist or never has that state.
+    pub fn check(&self, check: &Check) -> Option<bool> {
+        match check {
+            Check::State { part, state } => match state {
+                State::On => self.is_on(part),
+                State::Off => self.is_on(part).map(|on| !on),
+                State::Charging => {
+                    let part = &self.parts[*self.index.get(part)?];
+                    match part.logic {
+                        Logic::Battery(b) => Some(part.inputs[0] > 0 && b.charge < b.capacity),
+                        _ => None,
+                    }
+                }
+            },
+            Check::Power {
+                port,
+                comparison,
+                value,
+            } => {
+                let power = self.output(port).or_else(|| self.input(port))?;
+                Some(comparison.holds(power, *value))
+            }
         }
     }
 
@@ -2963,5 +2990,42 @@ mod tests {
         )
         .unwrap();
         c
+    }
+
+    #[test]
+    fn checks_follow_the_circuit() {
+        let source = r#"
+            format = 1
+            rules = "test"
+            wires = ["sun.out -> sw.in", "sw.out -> bat.in", "bat.out -> lamp.in"]
+            checks = [
+                "sw on",
+                "lamp off",
+                "bat charging",
+                "sw.out = 20",
+                "lamp.in > 0",
+                "lamp charging",
+                "lamp.set = 1",
+            ]
+            [parts]
+            sun = { type = "solar_panel", output = 20 }
+            sw = { type = "switch", on = 1 }
+            bat = { type = "small_battery", charge = 0 }
+            lamp = { type = "ceiling_light" }
+        "#;
+        let file = crate::CircuitFile::from_toml(source).unwrap();
+        let mut sim = Simulation::new(&file.circuit, Catalog::vanilla()).unwrap();
+        let results = |sim: &Simulation| -> Vec<Option<bool>> {
+            file.checks.iter().map(|c| sim.check(c)).collect()
+        };
+
+        sim.settle(100).unwrap();
+        let yes = Some(true);
+        let no = Some(false);
+        assert_eq!(results(&sim), [yes, yes, yes, yes, no, None, None]);
+
+        sim.flip("sw");
+        sim.settle(100).unwrap();
+        assert_eq!(results(&sim), [no, yes, no, no, no, None, None]);
     }
 }

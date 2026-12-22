@@ -5,13 +5,16 @@ use std::fs;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
+use wireyard_core::check::InvalidCheck;
 use wireyard_core::circuit::CircuitError;
-use wireyard_core::{Circuit, CircuitFile, Port};
+use wireyard_core::{Check, Circuit, CircuitFile, Port};
 
 #[derive(Debug, Deserialize, Serialize)]
 pub struct CircuitData {
     parts: Vec<PartData>,
     wires: Vec<WireData>,
+    #[serde(default)]
+    checks: Vec<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -30,6 +33,10 @@ struct WireData {
 }
 
 impl CircuitData {
+    pub fn checks(&self) -> Result<Vec<Check>, InvalidCheck> {
+        self.checks.iter().map(|check| check.parse()).collect()
+    }
+
     pub fn build(self) -> Result<Circuit, CircuitError> {
         let mut circuit = Circuit::new();
         for part in self.parts {
@@ -42,8 +49,9 @@ impl CircuitData {
     }
 }
 
-impl From<&Circuit> for CircuitData {
-    fn from(circuit: &Circuit) -> CircuitData {
+impl From<&CircuitFile> for CircuitData {
+    fn from(file: &CircuitFile) -> CircuitData {
+        let circuit = &file.circuit;
         CircuitData {
             parts: circuit
                 .parts()
@@ -61,6 +69,7 @@ impl From<&Circuit> for CircuitData {
                     to: wire.to.to_string(),
                 })
                 .collect(),
+            checks: file.checks.iter().map(ToString::to_string).collect(),
         }
     }
 }
@@ -77,8 +86,8 @@ pub fn open(path: &Path) -> Result<Document, String> {
     let text = fs::read_to_string(path).map_err(|e| e.to_string())?;
     let file = CircuitFile::from_toml(&text).map_err(|e| e.to_string())?;
     Ok(Document {
+        circuit: CircuitData::from(&file),
         name: file.name,
-        circuit: CircuitData::from(&file.circuit),
         layout: file.layout,
     })
 }
@@ -91,6 +100,7 @@ pub fn save(path: &Path, document: Document, rules: &str) -> Result<(), String> 
     let file = CircuitFile {
         name: document.name,
         rules: rules.to_owned(),
+        checks: document.circuit.checks().map_err(|e| e.to_string())?,
         circuit: document.circuit.build().map_err(|e| e.to_string())?,
         layout: document.layout,
     };
@@ -111,7 +121,8 @@ mod tests {
                     { "id": "gen", "kind": "test_generator" },
                     { "id": "lamp", "kind": "ceiling_light" }
                 ],
-                "wires": [{ "from": "gen.out1", "to": "lamp.in" }]
+                "wires": [{ "from": "gen.out1", "to": "lamp.in" }],
+                "checks": ["lamp on"]
             },
             "layout": { "gen": [0, 0], "lamp": [220, 0] }
         }))
