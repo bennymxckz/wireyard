@@ -1,9 +1,8 @@
 //! Part definitions loaded from rules data.
 //!
 //! The engine implements one behaviour per kind of part (a splitter, a consumer,
-//! and so on); the numbers each part uses come from a TOML ruleset. The bundled
-//! vanilla ruleset lives in `rules/vanilla.toml`, and modded servers can supply
-//! their own with [`Catalog::from_toml`].
+//! and so on); the numbers each part uses come from the TOML ruleset in
+//! `rules/vanilla.toml`.
 
 use std::collections::BTreeMap;
 use std::sync::LazyLock;

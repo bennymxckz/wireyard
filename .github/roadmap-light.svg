@@ -12,14 +12,14 @@
 <text x="210" y="103" text-anchor="middle" font-size="12" fill="#9a5b00">done</text>
 <circle cx="350" cy="26" r="7.5" fill="#ffffff" stroke="#e39f1f" stroke-width="4"/>
 <text x="350" y="64" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2328">v0.3</text>
-<text x="350" y="84" text-anchor="middle" font-size="13" fill="#59636e">CLI and MCP</text>
-<text x="350" y="103" text-anchor="middle" font-size="12" fill="#9a5b00">in progress</text>
+<text x="350" y="84" text-anchor="middle" font-size="13" fill="#59636e">MCP</text>
+<text x="350" y="103" text-anchor="middle" font-size="12" fill="#9a5b00">ready to release</text>
 <circle cx="490" cy="26" r="7.5" fill="#ffffff" stroke="#a9a9b0" stroke-width="4"/>
 <text x="490" y="64" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2328">v0.4</text>
-<text x="490" y="84" text-anchor="middle" font-size="13" fill="#59636e">Web and sharing</text>
+<text x="490" y="84" text-anchor="middle" font-size="13" fill="#59636e">Build guide</text>
 <circle cx="630" cy="26" r="7.5" fill="#ffffff" stroke="#a9a9b0" stroke-width="4"/>
 <text x="630" y="64" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2328">v0.5</text>
-<text x="630" y="84" text-anchor="middle" font-size="13" fill="#59636e">Live MCP</text>
+<text x="630" y="84" text-anchor="middle" font-size="13" fill="#59636e">Web and sharing</text>
 <circle cx="770" cy="26" r="7.5" fill="#ffffff" stroke="#a9a9b0" stroke-width="4"/>
 <text x="770" y="64" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2328">v1.0</text>
 <text x="770" y="84" text-anchor="middle" font-size="13" fill="#59636e">Stable</text>

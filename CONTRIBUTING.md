@@ -75,8 +75,6 @@ book/              user guide (mdBook)
 fuzz/              fuzz targets for the file and rules parsers, the engine and live mode
 ```
 
-A command-line tool will be added later.
-
 ## Code style
 
 - Formatting is whatever `cargo fmt` and `npm run format` produce.

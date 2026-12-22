@@ -11,9 +11,9 @@
 | --- | --- | --- | --- |
 | [v0.1](https://github.com/bennymxckz/wireyard/milestone/1) | Desktop preview | ![v0.1 progress](https://img.shields.io/github/milestones/progress/bennymxckz/wireyard/1?label=) | Done |
 | [v0.2](https://github.com/bennymxckz/wireyard/milestone/2) | Engine breadth | ![v0.2 progress](https://img.shields.io/github/milestones/progress/bennymxckz/wireyard/2?label=) | Done |
-| [v0.3](https://github.com/bennymxckz/wireyard/milestone/3) | CLI and MCP | ![v0.3 progress](https://img.shields.io/github/milestones/progress/bennymxckz/wireyard/3?label=) | In progress |
-| [v0.4](https://github.com/bennymxckz/wireyard/milestone/4) | Web and sharing |  | Planned |
-| [v0.5](https://github.com/bennymxckz/wireyard/milestone/6) | Live MCP |  | Planned |
+| [v0.3](https://github.com/bennymxckz/wireyard/milestone/3) | MCP | ![v0.3 progress](https://img.shields.io/github/milestones/progress/bennymxckz/wireyard/3?label=) | In progress |
+| [v0.4](https://github.com/bennymxckz/wireyard/milestone/4) | Build guide |  | Planned |
+| [v0.5](https://github.com/bennymxckz/wireyard/milestone/6) | Web and sharing |  | Planned |
 | [v1.0](https://github.com/bennymxckz/wireyard/milestone/5) | Stable |  | Planned |
 
 ## Next up
@@ -29,17 +29,17 @@ A desktop editor with live simulation, save and open, undo and redo, and builds 
 
 More parts (button, timer, counter, sensors, turrets, RF), auto-layout, item icons, a warnings panel, pass/fail checks, a light theme, timing that matches the game, an app logo, and a harness that checks the rules against a real server.
 
-### v0.3: CLI and MCP
+### v0.3: MCP
 
-A headless MCP server for designing and testing circuits. Still to do: a `wireyard` command-line tool and build guide export.
+An MCP server for designing and testing circuits. It can also change the circuit open in the desktop app while you watch.
 
-### v0.4: Web and sharing
+### v0.4: Build guide
+
+Export a finished circuit as a guide for building it in game: the parts to bring, what to set on each one, and every wire. The app also tells you when a new version is out.
+
+### v0.5: Web and sharing
 
 A web version on GitHub Pages, with share links and codes.
-
-### v0.5: Live MCP
-
-AI tools can change the circuit open in the desktop app while you watch. Still to do: optimisers, and badges on values that haven't been checked in game.
 
 ### v1.0: Stable
 
