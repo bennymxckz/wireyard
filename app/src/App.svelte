@@ -2,6 +2,7 @@
     import { SvelteFlowProvider } from '@xyflow/svelte';
     import { onMount, untrack } from 'svelte';
     import Canvas from './lib/Canvas.svelte';
+    import Checks from './lib/Checks.svelte';
     import Inspector from './lib/Inspector.svelte';
     import PartsPanel from './lib/PartsPanel.svelte';
     import SettingsDialog from './lib/SettingsDialog.svelte';
@@ -57,6 +58,7 @@
         <Canvas />
         <div class="side">
             <Inspector />
+            <Checks />
             <Warnings />
         </div>
         <StatusBar />

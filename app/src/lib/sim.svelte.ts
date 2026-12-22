@@ -28,6 +28,8 @@ export interface Snapshot {
     parts: Record<string, PartState>;
     /** Most serious first. */
     warnings: Warning[];
+    /** Whether each check holds, or `null` if it can't be tested. */
+    checks: (boolean | null)[];
 }
 
 export const speeds = [1, 2, 5, 10];
@@ -39,7 +41,13 @@ export const cutReasons: Record<Cut, string> = {
 };
 
 class Sim {
-    snapshot = $state.raw<Snapshot>({ ticks: 0, settled: true, parts: {}, warnings: [] });
+    snapshot = $state.raw<Snapshot>({
+        ticks: 0,
+        settled: true,
+        parts: {},
+        warnings: [],
+        checks: [],
+    });
     errors = $state.raw<string[]>([]);
     playing = $state(true);
     speed = $state(1);
