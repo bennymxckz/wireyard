@@ -51,7 +51,9 @@ Parts without a layout position are placed by the editor, so a hand-written file
 A check says what should be true of the circuit. The editor shows whether each one passes as the
 simulation runs. There are two kinds:
 
-- A part's state: `lamp on`, `lamp off` or `bat charging`.
+- A part's state: `lamp on`, `lamp off` or `bat charging`. A battery is charging while it stores
+  more (80% of what comes in) than it gives out, so breaking even fails; a full one is judged as if
+  it had room.
 - The power at a port: `br.out >= 10`, using `=`, `<`, `<=`, `>` or `>=` and a whole number of rW.
 
 To add one in the editor, select a part and click the plus next to a live reading. You can then

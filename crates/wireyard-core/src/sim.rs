@@ -673,12 +673,12 @@ impl Simulation {
     /// every battery. A battery whose output should change is queued.
     fn run_batteries(&mut self) {
         let second = self.ticks % TICKS_PER_SECOND == 0;
-        // Every battery's usage is read before any charge changes, so the
+        // Every battery's rates are read before any charge changes, so the
         // result doesn't depend on the order batteries are processed in.
-        let usages: Vec<u32> = if second {
+        let rates: Vec<(u64, u64)> = if second {
             self.batteries
                 .iter()
-                .map(|&i| self.active_usage(i))
+                .map(|&i| self.charge_rates(i))
                 .collect()
         } else {
             Vec::new()
@@ -690,18 +690,11 @@ impl Simulation {
                 continue;
             };
             battery.cooldown = battery.cooldown.saturating_sub(1);
-            if second {
-                let usage = usages.get(k).copied().unwrap_or(0);
+            if let Some(&(stored, drained)) = rates.get(k) {
                 // A full battery takes nothing in, so one that is also in use
                 // dips below full and charges again the next second.
-                let taken = if battery.charge < battery.capacity {
-                    part.inputs[0].min(battery.output * CHARGE_RATE_FACTOR)
-                } else {
-                    0
-                };
-                let gained = u64::from(taken) * CHARGE_KEPT_PER_MILLE;
-                let drained = if part.outputs[0] > 0 {
-                    u64::from(usage) * 1_000
+                let gained = if battery.charge < battery.capacity {
+                    stored
                 } else {
                     0
                 };
@@ -739,6 +732,25 @@ impl Simulation {
                 }
             }
         }
+    }
+
+    /// What the battery stores each second while it has room, and what it gives
+    /// out, in thousandths of a rW·s.
+    fn charge_rates(&self, battery: usize) -> (u64, u64) {
+        let part = &self.parts[battery];
+        let Logic::Battery(b) = part.logic else {
+            return (0, 0);
+        };
+        let taken = part.inputs[0].min(b.output * CHARGE_RATE_FACTOR);
+        let usage = if part.outputs[0] > 0 {
+            self.active_usage(battery)
+        } else {
+            0
+        };
+        (
+            u64::from(taken) * CHARGE_KEPT_PER_MILLE,
+            u64::from(usage) * 1_000,
+        )
     }
 
     /// The battery's Active Usage: what the powered parts downstream of `out` use,
@@ -910,11 +922,11 @@ impl Simulation {
                 State::On => self.is_on(part),
                 State::Off => self.is_on(part).map(|on| !on),
                 State::Charging => {
-                    let part = &self.parts[*self.index.get(part)?];
-                    match part.logic {
-                        Logic::Battery(b) => Some(part.inputs[0] > 0 && b.charge < b.capacity),
-                        _ => None,
-                    }
+                    let part = *self.index.get(part)?;
+                    self.parts[part].is_battery().then(|| {
+                        let (stored, drained) = self.charge_rates(part);
+                        stored > drained
+                    })
                 }
             },
             Check::Power {
@@ -3038,5 +3050,52 @@ mod tests {
         sim.flip("sw");
         sim.settle(100).unwrap();
         assert_eq!(results(&sim), [no, yes, no, no, no, None, None]);
+    }
+
+    /// A medium battery storing 32 of the 40 rW it gets, with 30 rW of lights
+    /// and `extra` on it.
+    fn battery_under_load(charge: i64, extra: &[&str]) -> Simulation {
+        let mut c = Circuit::new();
+        generator(&mut c, "gen", 40);
+        battery(&mut c, "bat", "medium_battery", charge);
+        c.connect("gen.out1".parse().unwrap(), "bat.in".parse().unwrap())
+            .unwrap();
+        let mut from = "bat".to_owned();
+        for (i, kind) in ["search_light"; 3].iter().chain(extra).enumerate() {
+            let id = format!("light{i}");
+            c.add_part(&id, *kind).unwrap();
+            c.connect(Port::new(from, "out"), Port::new(&id, "in"))
+                .unwrap();
+            from = id;
+        }
+        settled(&c)
+    }
+
+    #[test]
+    fn charging_means_storing_more_than_is_used() {
+        let charging = "bat charging".parse().unwrap();
+        for (extra, passes, change) in [
+            (&[][..], true, 2.0),
+            (&["ceiling_light"], false, 0.0),
+            (&["ceiling_light", "ceiling_light"], false, -2.0),
+        ] {
+            let mut sim = battery_under_load(100, extra);
+            let before = charge_seconds(&sim, "bat");
+            assert_eq!(sim.check(&charging), Some(passes), "{change} rW");
+            run(&mut sim, TICKS_PER_SECOND);
+            assert_eq!(charge_seconds(&sim, "bat") - before, change);
+        }
+    }
+
+    #[test]
+    fn charging_judges_a_full_battery_as_if_it_had_room() {
+        let charging = "bat charging".parse().unwrap();
+        for (extra, passes) in [(&[][..], true), (&["ceiling_light"; 2], false)] {
+            let mut sim = battery_under_load(9_000, extra);
+            for _ in 0..3 * TICKS_PER_SECOND {
+                assert_eq!(sim.check(&charging), Some(passes));
+                sim.tick();
+            }
+        }
     }
 }

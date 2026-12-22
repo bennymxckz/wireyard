@@ -285,7 +285,7 @@ As text, a circuit is TOML in the `.wyc` format:
     light = {{ type = "simple_light" }}
     bat = {{ type = "small_battery", charge = 0 }}
 
-Checks say what should stay true, and are tested whenever the circuit runs. As text they are a list above `[parts]`: `checks = ["light on", "bat charging", "br.out >= 10"]`."#
+Checks say what should stay true, and are tested whenever the circuit runs. As text they are a list above `[parts]`: `checks = ["light on", "bat charging", "br.out >= 10"]`. `bat charging` passes while the battery stores more (80% of what comes in) than it gives out; breaking even fails, and a full battery is judged as if it had room."#
     )
 }
 
