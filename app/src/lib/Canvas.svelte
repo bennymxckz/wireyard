@@ -10,7 +10,7 @@
         type NodeTypes,
         type EdgeTypes,
     } from '@xyflow/svelte';
-    import { invoke } from '@tauri-apps/api/core';
+    import { invoke } from '$platform';
     import { untrack } from 'svelte';
     import ContextMenu, { type MenuItem } from './ContextMenu.svelte';
     import Icon from './Icon.svelte';

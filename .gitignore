@@ -2,6 +2,8 @@
 /dist/
 node_modules/
 /app/dist/
+/app/dist-web/
+/app/src/platform/engine/
 /app/src-tauri/gen/
 
 # Editors and OS

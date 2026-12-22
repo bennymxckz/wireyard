@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { picture } from './catalog';
     import type { NodeStyle } from './settings.svelte';
 
     let { design, powered }: { design: NodeStyle; powered: boolean } = $props();
@@ -7,7 +8,7 @@
 <!-- A small still of `PartNode`, on a wire that has power if the design is in use. -->
 <div class="canvas" class:powered aria-hidden="true">
     <div class="part {design}">
-        <div class="pic"><img src="/parts/auto_turret.webp" alt="" draggable="false" /></div>
+        <div class="pic"><img src={picture('auto_turret')} alt="" draggable="false" /></div>
         <div class="body">
             <div class="name">Auto Turret</div>
             <div class="ports">in 11</div>

@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "engine": "node scripts/build-engine.mjs",
+    "build:web": "vite build --mode web",
     "check": "svelte-check --tsconfig ./tsconfig.json",
+    "check:web": "svelte-check --tsconfig ./tsconfig.web.json",
     "tauri": "tauri",
     "format": "prettier --write .",
     "lint": "prettier --check .",

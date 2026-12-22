@@ -1,3 +1,4 @@
+import { desktop } from '$platform';
 import { MediaQuery } from 'svelte/reactivity';
 import type { IconName } from './icons';
 
@@ -18,14 +19,20 @@ export const nodeStyles = [
 
 export type NodeStyle = (typeof nodeStyles)[number]['id'];
 
-export const settingsPages: {
+interface SettingsPage {
     id: 'appearance' | 'mcp' | 'updates';
     name: string;
     icon: IconName;
-}[] = [
-    { id: 'appearance', name: 'Appearance', icon: 'theme' },
+}
+
+const desktopPages: SettingsPage[] = [
     { id: 'mcp', name: 'MCP', icon: 'plug' },
     { id: 'updates', name: 'Updates', icon: 'download' },
+];
+
+export const settingsPages: SettingsPage[] = [
+    { id: 'appearance', name: 'Appearance', icon: 'theme' },
+    ...(desktop ? desktopPages : []),
 ];
 
 interface Stored {
@@ -54,7 +61,7 @@ class Settings {
     #stored = $state(load());
     #systemLight = new MediaQuery('(prefers-color-scheme: light)');
     open = $state(false);
-    page = $state<(typeof settingsPages)[number]['id']>('appearance');
+    page = $state<SettingsPage['id']>('appearance');
 
     get theme() {
         return this.#stored.theme;
