@@ -1,0 +1,9 @@
+name = "The filter outputs start 5 s after a conveyor does"
+circuit = "conveyor-filter.wyc"
+duration = 16
+actions = [
+    { at = 0.5, part = "on", action = "output", value = 5 },
+    { at = 8, part = "power", action = "output", value = 0 },
+    { at = 9, part = "power", action = "output", value = 20 },
+    { at = 15, part = "off", action = "output", value = 5 },
+]

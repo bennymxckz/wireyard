@@ -1,0 +1,37 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Audio wires carry the power each part leaves"
+wires = [
+    "power.out1 -> boom.in",
+    "toggle.out1 -> boom.toggle",
+    "boom.out -> s1.in",
+    "s1.out -> sound.in",
+    "sound.out -> laser.in",
+    "laser.out -> s2.in",
+    "power.out2 -> mic.in",
+    "mic.out -> s3.in",
+    "power.out3 -> call.in",
+    "call.out -> l1.in",
+    "direct.out1 -> quiet.in",
+    "quiet.out -> l2.in",
+    "direct.out2 -> s4.in",
+    "s4.out -> s5.in",
+]
+
+[parts]
+boom = { type = "boom_box", running = 0 }
+call = { type = "telephone", ringing = 1 }
+direct = { type = "test_generator", output = 3 }
+l1 = { type = "simple_light" }
+l2 = { type = "simple_light" }
+laser = { type = "laser_light" }
+mic = { type = "microphone_stand" }
+power = { type = "test_generator", output = 20 }
+quiet = { type = "telephone" }
+s1 = { type = "connected_speaker" }
+s2 = { type = "connected_speaker" }
+s3 = { type = "connected_speaker" }
+s4 = { type = "sound_light" }
+s5 = { type = "laser_light" }
+sound = { type = "sound_light" }
+toggle = { type = "test_generator", output = 0 }

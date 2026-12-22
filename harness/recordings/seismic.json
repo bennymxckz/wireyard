@@ -1,6 +1,6 @@
 {"status":"done","responsetime":0.1,"targetFrameRate":100,"game":"2638.291.1","samples":[
-{"t":0.0,"frame":198335,"values":{"gen.out1":5,"gen.out2":5,"gen.out3":5,"gen:on":0,"gen:powered":0,"sensor.in":5,"sensor.out":0,"sensor:on":0,"sensor:powered":1}},
-{"t":0.5004883,"frame":198385,"values":{"sensor.out":3,"sensor:on":1}},
-{"t":5.01464844,"frame":198835,"values":{"sensor.out":0,"sensor:on":0}}],"events":[
-{"t":0.500244141,"frame":198385,"part":"sensor","action":"press","value":0},
-{"t":2.00048828,"frame":198534,"part":"sensor","action":"press","value":0}]}
+{"t":0.0000610351563,"frame":87734,"values":{"gen.out1":5,"gen.out2":5,"gen.out3":5,"gen:on":0,"gen:powered":0,"sensor.in":5,"sensor.out":0,"sensor:on":0,"sensor:powered":1}},
+{"t":0.5014038,"frame":87784,"values":{"sensor.out":3,"sensor:on":1}},
+{"t":5.01355,"frame":88234,"values":{"sensor.out":0,"sensor:on":0}}],"events":[
+{"t":0.5012207,"frame":87784,"part":"sensor","action":"press","value":0},
+{"t":2.001831,"frame":87934,"part":"sensor","action":"press","value":0}]}

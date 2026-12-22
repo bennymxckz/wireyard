@@ -49,6 +49,8 @@ namespace Oxide.Plugins
             public int? frequency;
             public string door;
             public bool running;
+            public bool moving;
+            public bool ringing;
             public string parent;
         }
 
@@ -98,6 +100,7 @@ namespace Oxide.Plugins
         private class Run
         {
             public Script script;
+            public List<EntitySpec> stopped = new List<EntitySpec>();
             public Dictionary<string, IOEntity> parts = new Dictionary<string, IOEntity>();
             public List<BaseEntity> spawned = new List<BaseEntity>();
             public Trace trace = new Trace();
@@ -157,7 +160,6 @@ namespace Oxide.Plugins
                 return;
             }
 
-            timer.Once(script.settle / 2f, () => StartMachines(run));
             timer.Once(script.settle, () => Begin(run));
             arg.ReplyWith(JsonConvert.SerializeObject(new { run = id, status = "running" }));
         }
@@ -194,8 +196,8 @@ namespace Oxide.Plugins
                 type = io.GetType().Name,
                 bases = Bases(io.GetType()),
                 consumption = io.ConsumptionAmount(),
-                inputs = io.inputs.Select(s => s.niceName),
-                outputs = io.outputs.Select(s => s.niceName),
+                inputs = io.inputs.Select(s => new { name = s.niceName, kind = s.type.ToString() }),
+                outputs = io.outputs.Select(s => new { name = s.niceName, kind = s.type.ToString() }),
             }));
         }
 
@@ -272,26 +274,32 @@ namespace Oxide.Plugins
             {
                 var from = run.parts[wire.from];
                 var to = run.parts[wire.to];
-                var output = from.outputs[wire.output];
-                var input = to.inputs[wire.input];
-                output.connectedTo.Set(to);
-                output.connectedToSlot = wire.input;
-                output.connectedTo.Init();
-                output.linePoints = new[]
-                {
-                    output.handlePosition,
-                    from.transform.InverseTransformPoint(to.transform.TransformPoint(input.handlePosition)),
-                };
-                input.connectedTo.Set(from);
-                input.connectedToSlot = wire.output;
-                input.connectedTo.Init();
+                Connect(from, wire.output, to, wire.input);
             }
 
+            run.stopped = script.entities.Where(e => e.running).ToList();
             foreach (var io in run.parts.Values)
             {
                 io.MarkDirtyForceUpdateOutputs();
                 io.SendNetworkUpdate();
             }
+        }
+
+        private static void Connect(IOEntity from, int outputSlot, IOEntity to, int inputSlot)
+        {
+            var output = from.outputs[outputSlot];
+            var input = to.inputs[inputSlot];
+            output.connectedTo.Set(to);
+            output.connectedToSlot = inputSlot;
+            output.connectedTo.Init();
+            output.linePoints = new[]
+            {
+                output.handlePosition,
+                from.transform.InverseTransformPoint(to.transform.TransformPoint(input.handlePosition)),
+            };
+            input.connectedTo.Set(from);
+            input.connectedToSlot = outputSlot;
+            input.connectedTo.Init();
         }
 
         private static BaseEntity Spawn(Run run, string prefab, Vector3 position)
@@ -349,6 +357,12 @@ namespace Oxide.Plugins
                 }
                 counter.SetFlag(BaseEntity.Flags.Reserved2, spec.passthrough == 1);
             }
+            if (spec.moving && io is IndustrialConveyor conveyor)
+                Supply(run, conveyor, position);
+            if (spec.ringing && io is Telephone phone)
+                typeof(PhoneController)
+                    .GetProperty("serverState", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+                    .SetValue(phone.Controller, Telephone.CallState.Ringing);
             if (spec.parent != null)
                 io.SetParent(Spawn(run, spec.parent, position), worldPositionStays: true);
             if (spec.door != null && io is DoorManipulator manipulator)
@@ -360,21 +374,38 @@ namespace Oxide.Plugins
             }
         }
 
-        /// Sets the machines that should be working to work, which takes power.
+        /// Gives a conveyor a box of items to move.
+        private static void Supply(Run run, IndustrialConveyor conveyor, Vector3 position)
+        {
+            var box = (StorageContainer)Spawn(run, "box.wooden.large", position + Vector3.back);
+            box.inventory.AddItem(ItemManager.FindItemDefinition("wood"), 5000);
+            var adaptor = (IOEntity)Spawn(run, "storageadaptor.deployed", position + Vector3.back);
+            adaptor.SetParent(box, worldPositionStays: true);
+            Connect(adaptor, 0, conveyor, 0);
+            conveyor.OnIndustrialNetworkChanged();
+        }
+
+        /// Starts the machines that should be running once they have power.
         private static void StartMachines(Run run)
         {
-            foreach (var spec in run.script.entities.Where(e => e.running))
+            foreach (var spec in run.stopped.Where(e => run.parts[e.id].IsPowered()).ToList())
             {
+                run.stopped.Remove(spec);
                 var io = run.parts[spec.id];
-                if (io is IndustrialConveyor conveyor) conveyor.SetSwitch(true);
-                if (io is IndustrialCrafter crafter) crafter.SetSwitch(true);
-                if (io is DeployableBoomBox boomBox) boomBox.BoxController.ServerTogglePlay(true);
+                SetRunning(io, true);
                 if (io.GetParentEntity() is ComputerStation station)
                 {
                     var player = Spawn(run, "player", io.transform.position) as BasePlayer;
                     station.MountPlayer(player);
                 }
             }
+        }
+
+        private static void SetRunning(IOEntity io, bool running)
+        {
+            if (io is IndustrialConveyor conveyor) conveyor.SetSwitch(running);
+            if (io is IndustrialCrafter crafter) crafter.SetSwitch(running);
+            if (io is DeployableBoomBox boomBox) boomBox.BoxController.ServerTogglePlay(running);
         }
 
         private void Begin(Run run)
@@ -413,6 +444,7 @@ namespace Oxide.Plugins
                 case "switch":
                     (io as ElectricSwitch)?.SetSwitch(action.value != 0);
                     (io as FuelGenerator)?.SetGeneratorState(action.value != 0);
+                    SetRunning(io, action.value != 0);
                     break;
                 case "detect":
                     if (io is BaseDetector detector)
@@ -482,9 +514,12 @@ namespace Oxide.Plugins
 
         private void SampleAll()
         {
-            foreach (var run in runs.Values)
-                if (run.start >= 0f && run.trace.status == "running")
+            foreach (var run in runs.Values.Where(r => r.trace.status == "running"))
+            {
+                StartMachines(run);
+                if (run.start >= 0f)
                     SampleRun(run);
+            }
         }
 
         private static void SampleRun(Run run)

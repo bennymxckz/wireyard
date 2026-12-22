@@ -404,13 +404,14 @@ source = "https://rustrician.io/handbook/"
 [parts.neon_sign_medium_animated]
 name = "Medium Animated Neon Sign"
 category = "consumer"
-behavior = "consumer"
-inputs = ["in"]
+behavior = "animated_sign"
+inputs = ["in", "frame1", "frame2", "frame3"]
 outputs = ["out"]
-labels = { out = "Passthrough" }
+labels = { frame1 = "Frame 1", frame2 = "Frame 2", frame3 = "Frame 3", out = "Passthrough" }
 consumption = 5
 confidence = "verified"
 source = "https://rustrician.io/handbook/"
+notes = "Power at a frame input picks the frame it shows. The passthrough gives what is left of the input that changed last, so a frame input losing power cuts it until another input changes."
 
 [parts.neon_sign_large]
 name = "Large Neon Sign"
@@ -426,13 +427,14 @@ source = "https://rustrician.io/handbook/"
 [parts.neon_sign_large_animated]
 name = "Large Animated Neon Sign"
 category = "consumer"
-behavior = "consumer"
-inputs = ["in"]
+behavior = "animated_sign"
+inputs = ["in", "frame1", "frame2", "frame3", "frame4", "frame5"]
 outputs = ["out"]
-labels = { out = "Passthrough" }
+labels = { frame1 = "Frame 1", frame2 = "Frame 2", frame3 = "Frame 3", frame4 = "Frame 4", frame5 = "Frame 5", out = "Passthrough" }
 consumption = 7
 confidence = "verified"
 source = "https://rustrician.io/handbook/"
+notes = "Power at a frame input picks the frame it shows. The passthrough gives what is left of the input that changed last, so a frame input losing power cuts it until another input changes."
 
 [parts.deluxe_christmas_lights]
 name = "Deluxe Christmas Lights"
@@ -576,11 +578,13 @@ notes = "Opens or closes when `open` or `close` changes to a value above 0, whil
 name = "Elevator"
 category = "consumer"
 behavior = "consumer"
-inputs = ["in"]
+inputs = ["in", "call1", "call2"]
+controls = ["call1", "call2"]
+labels = { call1 = "Call Elevator 1", call2 = "Call Elevator 2" }
 consumption = 5
 confidence = "verified"
 source = "https://rustrician.io/handbook/"
-notes = "One powered floor runs the whole shaft."
+notes = "One powered floor runs the whole shaft. The call inputs bring the lift to this floor and use no power."
 
 [parts.modular_car_lift]
 name = "Modular Car Lift"
@@ -603,26 +607,30 @@ source = "https://rustrician.io/handbook/"
 [parts.industrial_conveyor]
 name = "Industrial Conveyor"
 category = "consumer"
-behavior = "consumer"
-inputs = ["in"]
-outputs = ["out"]
-labels = { out = "Passthrough" }
+behavior = "conveyor"
+inputs = ["in", "on", "off"]
+controls = ["on", "off"]
+outputs = ["out", "fail", "pass"]
+labels = { on = "Turn On", off = "Turn Off", out = "Passthrough", fail = "Filter Fail", pass = "Filter Pass" }
 consumption = 1
 params.running = { default = 1, min = 0, max = 1 }
+params.moving = { default = 0, min = 0, max = 1 }
 confidence = "verified"
 source = "https://rustrician.io/handbook/"
-notes = "Only drains a battery while it is turned on, which `running` stands in for."
+notes = "Only drains a battery while it is turned on, and `running` is whether it starts out on. It carries on where it left off after losing power. The filter outputs give 1 rW, starting 5 s after it is turned on or gets power back: `pass` while it finds items to move and `fail` while it finds none, which `moving` stands in for."
 
 [parts.industrial_crafter]
 name = "Industrial Crafter"
 category = "consumer"
-behavior = "consumer"
-inputs = ["in"]
+behavior = "appliance"
+inputs = ["in", "toggle", "on", "off"]
+controls = ["toggle", "on", "off"]
+labels = { toggle = "Toggle", on = "Turn On", off = "Turn Off" }
 consumption = 1
 params.running = { default = 1, min = 0, max = 1 }
 confidence = "verified"
 source = "https://rust.facepunch.com/news/waves-of-change"
-notes = "Only drains a battery while it is turned on, which `running` stands in for. It has no passthrough."
+notes = "Only drains a battery while it is turned on, and `running` is whether it starts out on. Losing power turns it off until it is turned on again. It has no passthrough."
 
 [parts.water_pump]
 name = "Water Pump"
@@ -637,13 +645,15 @@ notes = "Its only output carries water, so it has no electrical passthrough."
 [parts.fluid_switch]
 name = "Fluid Switch & Pump"
 category = "consumer"
-behavior = "consumer"
-inputs = ["in"]
-labels = { in = "Pump Power" }
+behavior = "fluid_switch"
+inputs = ["in", "toggle"]
+controls = ["toggle"]
+labels = { in = "Pump Power", toggle = "Toggle" }
 consumption = 0
-confidence = "unverified"
+params.on = { default = 0, min = 0, max = 1 }
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
-notes = "Power goes into its Pump Power input and it has no electrical output. In game it only runs with water flowing through it; Wireyard doesn't model fluids, so it shows as on whenever it has power."
+notes = "Uses no power. It lets fluid through while it is on: `toggle` turns it on when it gets power and off when it loses it, and `on` is how it starts. Its pump runs while Pump Power has any power."
 
 [parts.storage_adaptor]
 name = "Storage Adaptor"
@@ -889,64 +899,75 @@ name = "Laser Light"
 category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
-labels = { in = "Power/Audio In" }
+outputs = ["out"]
+labels = { in = "Power/Audio In", out = "Audio Passthrough" }
 consumption = 1
 confidence = "verified"
 source = "https://wiki.rustclash.com/item/laser-light"
-notes = "Draw and slots read from a local server. Its other output carries audio, not power."
+notes = "The audio wire carries power: the output gives what is left after the 1 rW it uses."
 
 [parts.sound_light]
 name = "Sound Light"
 category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
-labels = { in = "Power/Audio In" }
+outputs = ["out"]
+labels = { in = "Power/Audio In", out = "Audio Passthrough" }
 consumption = 1
 confidence = "verified"
 source = "https://wiki.rustclash.com/item/sound-light"
-notes = "Draw and slots read from a local server. Its other output carries audio, not power."
+notes = "The audio wire carries power: the output gives what is left after the 1 rW it uses."
 
 [parts.boom_box]
 name = "Boom Box"
 category = "consumer"
-behavior = "consumer"
-inputs = ["in"]
+behavior = "appliance"
+inputs = ["in", "toggle"]
+controls = ["toggle"]
+outputs = ["out"]
+labels = { toggle = "Toggle Play", out = "Audio Out" }
 consumption = 10
 params.running = { default = 1, min = 0, max = 1 }
 confidence = "verified"
 source = "https://wiki.rustclash.com/item/boom-box"
-notes = "Only drains a battery while it plays, which `running` stands in for. Its Toggle Play input and audio output carry no power and are not modeled."
+notes = "Plays while `toggle` has power, or once a player starts it, and `running` is whether it starts out playing. While it plays it uses 10 rW and gives the rest on its audio output. Losing power stops it until it is started again."
 
 [parts.connected_speaker]
 name = "Connected Speaker"
 category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
-labels = { in = "Power/Audio In" }
+outputs = ["out"]
+labels = { in = "Power/Audio In", out = "Audio Passthrough" }
 consumption = 1
 confidence = "verified"
 source = "https://wiki.rustclash.com/item/connected-speaker"
-notes = "Draw and slots read from a local server. Its other output carries audio, not power."
+notes = "The audio wire carries power: the output gives what is left after the 1 rW it uses."
 
 [parts.telephone]
 name = "Telephone"
 category = "consumer"
-behavior = "consumer"
+behavior = "telephone"
 inputs = ["in"]
+outputs = ["out"]
+labels = { out = "Call Passthrough" }
 consumption = 1
+params.ringing = { default = 0, min = 0, max = 1 }
 confidence = "verified"
 source = "https://wiki.rustclash.com/item/telephone"
-notes = "Draw and slots read from a local server. Its other output passes calls, not power."
+notes = "Passes on what is left of its power only while it rings or is in a call, which `ringing` stands in for."
 
 [parts.microphone_stand]
 name = "Microphone Stand"
 category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
+outputs = ["out"]
+labels = { out = "Audio Out" }
 consumption = 5
 confidence = "verified"
 source = "https://wiki.rustclash.com/item/microphone-stand"
-notes = "Draw and slots read from a local server. Its other output carries audio, not power."
+notes = "The audio wire carries power: the output gives what is left after the 5 rW it uses, whether or not anyone is speaking."
 
 [parts.tesla_coil]
 name = "Tesla Coil"

@@ -1,0 +1,23 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "The filter outputs start 5 s after a conveyor does"
+wires = [
+    "power.out1 -> moving.in",
+    "power.out2 -> idle.in",
+    "on.out1 -> moving.on",
+    "off.out1 -> moving.off",
+    "off.out2 -> idle.off",
+    "moving.pass -> l1.in",
+    "moving.fail -> l2.in",
+    "idle.fail -> l3.in",
+]
+
+[parts]
+idle = { type = "industrial_conveyor", running = 1 }
+l1 = { type = "simple_light" }
+l2 = { type = "simple_light" }
+l3 = { type = "simple_light" }
+moving = { type = "industrial_conveyor", running = 0, moving = 1 }
+off = { type = "test_generator", output = 0 }
+on = { type = "test_generator", output = 0 }
+power = { type = "test_generator", output = 20 }

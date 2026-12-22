@@ -97,7 +97,11 @@ pub struct Entity {
     pub frequency: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub door: Option<&'static str>,
+    /// Turned on as soon as it gets power.
     pub running: bool,
+    /// Has items to move.
+    pub moving: bool,
+    pub ringing: bool,
     /// What the part is attached to.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parent: Option<&'static str>,
@@ -230,8 +234,15 @@ fn wired_prefab(kind: &str) -> Option<&'static str> {
 #[derive(Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct PartFacts {
     pub consumption: u32,
-    pub inputs: Vec<String>,
-    pub outputs: Vec<String>,
+    pub inputs: Vec<Slot>,
+    pub outputs: Vec<Slot>,
+}
+
+#[derive(Debug, PartialEq, Eq, Deserialize, Serialize)]
+pub struct Slot {
+    pub name: String,
+    /// What it carries: `Electric`, `Fluidic` or `Industrial`.
+    pub kind: String,
 }
 
 /// Where a part in the catalog isn't what the game says it is.
@@ -246,7 +257,8 @@ pub fn differences(kind: &str, spec: &PartSpec, game: &PartFacts) -> Vec<String>
     }
     let (inputs, outputs) = slots(kind, &spec.inputs, &spec.outputs);
     for (ours, theirs) in [(inputs, &game.inputs), (outputs, &game.outputs)] {
-        if ours.len() != theirs.len() {
+        let modelled = ours.iter().map(|port| !port.is_empty());
+        if !modelled.eq(theirs.iter().map(|slot| slot.kind == "Electric")) {
             differences.push(format!("{kind} has {theirs:?} in game, not {ours:?}"));
         }
     }
@@ -267,18 +279,18 @@ fn slots(kind: &str, inputs: &[String], outputs: &[String]) -> (Vec<String>, Vec
     match kind {
         "storage_adaptor" => (names(&["", "in"]), names(&["", "out"])),
         "water_pump" => (inputs.to_vec(), names(&[""])),
-        "fluid_switch" => (names(&["", "", "in"]), names(&[""])),
+        "fluid_switch" => (names(&["", "toggle", "in"]), names(&[""])),
         "powered_water_purifier" => (names(&["", "in"]), outputs.to_vec()),
-        "elevator" => (names(&["", "", "in"]), outputs.to_vec()),
-        "industrial_conveyor" => (names(&["", "in", "", ""]), names(&["", "out", "", ""])),
-        "industrial_crafter" => (names(&["", "in", "", "", "", ""]), names(&["", ""])),
-        "neon_sign_medium_animated" => (names(&["in", "", "", ""]), outputs.to_vec()),
-        "neon_sign_large_animated" => (names(&["in", "", "", "", "", ""]), outputs.to_vec()),
-        "boom_box" => (names(&["in", ""]), names(&[""])),
+        "elevator" => (names(&["call1", "call2", "in"]), outputs.to_vec()),
+        "industrial_conveyor" => (
+            names(&["", "in", "on", "off"]),
+            names(&["", "out", "fail", "pass"]),
+        ),
+        "industrial_crafter" => (
+            names(&["", "in", "toggle", "", "on", "off"]),
+            names(&["", ""]),
+        ),
         "hopper" => (names(&["in", ""]), names(&[""])),
-        "laser_light" | "sound_light" | "connected_speaker" | "telephone" | "microphone_stand" => {
-            (inputs.to_vec(), names(&[""]))
-        }
         _ => (inputs.to_vec(), outputs.to_vec()),
     }
 }
@@ -318,8 +330,7 @@ impl Case {
                 output: param("output"),
                 amount: param("amount"),
                 charge: param("charge"),
-                on: matches!(spec.behavior, Behavior::Switch | Behavior::FuelGenerator)
-                    .then(|| param("on") == Some(1)),
+                on: param("on").map(|on| on == 1),
                 level: param("level"),
                 length: param("length"),
                 target: param("target"),
@@ -329,6 +340,8 @@ impl Case {
                 frequency: param("frequency"),
                 door: matches!(spec.behavior, Behavior::Door).then_some(DOOR),
                 running: param("running") == Some(1),
+                moving: param("moving") == Some(1),
+                ringing: param("ringing") == Some(1),
                 parent: (part.kind == "storage_adaptor").then_some(BOX),
             });
         }
@@ -373,9 +386,15 @@ pub fn signals(file: &CircuitFile, catalog: &Catalog) -> Vec<String> {
             signals.push(format!("{id}.{output}"));
         }
         let state = match spec.behavior {
-            Behavior::Consumer | Behavior::SamSite => Some("powered"),
+            Behavior::Consumer
+            | Behavior::SamSite
+            | Behavior::AnimatedSign
+            | Behavior::Telephone => Some("powered"),
             Behavior::Door => Some("open"),
             Behavior::Switch
+            | Behavior::Appliance
+            | Behavior::Conveyor
+            | Behavior::FluidSwitch
             | Behavior::AutoTurret
             | Behavior::Rand
             | Behavior::Seismic

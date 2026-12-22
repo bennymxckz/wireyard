@@ -57,6 +57,15 @@ since what they put out doesn't depend on what they're given.
 Inputs that only switch a part, like `set` or `block`, react when power arrives, not while it
 stays on.
 
+## Machines and audio
+
+Boom boxes, conveyors and crafters only work, and only drain a battery, while they are turned on.
+A boom box or crafter that loses power stays off until it is turned on again. A conveyor carries
+on by itself.
+
+Audio wires carry power. A boom box that is playing gives what is left of its input on its audio
+output, and each speaker or light takes 1 rW and passes on the rest.
+
 ## Batteries
 
 | Battery | Output | Capacity |

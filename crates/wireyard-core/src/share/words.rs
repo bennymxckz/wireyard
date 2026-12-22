@@ -138,6 +138,18 @@ pub const WORDS: &[&str] = &[
     "snow_machine",
     "fogger",
     "cable_tunnel",
-    // Added in 0.5.
+    // Added in 0.4.1.
     "running",
+    // Added in 0.5.
+    "call1",
+    "call2",
+    "fail",
+    "frame1",
+    "frame2",
+    "frame3",
+    "frame4",
+    "frame5",
+    "moving",
+    "pass",
+    "ringing",
 ];
