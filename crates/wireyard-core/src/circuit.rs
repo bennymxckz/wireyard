@@ -50,7 +50,10 @@ impl Circuit {
         kind: impl Into<String>,
     ) -> Result<&mut Part, CircuitError> {
         let id = id.into();
-        if id.is_empty() || id.contains(['.', ' ']) {
+        if id.is_empty()
+            || id.contains(|c: char| c == '.' || c.is_whitespace())
+            || id.contains("->")
+        {
             return Err(CircuitError::InvalidId(id));
         }
         if self.parts.contains_key(&id) {
@@ -220,7 +223,7 @@ impl fmt::Display for Wire {
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum CircuitError {
-    #[error("`{0}` is not a valid part id (it can't be empty or contain dots or spaces)")]
+    #[error("`{0}` is not a valid part id (it can't be empty or contain dots, spaces or `->`)")]
     InvalidId(String),
     #[error("`{0}` is not a port; write it as `part.port`")]
     InvalidPort(String),
@@ -292,10 +295,12 @@ mod tests {
             circuit.add_part("gen", "splitter").err(),
             Some(CircuitError::DuplicatePart("gen".into()))
         );
-        assert!(matches!(
-            circuit.add_part("a.b", "splitter"),
-            Err(CircuitError::InvalidId(_))
-        ));
+        for id in ["", "a.b", "a b", "a\tb", "a->b"] {
+            assert_eq!(
+                circuit.add_part(id, "splitter").err(),
+                Some(CircuitError::InvalidId(id.into()))
+            );
+        }
     }
 
     #[test]
