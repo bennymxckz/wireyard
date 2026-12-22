@@ -1,0 +1,31 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Decorative lights"
+wires = [
+    "g1.out1 -> flasher_light.in",
+    "g2.out1 -> siren_light.in",
+    "g3.out1 -> industrial_light.in",
+    "g4.out1 -> chandelier.in",
+    "g5.out1 -> deluxe_christmas_lights.in",
+    "g6.out1 -> fairy_lights.in",
+    "g7.out1 -> spot_light.in",
+    "g8.out1 -> search_light.in",
+]
+
+[parts]
+chandelier = { type = "chandelier" }
+deluxe_christmas_lights = { type = "deluxe_christmas_lights" }
+fairy_lights = { type = "fairy_lights" }
+flasher_light = { type = "flasher_light" }
+g1 = { type = "test_generator", output = 0 }
+g2 = { type = "test_generator", output = 0 }
+g3 = { type = "test_generator", output = 0 }
+g4 = { type = "test_generator", output = 0 }
+g5 = { type = "test_generator", output = 0 }
+g6 = { type = "test_generator", output = 0 }
+g7 = { type = "test_generator", output = 0 }
+g8 = { type = "test_generator", output = 0 }
+industrial_light = { type = "industrial_light" }
+search_light = { type = "search_light" }
+siren_light = { type = "siren_light" }
+spot_light = { type = "spot_light" }

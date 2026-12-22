@@ -1,0 +1,22 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Cameras and alarms"
+wires = [
+    "g1.out1 -> cctv_camera.in",
+    "g2.out1 -> ptz_cctv_camera.in",
+    "g3.out1 -> computer_station.in",
+    "g4.out1 -> audio_alarm.in",
+    "g5.out1 -> smart_alarm.in",
+]
+
+[parts]
+audio_alarm = { type = "audio_alarm" }
+cctv_camera = { type = "cctv_camera" }
+computer_station = { type = "computer_station" }
+g1 = { type = "test_generator", output = 0 }
+g2 = { type = "test_generator", output = 0 }
+g3 = { type = "test_generator", output = 0 }
+g4 = { type = "test_generator", output = 0 }
+g5 = { type = "test_generator", output = 0 }
+ptz_cctv_camera = { type = "ptz_cctv_camera" }
+smart_alarm = { type = "smart_alarm" }

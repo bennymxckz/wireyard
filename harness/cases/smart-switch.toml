@@ -1,0 +1,11 @@
+name = "A smart switch turns on and off by its inputs"
+circuit = "smart-switch.wyc"
+duration = 6.5
+actions = [
+    { at = 0.5, part = "on", action = "output", value = 1 },
+    { at = 1.5, part = "on", action = "output", value = 0 },
+    { at = 2.5, part = "off", action = "output", value = 1 },
+    { at = 3.5, part = "on", action = "output", value = 1 },
+    { at = 4.5, part = "off", action = "output", value = 0 },
+    { at = 5.5, part = "off", action = "output", value = 1 },
+]

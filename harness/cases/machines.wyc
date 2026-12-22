@@ -1,0 +1,31 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Machines"
+wires = [
+    "g1.out1 -> igniter.in",
+    "g2.out1 -> electric_heater.in",
+    "g3.out1 -> electric_furnace.in",
+    "g4.out1 -> elevator.in",
+    "g5.out1 -> modular_car_lift.in",
+    "g6.out1 -> powered_water_purifier.in",
+    "g7.out1 -> industrial_conveyor.in",
+    "g8.out1 -> industrial_crafter.in",
+]
+
+[parts]
+electric_furnace = { type = "electric_furnace" }
+electric_heater = { type = "electric_heater" }
+elevator = { type = "elevator" }
+g1 = { type = "test_generator", output = 0 }
+g2 = { type = "test_generator", output = 0 }
+g3 = { type = "test_generator", output = 0 }
+g4 = { type = "test_generator", output = 0 }
+g5 = { type = "test_generator", output = 0 }
+g6 = { type = "test_generator", output = 0 }
+g7 = { type = "test_generator", output = 0 }
+g8 = { type = "test_generator", output = 0 }
+igniter = { type = "igniter" }
+industrial_conveyor = { type = "industrial_conveyor" }
+industrial_crafter = { type = "industrial_crafter" }
+modular_car_lift = { type = "modular_car_lift" }
+powered_water_purifier = { type = "powered_water_purifier" }

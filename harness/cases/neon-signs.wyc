@@ -1,0 +1,22 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Neon signs"
+wires = [
+    "g1.out1 -> neon_sign_small.in",
+    "g2.out1 -> neon_sign_medium.in",
+    "g3.out1 -> neon_sign_medium_animated.in",
+    "g4.out1 -> neon_sign_large.in",
+    "g5.out1 -> neon_sign_large_animated.in",
+]
+
+[parts]
+g1 = { type = "test_generator", output = 0 }
+g2 = { type = "test_generator", output = 0 }
+g3 = { type = "test_generator", output = 0 }
+g4 = { type = "test_generator", output = 0 }
+g5 = { type = "test_generator", output = 0 }
+neon_sign_large = { type = "neon_sign_large" }
+neon_sign_large_animated = { type = "neon_sign_large_animated" }
+neon_sign_medium = { type = "neon_sign_medium" }
+neon_sign_medium_animated = { type = "neon_sign_medium_animated" }
+neon_sign_small = { type = "neon_sign_small" }

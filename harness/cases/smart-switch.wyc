@@ -1,0 +1,14 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Smart switch"
+wires = [
+    "gen.out1 -> sw.in",
+    "on.out1 -> sw.on",
+    "off.out1 -> sw.off",
+]
+
+[parts]
+gen = { type = "test_generator", output = 10 }
+off = { type = "test_generator", output = 0 }
+on = { type = "test_generator", output = 0 }
+sw = { type = "smart_switch" }

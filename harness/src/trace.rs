@@ -1,8 +1,11 @@
 //! A recording of a run: which values changed, and when.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use serde::{Deserialize, Serialize};
+
+use crate::Result;
 
 /// The plugin writes this, and [`crate::model`] writes the same shape so the
 /// two can be compared.
@@ -20,6 +23,9 @@ pub struct Trace {
         skip_serializing_if = "Option::is_none"
     )]
     pub target_frame_rate: Option<i64>,
+    /// The version of the game, as the server prints it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub game: Option<String>,
     /// The first sample holds every value; later ones only what changed.
     #[serde(default)]
     pub samples: Vec<Sample>,
@@ -52,6 +58,18 @@ pub struct Timeline {
 }
 
 impl Trace {
+    pub fn load(path: &Path) -> Result<Trace> {
+        let json = std::fs::read_to_string(path)
+            .map_err(|e| format!("no recording at {}: {e}", path.display()))?;
+        Ok(serde_json::from_str(&json)?)
+    }
+
+    /// Writes one sample to a line, so that a new recording has a readable diff.
+    pub fn to_json(&self) -> Result<String> {
+        let json = serde_json::to_string(self)?;
+        Ok(json.replace("{\"t\":", "\n{\"t\":") + "\n")
+    }
+
     pub fn timeline(&self, signal: &str) -> Option<Timeline> {
         let mut timeline: Option<Timeline> = None;
         for (i, sample) in self.samples.iter().enumerate() {
@@ -79,6 +97,18 @@ impl Trace {
 }
 
 impl Timeline {
+    /// The lowest and highest value between two moments.
+    pub fn range(&self, from: f64, to: f64) -> (i64, i64) {
+        let mut value = self.start;
+        for &(_, v) in self.changes.iter().take_while(|(t, _)| *t <= from) {
+            value = v;
+        }
+        let inside = self.changes.iter().filter(|(t, _)| *t > from && *t <= to);
+        inside.fold((value, value), |(low, high), &(_, v)| {
+            (low.min(v), high.max(v))
+        })
+    }
+
     /// How long each stretch of power above 0 lasted, in seconds. A stretch
     /// still going when recording stopped isn't counted.
     pub fn pulses(&self) -> Vec<f64> {

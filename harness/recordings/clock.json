@@ -1,0 +1,5 @@
+{"status":"done","responsetime":0.1,"targetFrameRate":100,"game":"2638.291.1","samples":[
+{"t":0.0,"frame":198185,"values":{"clock.in":10,"clock.out":0,"clock:on":1,"clock:powered":1,"gen.out1":10,"gen.out2":10,"gen.out3":10,"gen:on":0,"gen:powered":0}},
+{"t":0.505493164,"frame":198235,"values":{"clock.out":9}},
+{"t":5.51489258,"frame":198735,"values":{"clock.out":0}}],"events":[
+{"t":0.505249,"frame":198235,"part":"clock","action":"press","value":0}]}

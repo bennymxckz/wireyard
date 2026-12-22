@@ -5,11 +5,10 @@ use std::collections::BTreeMap;
 use wireyard_core::{Catalog, Circuit, CircuitFile, Port, Simulation};
 
 use crate::Result;
-use crate::case::{ActionKind, Case};
+use crate::case::{ActionKind, Case, SETTLE};
 use crate::trace::{Event, Sample, Trace};
 
 const TICK: f64 = 0.1;
-const SETTLE_TICKS: u64 = 1_000;
 
 /// Each tick's results are stamped with the time the tick starts, so a part
 /// whose input changes at `t` shows its new output at `t`, as in game.
@@ -17,7 +16,9 @@ pub fn simulate(case: &Case, file: &CircuitFile, catalog: &Catalog) -> Result<Tr
     let signals = crate::case::signals(file, catalog);
     let mut circuit = file.circuit.clone();
     let mut sim = build(&circuit, catalog)?;
-    sim.settle(SETTLE_TICKS)?;
+    for _ in 0..(SETTLE / TICK).round() as u64 {
+        sim.tick();
+    }
 
     let mut actions = case.actions.clone();
     actions.sort_by(|a, b| a.at.total_cmp(&b.at));

@@ -36,6 +36,7 @@ jobs:
           This month's game update is out. Check whether it changed anything Wireyard simulates.
 
           - [ ] Read the patch notes on https://rust.facepunch.com/news and the community update for anything about electricity, batteries, or the parts in `rules/vanilla.toml`.
+          - [ ] Update the test server, record every case again with `--save` (see `harness/README.md`) and run `cargo test -p wireyard-harness`. A failure is a rule that changed.
           - [ ] If a value or rule changed, update `crates/wireyard-core/rules/vanilla.toml` with a source, bump `ruleset` (e.g. `vanilla-2027-01`) and add or fix a test.
           - [ ] Check anything marked `unverified` that the update touched, and open a `rules: mismatch` issue for anything that can't be settled from the notes.
           - [ ] Close this issue, saying what changed (or that nothing did).

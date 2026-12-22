@@ -1,0 +1,4 @@
+name = "What each part drains from a battery, 3 of 6"
+circuit = "usage-3.wyc"
+duration = 8.0
+tolerance = 2.5

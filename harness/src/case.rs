@@ -1,9 +1,10 @@
 //! A test case: a circuit, what to do to it and when, and how long to watch.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use wireyard_core::catalog::Behavior;
+use wireyard_core::catalog::{Behavior, PartSpec};
 use wireyard_core::{Catalog, CircuitFile, Port};
 
 use crate::Result;
@@ -16,8 +17,18 @@ pub struct Case {
     pub circuit: PathBuf,
     /// Seconds to record after the circuit has settled.
     pub duration: f64,
+    /// How far apart, in seconds, a change may be and still match.
+    #[serde(default = "default_tolerance")]
+    pub tolerance: f64,
+    /// Signals that can't be compared, and why.
+    #[serde(default)]
+    pub ignore: BTreeMap<String, String>,
     #[serde(default)]
     pub actions: Vec<Action>,
+}
+
+fn default_tolerance() -> f64 {
+    0.15
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -45,6 +56,8 @@ pub enum ActionKind {
 /// What the plugin builds, in the shape it reads.
 #[derive(Debug, Serialize)]
 pub struct Script {
+    /// Keeps circuits that run at the same time apart.
+    pub lane: usize,
     pub entities: Vec<Entity>,
     pub wires: Vec<Wire>,
     pub actions: Vec<Action>,
@@ -84,6 +97,10 @@ pub struct Entity {
     pub frequency: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub door: Option<&'static str>,
+    pub running: bool,
+    /// What the part is attached to.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parent: Option<&'static str>,
 }
 
 #[derive(Debug, Serialize)]
@@ -100,6 +117,9 @@ pub const SETTLE: f64 = 2.0;
 
 /// The door a door controller is given.
 const DOOR: &str = "door.hinged.wood";
+
+/// The box a storage adaptor is put on.
+const BOX: &str = "box.wooden.large";
 
 /// The prefab spawned for a part type, matched against the end of its path.
 /// Check a new entry with `wireyard.slots <prefab>` on the server.
@@ -164,8 +184,79 @@ fn prefab(kind: &str) -> Option<&'static str> {
         "table_lamp" => "electric.tablelamp.deployed",
         "fluorescent_light" => "electric.fluorescentlight.deployed",
         "ceiling_fluorescent" => "electric.fluorescentlight.ceiling.deployed",
+        "water_wheel" => "electric.waterwheel",
+        "solar_panel" => "solarpanel.large.deployed",
+        "wind_turbine" => "electric.windmill.small",
+        "flasher_light" => "electric.flasherlight.deployed",
+        "siren_light" => "electric.sirenlight.deployed",
+        "industrial_light" => "industrial.wall.lamp.deployed",
+        "neon_sign_small" => "sign.neon.125x125",
+        "neon_sign_medium" => "sign.neon.125x215",
+        "neon_sign_medium_animated" => "sign.neon.125x215.animated",
+        "neon_sign_large" => "sign.neon.xl",
+        "neon_sign_large_animated" => "sign.neon.xl.animated",
+        "chandelier" => "electric.chandelier.deployed",
+        "deluxe_christmas_lights" => "xmas.advanced.lights.deployed",
+        "fairy_lights" => "electric.fairylights.deployed",
+        "spot_light" => "electric.spotlight.deployed",
+        "search_light" => "searchlight.deployed",
+        "igniter" => "igniter.deployed",
+        "electric_heater" => "electrical.heater",
+        "electric_furnace" => "electricfurnace.deployed",
+        "cctv_camera" => "cctv_deployed",
+        "ptz_cctv_camera" => "ptz_cctv_deployed",
+        "computer_station" => "computerstation.deployed",
+        "audio_alarm" => "audioalarm",
+        "smart_alarm" => "smartalarm",
+        "elevator" => "elevator",
+        "modular_car_lift" => "electrical.modularcarlift.deployed",
+        "powered_water_purifier" => "poweredwaterpurifier.deployed",
+        "industrial_conveyor" => "industrialconveyor.deployed",
+        "industrial_crafter" => "industrialcrafter.deployed",
         _ => return None,
     })
+}
+
+/// The prefab that holds a part's wires, where that isn't the one players place.
+fn wired_prefab(kind: &str) -> Option<&'static str> {
+    match kind {
+        "electric_furnace" => Some("electricfurnace.io"),
+        "computer_station" => Some("computerstation.ioent"),
+        _ => prefab(kind),
+    }
+}
+
+/// What the game says about a part.
+#[derive(Debug, PartialEq, Eq, Deserialize, Serialize)]
+pub struct PartFacts {
+    pub consumption: u32,
+    pub inputs: Vec<String>,
+    pub outputs: Vec<String>,
+}
+
+/// Where a part in the catalog isn't what the game says it is.
+pub fn differences(kind: &str, spec: &PartSpec, game: &PartFacts) -> Vec<String> {
+    let mut differences = Vec::new();
+    // A source has nothing to use power from.
+    if !spec.inputs.is_empty() && spec.consumption != game.consumption {
+        differences.push(format!(
+            "{kind} uses {} in game, not {}",
+            game.consumption, spec.consumption
+        ));
+    }
+    let (inputs, outputs) = slots(kind, &spec.inputs, &spec.outputs);
+    for (ours, theirs) in [(inputs, &game.inputs), (outputs, &game.outputs)] {
+        if ours.len() != theirs.len() {
+            differences.push(format!("{kind} has {theirs:?} in game, not {ours:?}"));
+        }
+    }
+    differences
+}
+
+/// The command that asks the plugin for a part's facts.
+pub fn facts_command(kind: &str) -> Result<String> {
+    let prefab = wired_prefab(kind).ok_or_else(|| format!("no prefab for `{kind}` yet"))?;
+    Ok(format!("wireyard.slots {prefab}"))
 }
 
 /// Port names by slot, for prefabs whose slots aren't in catalog order. An
@@ -177,6 +268,17 @@ fn slots(kind: &str, inputs: &[String], outputs: &[String]) -> (Vec<String>, Vec
         "storage_adaptor" => (names(&["", "in"]), names(&["", "out"])),
         "water_pump" => (inputs.to_vec(), names(&[""])),
         "fluid_switch" => (names(&["", "", "in"]), names(&[""])),
+        "powered_water_purifier" => (names(&["", "in"]), outputs.to_vec()),
+        "elevator" => (names(&["", "", "in"]), outputs.to_vec()),
+        "industrial_conveyor" => (names(&["", "in", "", ""]), names(&["", "out", "", ""])),
+        "industrial_crafter" => (names(&["", "in", "", "", "", ""]), names(&["", ""])),
+        "neon_sign_medium_animated" => (names(&["in", "", "", ""]), outputs.to_vec()),
+        "neon_sign_large_animated" => (names(&["in", "", "", "", "", ""]), outputs.to_vec()),
+        "boom_box" => (names(&["in", ""]), names(&[""])),
+        "hopper" => (names(&["in", ""]), names(&[""])),
+        "laser_light" | "sound_light" | "connected_speaker" | "telephone" | "microphone_stand" => {
+            (inputs.to_vec(), names(&[""]))
+        }
         _ => (inputs.to_vec(), outputs.to_vec()),
     }
 }
@@ -194,7 +296,7 @@ impl Case {
         Ok((case, file))
     }
 
-    pub fn script(&self, file: &CircuitFile, catalog: &Catalog) -> Result<Script> {
+    pub fn script(&self, file: &CircuitFile, catalog: &Catalog, lane: usize) -> Result<Script> {
         let mut entities = Vec::new();
         for (id, part) in file.circuit.parts() {
             let spec = catalog
@@ -226,6 +328,8 @@ impl Case {
                 fuel: param("fuel"),
                 frequency: param("frequency"),
                 door: matches!(spec.behavior, Behavior::Door).then_some(DOOR),
+                running: param("running") == Some(1),
+                parent: (part.kind == "storage_adaptor").then_some(BOX),
             });
         }
 
@@ -247,6 +351,7 @@ impl Case {
         }
 
         Ok(Script {
+            lane,
             entities,
             wires,
             actions: self.actions.clone(),
@@ -300,7 +405,7 @@ mod tests {
     fn script_uses_catalog_slot_order() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("cases/door-controller.toml");
         let (case, file) = Case::load(&path).unwrap();
-        let script = case.script(&file, Catalog::vanilla()).unwrap();
+        let script = case.script(&file, Catalog::vanilla(), 0).unwrap();
 
         let door = &script.entities[0];
         assert_eq!(door.prefab, "doorcontroller.deployed");
@@ -322,7 +427,7 @@ mod tests {
             let path = entry.unwrap().path();
             if path.extension().is_some_and(|e| e == "toml") {
                 let (case, file) = Case::load(&path).unwrap();
-                if let Err(e) = case.script(&file, Catalog::vanilla()) {
+                if let Err(e) = case.script(&file, Catalog::vanilla(), 0) {
                     panic!("{}: {e}", path.display());
                 }
             }

@@ -1,0 +1,4 @@
+name = "What a battery counts as used through each kind of part"
+circuit = "usage-paths.wyc"
+duration = 8.0
+tolerance = 2.5

@@ -1,0 +1,832 @@
+{
+  "and_switch": {
+    "consumption": 0,
+    "inputs": [
+      "Input A",
+      "Input B"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "audio_alarm": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": []
+  },
+  "auto_turret": {
+    "consumption": 10,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Has Target",
+      "Low Ammo",
+      "No Ammo"
+    ]
+  },
+  "blocker": {
+    "consumption": 0,
+    "inputs": [
+      "Power In",
+      "Block Passthrough"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "boom_box": {
+    "consumption": 10,
+    "inputs": [
+      "Power In",
+      "Toggle Play"
+    ],
+    "outputs": [
+      "Audio Out"
+    ]
+  },
+  "branch": {
+    "consumption": 0,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Power Out",
+      "Branch Out"
+    ]
+  },
+  "bulb_string_lights": {
+    "consumption": 5,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "button": {
+    "consumption": 0,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "cable_tunnel": {
+    "consumption": 1,
+    "inputs": [
+      "Tunnel 1 In",
+      "Tunnel 2 In",
+      "Tunnel 3 In",
+      "Tunnel 4 In"
+    ],
+    "outputs": [
+      "Tunnel 1 Out",
+      "Tunnel 2 Out",
+      "Tunnel 3 Out",
+      "Tunnel 4 Out"
+    ]
+  },
+  "cctv_camera": {
+    "consumption": 3,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": []
+  },
+  "ceiling_fluorescent": {
+    "consumption": 2,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "ceiling_light": {
+    "consumption": 2,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "chandelier": {
+    "consumption": 4,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "computer_station": {
+    "consumption": 5,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": []
+  },
+  "connected_speaker": {
+    "consumption": 1,
+    "inputs": [
+      "Power/Audio In"
+    ],
+    "outputs": [
+      "Audio Passthrough"
+    ]
+  },
+  "counter": {
+    "consumption": 0,
+    "inputs": [
+      "Power In",
+      "Increment Counter",
+      "Decrement Counter",
+      "Reset Counter"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "deluxe_christmas_lights": {
+    "consumption": 5,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "digital_clock": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "door_controller": {
+    "consumption": 1,
+    "inputs": [
+      "Power In",
+      "Open",
+      "Close"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "electric_furnace": {
+    "consumption": 3,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": []
+  },
+  "electric_heater": {
+    "consumption": 3,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "elevator": {
+    "consumption": 5,
+    "inputs": [
+      "Call Elevator",
+      "Call Elevator",
+      "Power In"
+    ],
+    "outputs": []
+  },
+  "fairy_lights": {
+    "consumption": 5,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "flasher_light": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "fluid_switch": {
+    "consumption": 0,
+    "inputs": [
+      "Fluid Input",
+      "Toggle",
+      "Pump Power"
+    ],
+    "outputs": [
+      "Fluid Output"
+    ]
+  },
+  "fluorescent_light": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "fogger": {
+    "consumption": 0,
+    "inputs": [
+      "Toggle",
+      "Turn On",
+      "Turn Off"
+    ],
+    "outputs": []
+  },
+  "fridge": {
+    "consumption": 5,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": []
+  },
+  "hbhf_sensor": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "hopper": {
+    "consumption": 8,
+    "inputs": [
+      "Power In",
+      "Industrial In"
+    ],
+    "outputs": [
+      "Industrial Out"
+    ]
+  },
+  "igniter": {
+    "consumption": 2,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": []
+  },
+  "industrial_conveyor": {
+    "consumption": 1,
+    "inputs": [
+      "Industrial Input",
+      "Power In",
+      "Turn On",
+      "Turn Off"
+    ],
+    "outputs": [
+      "Industrial Output",
+      "Passthrough",
+      "Filter Fail",
+      "Filter Pass"
+    ]
+  },
+  "industrial_crafter": {
+    "consumption": 1,
+    "inputs": [
+      "Industrial In",
+      "Power In",
+      "Toggle",
+      "Blueprints In",
+      "Turn On",
+      "Turn Off"
+    ],
+    "outputs": [
+      "Industrial Out",
+      "Blueprint Out"
+    ]
+  },
+  "industrial_light": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "large_battery": {
+    "consumption": 0,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Power Output",
+      "Fully Charged"
+    ]
+  },
+  "laser_detector": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "laser_light": {
+    "consumption": 1,
+    "inputs": [
+      "Power/Audio In"
+    ],
+    "outputs": [
+      "Audio Passthrough"
+    ]
+  },
+  "medium_battery": {
+    "consumption": 0,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Power Output",
+      "Fully Charged"
+    ]
+  },
+  "memory_cell": {
+    "consumption": 0,
+    "inputs": [
+      "Power In",
+      "Set",
+      "Reset",
+      "Toggle"
+    ],
+    "outputs": [
+      "Output",
+      "Inverted Output"
+    ]
+  },
+  "microphone_stand": {
+    "consumption": 5,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Audio Out"
+    ]
+  },
+  "mini_fridge": {
+    "consumption": 2,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": []
+  },
+  "modular_car_lift": {
+    "consumption": 5,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": []
+  },
+  "neon_sign_large": {
+    "consumption": 6,
+    "inputs": [
+      "Electric Input"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "neon_sign_large_animated": {
+    "consumption": 7,
+    "inputs": [
+      "Power In",
+      "Frame 1",
+      "Frame 2",
+      "Frame 3",
+      "Frame 4",
+      "Frame 5"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "neon_sign_medium": {
+    "consumption": 4,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "neon_sign_medium_animated": {
+    "consumption": 5,
+    "inputs": [
+      "Power In",
+      "Frame 1",
+      "Frame 2",
+      "Frame 3"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "neon_sign_small": {
+    "consumption": 2,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "or_switch": {
+    "consumption": 0,
+    "inputs": [
+      "Input A",
+      "Input B"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "powered_water_purifier": {
+    "consumption": 5,
+    "inputs": [
+      "Water In",
+      "Power In"
+    ],
+    "outputs": []
+  },
+  "pressure_pad": {
+    "consumption": 0,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "ptz_cctv_camera": {
+    "consumption": 3,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": []
+  },
+  "rand_switch": {
+    "consumption": 0,
+    "inputs": [
+      "Power In",
+      "Set",
+      "Reset"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "reactive_target": {
+    "consumption": 1,
+    "inputs": [
+      "Power In",
+      "Reset",
+      "Lower"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "rf_broadcaster": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": []
+  },
+  "rf_receiver": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "root_combiner": {
+    "consumption": 0,
+    "inputs": [
+      "Root Power 1",
+      "Root Power 2"
+    ],
+    "outputs": [
+      "Combined Power Out"
+    ]
+  },
+  "sam_site": {
+    "consumption": 25,
+    "inputs": [
+      "Power In",
+      "Invert Mode"
+    ],
+    "outputs": [
+      "Has Target",
+      "Low Ammo",
+      "No Ammo",
+      "Passthrough"
+    ]
+  },
+  "search_light": {
+    "consumption": 10,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "seismic_sensor": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "simple_light": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "siren_light": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "small_battery": {
+    "consumption": 0,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Power Output",
+      "Fully Charged"
+    ]
+  },
+  "small_generator": {
+    "consumption": 0,
+    "inputs": [
+      "Force Start",
+      "Force Stop"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "smart_alarm": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "smart_switch": {
+    "consumption": 0,
+    "inputs": [
+      "Power In",
+      "Switch On",
+      "Switch Off"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "snow_machine": {
+    "consumption": 0,
+    "inputs": [
+      "Toggle",
+      "Turn On",
+      "Turn Off"
+    ],
+    "outputs": []
+  },
+  "solar_panel": {
+    "consumption": 0,
+    "inputs": [],
+    "outputs": [
+      "Electric Output"
+    ]
+  },
+  "sound_light": {
+    "consumption": 1,
+    "inputs": [
+      "Power/Audio In"
+    ],
+    "outputs": [
+      "Audio Passthrough"
+    ]
+  },
+  "splitter": {
+    "consumption": 0,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Power Out 1",
+      "Power Out 2",
+      "Power Out 3"
+    ]
+  },
+  "spot_light": {
+    "consumption": 5,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "storage_adaptor": {
+    "consumption": 1,
+    "inputs": [
+      "Industrial In",
+      "Power In"
+    ],
+    "outputs": [
+      "Industrial Out",
+      "Passthrough"
+    ]
+  },
+  "storage_monitor": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Power Out",
+      "Passthrough"
+    ]
+  },
+  "strobe_light": {
+    "consumption": 0,
+    "inputs": [
+      "Toggle",
+      "Turn On",
+      "Turn Off"
+    ],
+    "outputs": []
+  },
+  "switch": {
+    "consumption": 0,
+    "inputs": [
+      "Power In",
+      "Switch On",
+      "Switch Off"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "table_lamp": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "telephone": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Call Passthrough"
+    ]
+  },
+  "tesla_coil": {
+    "consumption": 25,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": []
+  },
+  "test_generator": {
+    "consumption": 0,
+    "inputs": [],
+    "outputs": [
+      "Power Output 1",
+      "Power Output 2",
+      "Power Output 3"
+    ]
+  },
+  "timer": {
+    "consumption": 0,
+    "inputs": [
+      "Power In",
+      "Toggle On"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "tripod_spot_light": {
+    "consumption": 5,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "twitch_neon_sign": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "vending_machine": {
+    "consumption": 5,
+    "inputs": [
+      "[Fridge] Power In"
+    ],
+    "outputs": []
+  },
+  "wall_cabinet": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "water_pump": {
+    "consumption": 5,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Water Output"
+    ]
+  },
+  "water_wheel": {
+    "consumption": 1,
+    "inputs": [],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "weapon_rack": {
+    "consumption": 1,
+    "inputs": [
+      "Power In"
+    ],
+    "outputs": [
+      "Passthrough"
+    ]
+  },
+  "wind_turbine": {
+    "consumption": 0,
+    "inputs": [],
+    "outputs": [
+      "Power Out"
+    ]
+  },
+  "xor_switch": {
+    "consumption": 0,
+    "inputs": [
+      "Input A",
+      "Input B"
+    ],
+    "outputs": [
+      "Power Out"
+    ]
+  }
+}

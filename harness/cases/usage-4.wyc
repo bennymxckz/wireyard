@@ -1,0 +1,52 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Usage 4"
+wires = [
+    "b1.out -> industrial_crafter.in",
+    "b2.out -> water_pump.in",
+    "b3.out -> fluid_switch.in",
+    "b4.out -> storage_adaptor.in",
+    "b5.out -> wall_cabinet.in",
+    "b6.out -> weapon_rack.in",
+    "b7.out -> fridge.in",
+    "b8.out -> mini_fridge.in",
+    "b9.out -> vending_machine.in",
+    "b10.out -> auto_turret.in",
+    "b11.out -> sam_site.in",
+    "b12.out -> seismic_sensor.in",
+    "b13.out -> laser_detector.in",
+    "b14.out -> hbhf_sensor.in",
+    "b15.out -> pressure_pad.in",
+]
+
+[parts]
+auto_turret = { type = "auto_turret", ammo = 0 }
+b1 = { type = "medium_battery", charge = 100 }
+b10 = { type = "medium_battery", charge = 100 }
+b11 = { type = "medium_battery", charge = 100 }
+b12 = { type = "medium_battery", charge = 100 }
+b13 = { type = "medium_battery", charge = 100 }
+b14 = { type = "medium_battery", charge = 100 }
+b15 = { type = "medium_battery", charge = 100 }
+b2 = { type = "medium_battery", charge = 100 }
+b3 = { type = "medium_battery", charge = 100 }
+b4 = { type = "medium_battery", charge = 100 }
+b5 = { type = "medium_battery", charge = 100 }
+b6 = { type = "medium_battery", charge = 100 }
+b7 = { type = "medium_battery", charge = 100 }
+b8 = { type = "medium_battery", charge = 100 }
+b9 = { type = "medium_battery", charge = 100 }
+fluid_switch = { type = "fluid_switch" }
+fridge = { type = "fridge" }
+hbhf_sensor = { type = "hbhf_sensor" }
+industrial_crafter = { type = "industrial_crafter", running = 0 }
+laser_detector = { type = "laser_detector" }
+mini_fridge = { type = "mini_fridge" }
+pressure_pad = { type = "pressure_pad" }
+sam_site = { type = "sam_site", ammo = 0 }
+seismic_sensor = { type = "seismic_sensor" }
+storage_adaptor = { type = "storage_adaptor" }
+vending_machine = { type = "vending_machine" }
+wall_cabinet = { type = "wall_cabinet" }
+water_pump = { type = "water_pump" }
+weapon_rack = { type = "weapon_rack" }

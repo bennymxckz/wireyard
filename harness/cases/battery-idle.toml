@@ -1,0 +1,8 @@
+name = "A battery gives its output whenever something is connected"
+circuit = "battery-idle.wyc"
+duration = 11.0
+tolerance = 1.5
+actions = [
+    { at = 3.5, part = "sw", action = "switch", value = 1 },
+    { at = 8.5, part = "sw", action = "switch", value = 0 },
+]

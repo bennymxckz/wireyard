@@ -1,0 +1,8 @@
+{"status":"done","responsetime":0.1,"targetFrameRate":100,"game":"2638.291.1","samples":[
+{"t":0.0,"frame":198165,"values":{"btn.in":10,"btn.out":0,"btn:on":0,"btn:powered":1,"gen.out1":10,"gen.out2":10,"gen.out3":10,"gen:on":0,"gen:powered":0,"lamp.in":0,"lamp.out":0,"lamp:on":0,"lamp:powered":0}},
+{"t":0.5040283,"frame":198215,"values":{"btn.out":10,"btn:on":1,"lamp.in":10}},
+{"t":0.510376,"frame":198216,"values":{"lamp.out":9,"lamp:on":1,"lamp:powered":1}},
+{"t":1.01025391,"frame":198266,"values":{"btn.out":0,"lamp.in":0}},
+{"t":1.0402832,"frame":198269,"values":{"lamp.out":0,"lamp:on":0,"lamp:powered":0}},
+{"t":1.5111084,"frame":198316,"values":{"btn:on":0}}],"events":[
+{"t":0.50390625,"frame":198215,"part":"btn","action":"press","value":0}]}

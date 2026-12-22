@@ -1,0 +1,14 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Random switch"
+wires = [
+    "gen.out1 -> dice.in",
+    "roll.out1 -> dice.roll",
+    "reset.out1 -> dice.reset",
+]
+
+[parts]
+gen = { type = "test_generator", output = 10 }
+dice = { type = "rand_switch" }
+reset = { type = "test_generator", output = 0 }
+roll = { type = "test_generator", output = 0 }

@@ -1,0 +1,8 @@
+name = "Medium and large batteries charge up to 4x their output"
+circuit = "large-batteries.wyc"
+duration = 12.0
+tolerance = 1.5
+actions = [
+    { at = 6.5, part = "gen1", action = "output", value = 300 },
+    { at = 6.5, part = "gen2", action = "output", value = 0 },
+]

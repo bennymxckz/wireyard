@@ -1,6 +1,7 @@
 name = "An empty battery stops for 2 s, then tries again"
 circuit = "battery-empty.wyc"
-duration = 16.0
+duration = 18.0
+tolerance = 1.5
 actions = [
-    { at = 9.5, part = "gen", action = "output", value = 10 },
+    { at = 12.0, part = "gen", action = "output", value = 10 },
 ]

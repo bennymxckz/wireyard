@@ -1,0 +1,19 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Idle batteries"
+wires = [
+    "b.out -> br.in",
+    "c.out -> sw.in",
+    "sw.out -> l.in",
+    "d.out -> full.in",
+]
+
+[parts]
+a = { type = "small_battery", charge = 100 }
+b = { type = "small_battery", charge = 100 }
+br = { type = "branch", amount = 2 }
+c = { type = "small_battery", charge = 100 }
+d = { type = "small_battery", charge = 100 }
+full = { type = "small_battery", charge = 400 }
+l = { type = "simple_light" }
+sw = { type = "switch" }

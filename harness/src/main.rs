@@ -1,5 +1,5 @@
-//! Runs a test case on a Rust dedicated server with the Wireyard Harness plugin
-//! and compares what happened with Wireyard's simulator.
+//! Runs test cases on a Rust dedicated server with the Wireyard Harness plugin,
+//! records what happened and compares it with Wireyard's simulator.
 
 mod case;
 mod compare;
@@ -7,7 +7,8 @@ mod model;
 mod rcon;
 mod trace;
 
-use std::path::PathBuf;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::thread::sleep;
 use std::time::{Duration, Instant};
@@ -15,36 +16,32 @@ use std::time::{Duration, Instant};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use serde::Deserialize;
-use wireyard_core::Catalog;
+use wireyard_core::{Catalog, CircuitFile};
 
-use crate::case::Case;
-use crate::compare::Verdict;
+use crate::case::{Case, PartFacts};
+use crate::compare::{Row, Verdict};
 use crate::rcon::Rcon;
 use crate::trace::Trace;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 const USAGE: &str = "\
-usage: wireyard-harness <case.toml> [options]
+usage: wireyard-harness <case.toml>... [options]
 
-Without --server or --trace, prints what the simulator predicts.
+Compares the simulator with the recordings of these cases in harness/recordings.
 
 options:
-  --server <host:port>  run the case on this server's WebRCON; the password
-                        is read from WIREYARD_RCON_PASSWORD
-  --trace <file>        compare with a trace saved earlier instead
-  --save <file>         save the game's trace to this file
-  --tolerance <secs>    how far apart a change may be and still match (0.15)
-  --script              print the script sent to the plugin and exit";
+  --server <host:port>  run the cases on this server's WebRCON instead, all at
+                        once; the password is read from WIREYARD_RCON_PASSWORD
+  --save                keep what the server did as the new recordings
+  --predict             print what the simulator does and exit";
 
 #[derive(Debug, Default)]
 struct Options {
-    case: PathBuf,
+    cases: Vec<PathBuf>,
     server: Option<String>,
-    trace: Option<PathBuf>,
-    save: Option<PathBuf>,
-    tolerance: f64,
-    script: bool,
+    save: bool,
+    predict: bool,
 }
 
 fn main() -> ExitCode {
@@ -66,73 +63,128 @@ fn main() -> ExitCode {
 }
 
 fn parse(mut args: impl Iterator<Item = String>) -> Result<Options> {
-    let mut options = Options {
-        tolerance: 0.15,
-        ..Options::default()
-    };
-    let mut case = None;
+    let mut options = Options::default();
     while let Some(arg) = args.next() {
-        let mut value = || args.next().ok_or(format!("{arg} needs a value"));
         match arg.as_str() {
-            "--server" => options.server = Some(value()?),
-            "--trace" => options.trace = Some(value()?.into()),
-            "--save" => options.save = Some(value()?.into()),
-            "--tolerance" => options.tolerance = value()?.parse()?,
-            "--script" => options.script = true,
+            "--server" => options.server = Some(args.next().ok_or("--server needs a value")?),
+            "--save" => options.save = true,
+            "--predict" => options.predict = true,
             _ if arg.starts_with('-') => return Err(format!("unknown option {arg}").into()),
-            _ => case = Some(PathBuf::from(arg)),
+            _ => options.cases.push(arg.into()),
         }
     }
-    options.case = case.ok_or("no case given")?;
+    if options.cases.is_empty() {
+        return Err("no case given".into());
+    }
     Ok(options)
 }
 
-/// Returns whether every signal matched.
+/// Returns whether every signal of every case matched.
 fn run(options: &Options) -> Result<bool> {
     let catalog = Catalog::vanilla();
-    let (case, file) = Case::load(&options.case)?;
-    let script = case.script(&file, catalog)?;
-    if options.script {
-        println!("{}", serde_json::to_string_pretty(&script)?);
+    let cases = options
+        .cases
+        .iter()
+        .map(|path| Case::load(path))
+        .collect::<Result<Vec<_>>>()?;
+    if options.predict {
+        for (case, file) in &cases {
+            let predicted = model::simulate(case, file, catalog)?;
+            print_prediction(case, &predicted, &case::signals(file, catalog));
+        }
         return Ok(true);
     }
 
-    let signals = case::signals(&file, catalog);
-    let predicted = model::simulate(&case, &file, catalog)?;
-    let game: Trace = match (&options.trace, &options.server) {
-        (Some(path), _) => serde_json::from_str(&std::fs::read_to_string(path)?)?,
-        (None, Some(server)) => {
+    let (parts, traces) = match &options.server {
+        Some(server) => {
             let password = std::env::var("WIREYARD_RCON_PASSWORD")
                 .map_err(|_| "set WIREYARD_RCON_PASSWORD to the server's rcon.password")?;
             let mut rcon = Rcon::connect(server, &password)?;
-            let trace = run_on_server(&mut rcon, &serde_json::to_string(&script)?, &case)?;
-            if let Some(path) = &options.save {
-                std::fs::write(path, serde_json::to_string_pretty(&trace)?)?;
-            }
-            trace
+            let parts = ask_parts(&mut rcon, catalog)?;
+            (parts, record(&mut rcon, &cases, catalog)?)
         }
-        (None, None) => {
-            print_prediction(&case, &predicted, &signals);
-            return Ok(true);
+        None => {
+            let traces = options
+                .cases
+                .iter()
+                .map(|path| Trace::load(&recording(path)));
+            (load_parts()?, traces.collect::<Result<Vec<_>>>()?)
         }
     };
-    if let Some(error) = &game.error {
-        return Err(format!("the server couldn't run the case: {error}").into());
+    if options.save {
+        std::fs::write(parts_file(), serde_json::to_string_pretty(&parts)? + "\n")?;
     }
+    let mut matched = true;
+    for (kind, spec) in catalog.iter() {
+        for difference in case::differences(kind, spec, &parts[kind]) {
+            println!("{difference}");
+            matched = false;
+        }
+    }
+    for ((path, (case, file)), trace) in options.cases.iter().zip(&cases).zip(&traces) {
+        let name = path.file_stem().unwrap_or_default().to_string_lossy();
+        if let Some(error) = &trace.error {
+            println!("{name}: the server couldn't run it: {error}\n");
+            matched = false;
+            continue;
+        }
+        if options.save {
+            std::fs::write(recording(path), trace.to_json()?)?;
+        }
+        let rows = check(case, file, catalog, trace)?;
+        let differ: Vec<_> = rows
+            .iter()
+            .filter(|row| row.verdict != Verdict::Match)
+            .collect();
+        println!(
+            "{name}: {} of {} match",
+            rows.len() - differ.len(),
+            rows.len()
+        );
+        for row in &differ {
+            println!("{row}");
+        }
+        matched &= differ.is_empty();
+    }
+    Ok(matched)
+}
 
-    println!("{}", case.name);
-    if let (Some(rt), Some(fps)) = (game.responsetime, game.target_frame_rate) {
-        println!("server: responsetime {rt} s, target frame rate {fps}");
+/// Where the recording of a case is kept.
+fn recording(case: &Path) -> PathBuf {
+    let recordings = case.parent().unwrap_or(case).with_file_name("recordings");
+    recordings
+        .join(case.file_stem().unwrap_or_default())
+        .with_extension("json")
+}
+
+type Parts = BTreeMap<String, PartFacts>;
+
+fn parts_file() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("recordings/parts.json")
+}
+
+fn load_parts() -> Result<Parts> {
+    Ok(serde_json::from_str(&std::fs::read_to_string(
+        parts_file(),
+    )?)?)
+}
+
+fn ask_parts(rcon: &mut Rcon, catalog: &Catalog) -> Result<Parts> {
+    let mut parts = Parts::new();
+    for (kind, _) in catalog.iter() {
+        let reply = rcon.command(&case::facts_command(kind)?)?;
+        let facts = serde_json::from_str(&reply).map_err(|_| format!("{kind}: {reply}"))?;
+        parts.insert(kind.to_owned(), facts);
     }
-    for event in &game.events {
-        println!("{} {} at {:.3}", event.action, event.part, event.t);
-    }
-    println!();
-    let rows = compare::compare(&game, &predicted, &signals, options.tolerance);
-    for row in &rows {
-        println!("{row}");
-    }
-    Ok(rows.iter().all(|row| row.verdict == Verdict::Match))
+    Ok(parts)
+}
+
+/// Compares every signal of a case with what the game did.
+fn check(case: &Case, file: &CircuitFile, catalog: &Catalog, game: &Trace) -> Result<Vec<Row>> {
+    let predicted = model::simulate(case, file, catalog)?;
+    let mut signals = case::signals(file, catalog);
+    signals.retain(|signal| !case.ignore.contains_key(signal));
+    Ok(compare::compare(game, &predicted, &signals, case.tolerance))
 }
 
 fn print_prediction(case: &Case, trace: &Trace, signals: &[String]) {
@@ -155,20 +207,34 @@ struct Started {
     error: Option<String>,
 }
 
-fn run_on_server(rcon: &mut Rcon, script: &str, case: &Case) -> Result<Trace> {
-    let reply = rcon.command(&format!("wireyard.run {}", STANDARD.encode(script)))?;
-    let started: Started = serde_json::from_str(&reply).map_err(|_| {
-        format!("unexpected reply to wireyard.run (is the plugin loaded?): {reply}")
-    })?;
-    let run = match (started.run, started.error) {
-        (_, Some(error)) => return Err(error.into()),
-        (Some(run), None) => run,
-        (None, None) => return Err(format!("unexpected reply to wireyard.run: {reply}").into()),
-    };
+/// Starts every case on the server, each in its own lane, and waits for them all.
+fn record(rcon: &mut Rcon, cases: &[(Case, CircuitFile)], catalog: &Catalog) -> Result<Vec<Trace>> {
+    let mut runs = Vec::new();
+    for (lane, (case, file)) in cases.iter().enumerate() {
+        let script = serde_json::to_string(&case.script(file, catalog, lane)?)?;
+        let reply = rcon.command(&format!("wireyard.run {}", STANDARD.encode(script)))?;
+        runs.push(serde_json::from_str::<Started>(&reply).map_err(|_| {
+            format!("unexpected reply to wireyard.run (is the plugin loaded?): {reply}")
+        })?);
+    }
 
-    let expected = Duration::from_secs_f64(case::SETTLE + case.duration);
+    let longest = cases.iter().map(|(case, _)| case.duration);
+    let expected = Duration::from_secs_f64(case::SETTLE + longest.fold(0.0, f64::max));
     let deadline = Instant::now() + expected + Duration::from_secs(30);
-    sleep(expected);
+    let mut traces = Vec::new();
+    for started in runs {
+        traces.push(match started {
+            Started { error, run: None } => Trace {
+                error: error.or_else(|| Some("no run was started".into())),
+                ..Trace::default()
+            },
+            Started { run: Some(run), .. } => wait(rcon, run, deadline)?,
+        });
+    }
+    Ok(traces)
+}
+
+fn wait(rcon: &mut Rcon, run: u32, deadline: Instant) -> Result<Trace> {
     loop {
         let reply = rcon.command(&format!("wireyard.result {run}"))?;
         let trace: Trace = serde_json::from_str(&reply)?;
@@ -184,7 +250,9 @@ fn run_on_server(rcon: &mut Rcon, script: &str, case: &Case) -> Result<Trace> {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
+    use std::collections::BTreeSet;
+
+    use wireyard_core::catalog::Confidence;
 
     use super::*;
 
@@ -195,13 +263,62 @@ mod tests {
             .into_iter()
     }
 
+    fn cases() -> Vec<PathBuf> {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("cases");
+        let files = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path());
+        files
+            .filter(|path| path.extension().is_some_and(|e| e == "toml"))
+            .collect()
+    }
+
+    #[test]
+    fn every_part_is_like_the_one_in_game() {
+        let game = load_parts().unwrap();
+        let differences: Vec<_> = Catalog::vanilla()
+            .iter()
+            .flat_map(|(kind, spec)| case::differences(kind, spec, &game[kind]))
+            .collect();
+        assert!(differences.is_empty(), "{}", differences.join("\n"));
+    }
+
+    #[test]
+    fn every_verified_part_is_in_a_case() {
+        let files = cases().into_iter().map(|path| Case::load(&path).unwrap().1);
+        let tested: BTreeSet<String> = files
+            .flat_map(|file| {
+                let kinds = file.circuit.parts().map(|(_, part)| part.kind.clone());
+                kinds.collect::<Vec<_>>()
+            })
+            .collect();
+        for (kind, spec) in Catalog::vanilla().iter() {
+            let verified = spec.confidence == Confidence::Verified;
+            assert!(!verified || tested.contains(kind), "{kind} has no case");
+        }
+    }
+
+    #[test]
+    fn the_simulator_does_what_the_game_did() {
+        let mut wrong = String::new();
+        for path in cases() {
+            let (case, file) = Case::load(&path).unwrap();
+            let game = Trace::load(&recording(&path)).unwrap();
+            for row in check(&case, &file, Catalog::vanilla(), &game).unwrap() {
+                if row.verdict != Verdict::Match {
+                    wrong += &format!("{}: {row}\n", case.name);
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong}");
+    }
+
     #[test]
     fn parses_options() {
-        let options = parse(args("case.toml --server 127.0.0.1:28016 --tolerance 0.2")).unwrap();
-        assert_eq!(options.case, Path::new("case.toml"));
+        let options = parse(args("a.toml b.toml --server 127.0.0.1:28016 --save")).unwrap();
+        assert_eq!(options.cases, [Path::new("a.toml"), Path::new("b.toml")]);
         assert_eq!(options.server.as_deref(), Some("127.0.0.1:28016"));
-        assert!((options.tolerance - 0.2).abs() < f64::EPSILON);
-        assert!(parse(args("--server")).is_err());
-        assert!(parse(args("case.toml --bogus")).is_err());
+        assert!(options.save);
+        assert!(parse(args("a.toml --server")).is_err());
+        assert!(parse(args("a.toml --bogus")).is_err());
+        assert!(parse(args("--save")).is_err());
     }
 }

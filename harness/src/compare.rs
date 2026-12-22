@@ -29,6 +29,7 @@ pub fn compare(game: &Trace, sim: &Trace, signals: &[String], tolerance: f64) ->
         .map(|signal| {
             let (game, sim) = (game.timeline(signal), sim.timeline(signal));
             let verdict = match (&game, &sim) {
+                (Some(g), Some(s)) if signal.ends_with(":charge") => judge_charge(g, s, tolerance),
                 (Some(g), Some(s)) => judge(g, s, tolerance),
                 _ => Verdict::NotRecorded,
             };
@@ -62,6 +63,49 @@ fn judge(game: &Timeline, sim: &Timeline, tolerance: f64) -> Verdict {
     } else {
         Verdict::Match
     }
+}
+
+/// A battery counts seconds from when it was placed, so its charge steps at other
+/// moments than the simulator's. It matches when it takes the same steps, or when
+/// it is never further off than the tolerance allows. The last moments don't count,
+/// since the recording may end just before a step.
+fn judge_charge(game: &Timeline, sim: &Timeline, tolerance: f64) -> Verdict {
+    if same_steps(game, sim, tolerance) {
+        return Verdict::Match;
+    }
+    let times = || game.changes.iter().chain(&sim.changes).map(|&(t, _)| t);
+    let end = times().fold(0.0, f64::max) - tolerance;
+    let matches = times().filter(|&t| t <= end).all(|t| {
+        let (low, high) = game.range(t - tolerance, t + tolerance);
+        (low..=high).contains(&sim.range(t, t).0)
+    });
+    if matches {
+        Verdict::Match
+    } else {
+        Verdict::Values
+    }
+}
+
+/// Whether one timeline is the other with a step more or less at either end.
+fn same_steps(game: &Timeline, sim: &Timeline, tolerance: f64) -> bool {
+    let steps = |t: &Timeline| -> Vec<(f64, i64)> {
+        std::iter::once((0.0, t.start))
+            .chain(t.changes.iter().copied())
+            .collect()
+    };
+    let (game, sim) = (steps(game), steps(sim));
+    (0..=1).any(|skip| {
+        [(&game[..], &sim[..]), (&sim[..], &game[..])]
+            .into_iter()
+            .any(|(ahead, behind)| {
+                let behind = behind.get(skip..).unwrap_or_default();
+                let pairs = ahead.iter().zip(behind);
+                ahead.len().abs_diff(behind.len()) <= 1
+                    && pairs
+                        .enumerate()
+                        .all(|(i, (a, b))| a.1 == b.1 && (i == 0 || (a.0 - b.0).abs() <= tolerance))
+            })
+    })
 }
 
 impl fmt::Display for Row {
@@ -113,6 +157,17 @@ mod tests {
         let game = timeline(0, &[(0.52, 1), (3.55, 0)]);
         let sim = timeline(0, &[(0.6, 1), (3.6, 0)]);
         assert_eq!(judge(&game, &sim, 0.15), Verdict::Match);
+    }
+
+    #[test]
+    fn charge_may_step_at_other_moments() {
+        let steps = |first: f64, step: i64| {
+            let changes: Vec<_> = (1..6).map(|n| (first + n as f64, 60 - n * step)).collect();
+            timeline(60, &changes)
+        };
+        let game = steps(0.4, 10);
+        assert_eq!(judge_charge(&game, &steps(0.9, 10), 1.0), Verdict::Match);
+        assert_eq!(judge_charge(&game, &steps(0.9, 5), 1.0), Verdict::Values);
     }
 
     #[test]

@@ -1,6 +1,7 @@
 name = "Each unverified consumer turns on at its consumption"
 circuit = "unverified-consumers.wyc"
 duration = 4.5
+ignore."fluidswitch:powered" = "It only runs with water flowing through it"
 actions = [
     { at = 0.5, part = "g1", action = "output", value = 1 },
     { at = 0.5, part = "g2", action = "output", value = 1 },

@@ -1,0 +1,52 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Usage 3"
+wires = [
+    "b1.out -> spot_light.in",
+    "b2.out -> search_light.in",
+    "b3.out -> igniter.in",
+    "b4.out -> electric_heater.in",
+    "b5.out -> electric_furnace.in",
+    "b6.out -> cctv_camera.in",
+    "b7.out -> ptz_cctv_camera.in",
+    "b8.out -> computer_station.in",
+    "b9.out -> audio_alarm.in",
+    "b10.out -> smart_alarm.in",
+    "b11.out -> door_controller.in",
+    "b12.out -> elevator.in",
+    "b13.out -> modular_car_lift.in",
+    "b14.out -> powered_water_purifier.in",
+    "b15.out -> industrial_conveyor.in",
+]
+
+[parts]
+audio_alarm = { type = "audio_alarm" }
+b1 = { type = "medium_battery", charge = 100 }
+b10 = { type = "medium_battery", charge = 100 }
+b11 = { type = "medium_battery", charge = 100 }
+b12 = { type = "medium_battery", charge = 100 }
+b13 = { type = "medium_battery", charge = 100 }
+b14 = { type = "medium_battery", charge = 100 }
+b15 = { type = "medium_battery", charge = 100 }
+b2 = { type = "medium_battery", charge = 100 }
+b3 = { type = "medium_battery", charge = 100 }
+b4 = { type = "medium_battery", charge = 100 }
+b5 = { type = "medium_battery", charge = 100 }
+b6 = { type = "medium_battery", charge = 100 }
+b7 = { type = "medium_battery", charge = 100 }
+b8 = { type = "medium_battery", charge = 100 }
+b9 = { type = "medium_battery", charge = 100 }
+cctv_camera = { type = "cctv_camera" }
+computer_station = { type = "computer_station", running = 0 }
+door_controller = { type = "door_controller" }
+electric_furnace = { type = "electric_furnace" }
+electric_heater = { type = "electric_heater" }
+elevator = { type = "elevator" }
+igniter = { type = "igniter" }
+industrial_conveyor = { type = "industrial_conveyor", running = 0 }
+modular_car_lift = { type = "modular_car_lift" }
+powered_water_purifier = { type = "powered_water_purifier" }
+ptz_cctv_camera = { type = "ptz_cctv_camera" }
+search_light = { type = "search_light" }
+smart_alarm = { type = "smart_alarm" }
+spot_light = { type = "spot_light" }

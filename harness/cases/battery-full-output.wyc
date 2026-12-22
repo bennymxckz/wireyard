@@ -1,0 +1,18 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Fully charged output"
+wires = [
+    "gen.out1 -> fill.in",
+    "fill.full -> l1.in",
+    "drain.out -> l2.in",
+    "large.out -> l3.in",
+]
+
+[parts]
+drain = { type = "small_battery", charge = 400 }
+fill = { type = "small_battery", charge = 399 }
+gen = { type = "test_generator", output = 5 }
+l1 = { type = "simple_light" }
+l2 = { type = "ceiling_light" }
+l3 = { type = "search_light" }
+large = { type = "large_battery", charge = 24000 }
