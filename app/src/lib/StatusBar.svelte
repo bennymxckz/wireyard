@@ -54,7 +54,7 @@
     {#if live.status !== 'off'}
         <button
             class="state {live.status === 'connected' ? 'settled' : 'changing'}"
-            title="MCP server settings"
+            title="MCP settings"
             onclick={() => {
                 settings.page = 'mcp';
                 settings.open = true;

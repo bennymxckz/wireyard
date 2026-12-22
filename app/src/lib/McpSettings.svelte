@@ -34,8 +34,8 @@
 
 <div class="live">
     <div>
-        <b id="live-ai">Live AI</b>
-        <p>Lets an AI change the open circuit while you watch. You can undo anything it does.</p>
+        <b id="mcp-server">MCP server</b>
+        <p>Lets connected tools edit the open circuit. You can undo their changes.</p>
         {#if live.status !== 'off'}
             <p class="status {live.status}">
                 {#if live.status === 'waiting'}
@@ -53,13 +53,15 @@
         class="switch"
         role="switch"
         aria-checked={live.status !== 'off'}
-        aria-labelledby="live-ai"
+        aria-labelledby="mcp-server"
         onclick={() => (live.status === 'off' ? live.start() : live.stop())}
     ></button>
 </div>
 
 <b>Set up</b>
-<p>You only do this once. The server can also work on circuits saved in Documents/Wireyard.</p>
+<p>
+    You only do this once. Circuits saved in Documents/Wireyard work even while the server is off.
+</p>
 {#each setups as setup (setup.client)}
     <h4>{setup.client}</h4>
     <div class="code">

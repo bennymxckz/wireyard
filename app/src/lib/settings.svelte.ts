@@ -20,7 +20,7 @@ export type NodeStyle = (typeof nodeStyles)[number]['id'];
 
 export const settingsPages: { id: 'appearance' | 'mcp'; name: string; icon: IconName }[] = [
     { id: 'appearance', name: 'Appearance', icon: 'theme' },
-    { id: 'mcp', name: 'MCP server', icon: 'plug' },
+    { id: 'mcp', name: 'MCP', icon: 'plug' },
 ];
 
 interface Stored {
