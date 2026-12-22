@@ -8,10 +8,12 @@ publish = false
 cargo-fuzz = true
 
 [dependencies]
+base64 = "0.23.1"
 bytes = "1.12.2"
 http = "1.6.0"
 http-body-util = "0.1.5"
 libfuzzer-sys = "0.4.13"
+miniz_oxide = "0.9.1"
 tokio = { version = "1.54.1", features = ["rt", "time"] }
 wireyard-core = { path = "../crates/wireyard-core" }
 wireyard-mcp = { path = "../crates/wireyard-mcp" }
