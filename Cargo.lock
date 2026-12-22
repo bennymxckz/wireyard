@@ -2968,7 +2968,7 @@ dependencies = [
 
 [[package]]
 name = "roadmap"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "toml",
@@ -4807,7 +4807,7 @@ dependencies = [
 
 [[package]]
 name = "wireyard-app"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "dirs",
  "serde",
@@ -4822,7 +4822,7 @@ dependencies = [
 
 [[package]]
 name = "wireyard-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "divan",
  "gungraun",
@@ -4834,7 +4834,7 @@ dependencies = [
 
 [[package]]
 name = "wireyard-harness"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "base64 0.23.1",
  "serde",
@@ -4846,7 +4846,7 @@ dependencies = [
 
 [[package]]
 name = "wireyard-mcp"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "bytes",
  "getrandom 0.4.4",
