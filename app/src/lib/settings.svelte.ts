@@ -1,3 +1,13 @@
+import { MediaQuery } from 'svelte/reactivity';
+
+export const themes = [
+    { id: 'system', name: 'System' },
+    { id: 'light', name: 'Light' },
+    { id: 'dark', name: 'Dark' },
+] as const;
+
+export type Theme = (typeof themes)[number]['id'];
+
 export const nodeStyles = [
     { id: 'badge', name: 'Badge', note: 'Picture raised above the node' },
     { id: 'card', name: 'Card', note: 'Picture across the top, tallest' },
@@ -8,19 +18,21 @@ export const nodeStyles = [
 export type NodeStyle = (typeof nodeStyles)[number]['id'];
 
 interface Stored {
+    theme: Theme;
     nodeStyle: NodeStyle;
 }
 
 const KEY = 'wireyard.settings';
-const defaults: Stored = { nodeStyle: 'badge' };
+const defaults: Stored = { theme: 'system', nodeStyle: 'badge' };
 
 function load(): Stored {
     try {
         const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+        const theme = themes.some((t) => t.id === stored.theme) ? stored.theme : defaults.theme;
         const nodeStyle = nodeStyles.some((s) => s.id === stored.nodeStyle)
             ? stored.nodeStyle
             : defaults.nodeStyle;
-        return { nodeStyle };
+        return { theme, nodeStyle };
     } catch {
         return defaults;
     }
@@ -28,7 +40,23 @@ function load(): Stored {
 
 class Settings {
     #stored = $state(load());
+    #systemLight = new MediaQuery('(prefers-color-scheme: light)');
     open = $state(false);
+
+    get theme() {
+        return this.#stored.theme;
+    }
+
+    set theme(theme: Theme) {
+        this.#stored.theme = theme;
+        this.#save();
+    }
+
+    /** The theme to draw, with `system` resolved. */
+    get colours(): 'light' | 'dark' {
+        if (this.theme !== 'system') return this.theme;
+        return this.#systemLight.current ? 'light' : 'dark';
+    }
 
     get nodeStyle() {
         return this.#stored.nodeStyle;
@@ -36,6 +64,10 @@ class Settings {
 
     set nodeStyle(style: NodeStyle) {
         this.#stored.nodeStyle = style;
+        this.#save();
+    }
+
+    #save() {
         localStorage.setItem(KEY, JSON.stringify(this.#stored));
     }
 }

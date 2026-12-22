@@ -12,6 +12,7 @@
     import { loadCatalog } from './lib/catalog';
     import { watchWindow } from './lib/document.svelte';
     import { editor } from './lib/editor.svelte';
+    import { settings } from './lib/settings.svelte';
     import { sim } from './lib/sim.svelte';
 
     let error = $state<string>();
@@ -24,6 +25,10 @@
         } catch (e) {
             error = String(e);
         }
+    });
+
+    $effect(() => {
+        document.documentElement.dataset.theme = settings.colours;
     });
 
     // Rebuild the simulation whenever the circuit changes, and make it an undo step.

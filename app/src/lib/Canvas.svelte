@@ -104,7 +104,7 @@
         isValidConnection={(c) => editor.canConnect(c)}
         deleteKey={['Backspace', 'Delete']}
         snapGrid={[12, 12]}
-        forceColorMode="dark"
+        forceColorMode={settings.colours}
         onnodedragstop={() => editor.checkpoint()}
         onnodecontextmenu={({ event, node }) => {
             const selected = editor.nodes.filter((n) => n.selected);
@@ -161,7 +161,7 @@
         --xy-controls-button-color-hover: var(--text);
         --xy-controls-button-border-color: var(--line);
         --xy-controls-box-shadow: none;
-        --xy-selection-background-color: #ededed0a;
+        --xy-selection-background-color: color-mix(in srgb, var(--accent) 4%, transparent);
         --xy-selection-border-default: 1px dashed var(--faint);
     }
     main :global(.svelte-flow__attribution) {

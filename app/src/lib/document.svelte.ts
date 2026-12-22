@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { ask, message, open, save } from '@tauri-apps/plugin-dialog';
 import { editor, type CircuitData } from './editor.svelte';
+import { settings } from './settings.svelte';
 
 /** What a `.wyc` file holds, as the backend sends and receives it. */
 export interface DocumentData {
@@ -108,12 +109,16 @@ class CircuitDocument {
 
 export const circuitDocument = new CircuitDocument();
 
-/** Keeps the window title current and asks before closing with unsaved changes. */
+/** Keeps the window's title and theme current, and asks before closing with unsaved changes. */
 export function watchWindow() {
     const window = getCurrentWindow();
     $effect(() => {
         const marker = circuitDocument.dirty ? ' •' : '';
         window.setTitle(`${circuitDocument.title}${marker} - Wireyard`);
+    });
+    // The title bar is drawn by the system, which follows its own theme when this is null.
+    $effect(() => {
+        window.setTheme(settings.theme === 'system' ? null : settings.theme);
     });
     $effect(() => {
         const unlisten = window.onCloseRequested(async (event) => {

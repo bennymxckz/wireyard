@@ -244,7 +244,7 @@
         border: 1px solid var(--line-2);
         border-radius: var(--radius);
         background: var(--panel-2);
-        box-shadow: 0 8px 24px #0006;
+        box-shadow: 0 8px 24px var(--shadow);
         transform: translate(-50%, -50%);
         pointer-events: none;
         cursor: grabbing;

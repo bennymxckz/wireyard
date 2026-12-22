@@ -192,7 +192,7 @@
         background: var(--node);
         border: 1px solid var(--node-line);
         border-radius: var(--radius-node);
-        box-shadow: 0 4px 12px #0000004d;
+        box-shadow: 0 4px 12px var(--shadow);
         transition: border-color 120ms var(--ease);
     }
     /* A part with long wires takes their colour, so the two can be matched. */
@@ -214,10 +214,10 @@
             from var(--spin),
             transparent 0turn,
             var(--lit) 0.3turn,
-            color-mix(in srgb, var(--lit) 50%, white) 0.36turn,
+            color-mix(in srgb, var(--lit) 50%, var(--glow)) 0.36turn,
             transparent 0.36turn 0.5turn,
             var(--lit) 0.8turn,
-            color-mix(in srgb, var(--lit) 50%, white) 0.86turn,
+            color-mix(in srgb, var(--lit) 50%, var(--glow)) 0.86turn,
             transparent 0.86turn
         );
         mask:
@@ -237,7 +237,7 @@
         }
     }
     .node.selected {
-        border-color: #ededed99;
+        border-color: var(--selected);
     }
     .pic {
         display: grid;
@@ -398,7 +398,12 @@
         content: '';
         position: absolute;
         inset: 0;
-        background: linear-gradient(90deg, var(--node) 25%, #1c1c1eb0 60%, transparent);
+        background: linear-gradient(
+            90deg,
+            var(--node) 25%,
+            color-mix(in srgb, var(--node) 70%, transparent) 60%,
+            transparent
+        );
     }
     .backdrop .content {
         position: relative;

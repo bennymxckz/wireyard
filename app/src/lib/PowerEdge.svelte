@@ -82,7 +82,7 @@
     /* Current moving along a live wire. */
     .flow {
         fill: none;
-        stroke: color-mix(in srgb, var(--flow, var(--power)) 25%, white);
+        stroke: color-mix(in srgb, var(--flow, var(--power)) 25%, var(--glow));
         stroke-width: 1.5;
         stroke-dasharray: 2 14;
         stroke-linecap: round;
@@ -118,7 +118,7 @@
         color: var(--flow, var(--power));
     }
     .reading.cut {
-        border-color: #e5484d66;
+        border-color: color-mix(in srgb, var(--bad) 40%, transparent);
         color: var(--bad);
     }
     .reading.selected {

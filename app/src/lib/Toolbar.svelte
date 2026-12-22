@@ -189,7 +189,7 @@
         box-shadow: inset 0 1px 0 #ffffff40;
     }
     .transport .play:hover:not(:disabled) {
-        background: #ffffff;
+        background: var(--accent-hover);
         color: var(--accent-text);
     }
     .time {

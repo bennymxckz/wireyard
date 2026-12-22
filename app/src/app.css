@@ -19,6 +19,11 @@
     /* Off-white is for the chrome's primary controls and selection. */
     --accent: #ededed;
     --accent-text: #141415;
+    --accent-hover: #ffffff;
+    --selected: #ededed99;
+    --shadow: #0006;
+    /* What the bright ends of moving power fade towards. */
+    --glow: #ffffff;
     /* Live power, coloured by where it comes from. */
     --generated: #f0b33c;
     --battery: #5aa9e6;
@@ -42,6 +47,43 @@
     --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
     color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+    --app: #f2f2f3;
+    --panel: #fafafa;
+    --panel-2: #ebebed;
+    --node: #ffffff;
+    --input: #f1f1f3;
+    --line: #1c1c1e1a;
+    --line-2: #1c1c1e2e;
+    --node-line: #1c1c1e2e;
+
+    --text: #1c1c1e;
+    --dim: #55555b;
+    --faint: #6a6a71;
+
+    --accent: #1c1c1e;
+    --accent-text: #fafafa;
+    --accent-hover: #000000;
+    --selected: #1c1c1e99;
+    --shadow: #1c1c1e24;
+    --glow: #1c1c1e;
+    --generated: #9a5b00;
+    --battery: #1a69a8;
+    --mixed: #75643c;
+    --wire-off: #b9b9bf;
+    --trace-1: #6d4bd8;
+    --trace-2: #b8297a;
+    --trace-3: #0b756a;
+    --trace-4: #4c7408;
+    --trace-5: #0d6e87;
+    --grid: #d0d0d5;
+    --bad: #c4222a;
+    --good: #1a7a4b;
+    --warn: #9a5b00;
+
+    color-scheme: light;
 }
 
 /* Turns the light running around a powered part. */
