@@ -69,7 +69,7 @@ The builds aren't signed yet, so Windows and macOS warn you the first time you o
         <img alt="Icons of 28 parts" src=".github/images/parts-light.webp">
       </picture>
       <br><b>Use the parts you know</b><br>
-      88 parts, from solar panels to SAM sites, each with a note on where its numbers come from.
+      97 parts, from solar panels to SAM sites, each with a note on where its numbers come from.
     </td>
     <td width="50%" valign="top">
       <picture>

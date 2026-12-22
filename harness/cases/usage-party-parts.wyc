@@ -1,0 +1,43 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "What the party parts and biofuel generators drain from a battery"
+wires = [
+    "b1.out -> juke.in",
+    "juke.out -> s1.in",
+    "b2.out -> ball.in",
+    "ball.out -> floor.in",
+    "b3.out -> frame.in",
+    "frame.out -> shutter.in",
+    "shutter.out -> ice.in",
+    "b4.out -> waiting.in",
+    "waiting.stir -> l1.in",
+    "b5.out -> working.in",
+    "b6.out -> empty.in",
+    "b7.out -> spooky.on",
+    "b8.out -> target.in",
+    "target.out -> l2.in",
+]
+
+[parts]
+b1 = { type = "medium_battery", charge = 100 }
+b2 = { type = "medium_battery", charge = 100 }
+b3 = { type = "medium_battery", charge = 100 }
+b4 = { type = "medium_battery", charge = 100 }
+b5 = { type = "medium_battery", charge = 100 }
+b6 = { type = "medium_battery", charge = 100 }
+b7 = { type = "medium_battery", charge = 100 }
+b8 = { type = "medium_battery", charge = 100 }
+ball = { type = "disco_ball" }
+empty = { type = "biofuel_generator" }
+floor = { type = "disco_floor" }
+frame = { type = "light_up_frame" }
+ice = { type = "ice_sculpture" }
+juke = { type = "jukebox" }
+l1 = { type = "simple_light" }
+l2 = { type = "ceiling_light" }
+s1 = { type = "connected_speaker" }
+shutter = { type = "shutter_frame" }
+spooky = { type = "spooky_speaker" }
+target = { type = "paintable_reactive_target" }
+waiting = { type = "biofuel_generator", food = 1 }
+working = { type = "biofuel_generator", food = 2 }

@@ -51,6 +51,7 @@ namespace Oxide.Plugins
             public bool running;
             public bool moving;
             public bool ringing;
+            public int food;
             public string parent;
         }
 
@@ -262,7 +263,7 @@ namespace Oxide.Plugins
                 var spec = script.entities[i];
                 var position = origin + new Vector3(i * Spacing, 0f, 0f);
                 var entity = Spawn(run, spec.prefab, position);
-                // The furnace and the computer station keep their wires on a child.
+                // Some parts, like the furnace, keep their wires on a child.
                 var io = entity as IOEntity ?? entity.children.OfType<IOEntity>().FirstOrDefault();
                 if (io == null)
                     throw new Exception($"{spec.id}: {spec.prefab} is not an IO entity");
@@ -359,6 +360,11 @@ namespace Oxide.Plugins
             }
             if (spec.moving && io is IndustrialConveyor conveyor)
                 Supply(run, conveyor, position);
+            if (spec.food > 0 && io is BiofuelGenerator biofuel)
+            {
+                biofuel.inventory.AddItem(ItemManager.FindItemDefinition("corn"), 50);
+                Call(biofuel, "SetStirred", spec.food == 2);
+            }
             if (spec.ringing && io is Telephone phone)
                 typeof(PhoneController)
                     .GetProperty("serverState", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
@@ -545,6 +551,8 @@ namespace Oxide.Plugins
                     Record(run, changed, $"{spec.id}:detected", io.HasFlag(BaseEntity.Flags.Reserved1) ? 1 : 0);
                 if (io is ElectricBattery battery)
                     Record(run, changed, $"{spec.id}:charge", Mathf.RoundToInt(battery.rustWattSeconds));
+                if (io is BiofuelGenerator biofuel)
+                    Record(run, changed, $"{spec.id}:cooking", biofuel.HasFlag(BiofuelGenerator.Flag_Cooking) ? 1 : 0);
                 if (io is DoorManipulator manipulator && manipulator.targetDoor != null)
                     Record(run, changed, $"{spec.id}:open", manipulator.targetDoor.IsOpen() ? 1 : 0);
             }

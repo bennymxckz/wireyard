@@ -1,0 +1,4 @@
+name = "What the party parts and biofuel generators drain from a battery"
+circuit = "usage-party-parts.wyc"
+duration = 8
+tolerance = 2.5

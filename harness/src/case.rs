@@ -102,6 +102,9 @@ pub struct Entity {
     /// Has items to move.
     pub moving: bool,
     pub ringing: bool,
+    /// What a biofuel generator holds: 1 for unstirred food, 2 for stirred.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub food: Option<i64>,
     /// What the part is attached to.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parent: Option<&'static str>,
@@ -217,6 +220,15 @@ fn prefab(kind: &str) -> Option<&'static str> {
         "powered_water_purifier" => "poweredwaterpurifier.deployed",
         "industrial_conveyor" => "industrialconveyor.deployed",
         "industrial_crafter" => "industrialcrafter.deployed",
+        "jukebox" => "jukebox.deployed",
+        "disco_ball" => "discoball.deployed",
+        "disco_floor" => "discofloor.deployed",
+        "spooky_speaker" => "spookyspeaker",
+        "light_up_frame" => "lightupframe.large",
+        "shutter_frame" => "scrapframe.large",
+        "ice_sculpture" => "sculpture.ice.deployed",
+        "biofuel_generator" => "biofuel_generator.deployed",
+        "paintable_reactive_target" => "paintable_reactive_target.deployed",
         _ => return None,
     })
 }
@@ -226,6 +238,9 @@ fn wired_prefab(kind: &str) -> Option<&'static str> {
     match kind {
         "electric_furnace" => Some("electricfurnace.io"),
         "computer_station" => Some("computerstation.ioent"),
+        "light_up_frame" => Some("lightupframe.ioent.large"),
+        "shutter_frame" => Some("scrapframe.ioent.large"),
+        "ice_sculpture" => Some("sculpture.ice.io"),
         _ => prefab(kind),
     }
 }
@@ -342,6 +357,7 @@ impl Case {
                 running: param("running") == Some(1),
                 moving: param("moving") == Some(1),
                 ringing: param("ringing") == Some(1),
+                food: param("food"),
                 parent: (part.kind == "storage_adaptor").then_some(BOX),
             });
         }
@@ -391,6 +407,7 @@ pub fn signals(file: &CircuitFile, catalog: &Catalog) -> Vec<String> {
             | Behavior::AnimatedSign
             | Behavior::Telephone => Some("powered"),
             Behavior::Door => Some("open"),
+            Behavior::BiofuelGenerator => Some("cooking"),
             Behavior::Switch
             | Behavior::Appliance
             | Behavior::Conveyor

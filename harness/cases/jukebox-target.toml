@@ -1,0 +1,24 @@
+name = "A jukebox, a spooky speaker and a paintable target switch on and off"
+circuit = "jukebox-target.wyc"
+duration = 12
+actions = [
+    { at = 0.5, part = "toggle", action = "output", value = 5 },
+    { at = 0.5, part = "on", action = "output", value = 5 },
+    { at = 1, part = "off", action = "output", value = 5 },
+    { at = 1, part = "lower", action = "output", value = 5 },
+    { at = 1.5, part = "toggle", action = "output", value = 0 },
+    { at = 1.5, part = "off", action = "output", value = 0 },
+    { at = 1.5, part = "lower", action = "output", value = 0 },
+    { at = 2, part = "toggle", action = "output", value = 5 },
+    { at = 2.5, part = "on", action = "output", value = 7 },
+    { at = 3, part = "power", action = "output", value = 9 },
+    { at = 3, part = "on", action = "output", value = 0 },
+    { at = 3.5, part = "power", action = "output", value = 20 },
+    { at = 3.5, part = "on", action = "output", value = 5 },
+    { at = 4, part = "toggle", action = "output", value = 0 },
+    { at = 4, part = "off", action = "output", value = 3 },
+    { at = 4.4, part = "toggle", action = "output", value = 6 },
+    { at = 4.5, part = "reset", action = "output", value = 5 },
+    { at = 5, part = "reset", action = "output", value = 0 },
+    { at = 6.5, part = "target", action = "press", value = 1 },
+]

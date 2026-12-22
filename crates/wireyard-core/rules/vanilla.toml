@@ -1033,3 +1033,108 @@ consumption = 1
 confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "Takes four wires through a wall: each output carries what its input gets, with nothing taken off, though a battery sees it use 1 rW."
+
+[parts.jukebox]
+name = "Jukebox"
+category = "consumer"
+behavior = "appliance"
+inputs = ["in", "toggle"]
+controls = ["toggle"]
+outputs = ["out"]
+labels = { toggle = "Toggle Play", out = "Audio Out" }
+consumption = 10
+params.running = { default = 1, min = 0, max = 1 }
+confidence = "verified"
+notes = "Works like the boom box."
+
+[parts.disco_ball]
+name = "Disco Ball"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+labels = { in = "Power", out = "Passthrough" }
+consumption = 1
+confidence = "verified"
+
+[parts.disco_floor]
+name = "Disco Floor"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+labels = { in = "Audio In", out = "Audio Passthrough" }
+consumption = 1
+confidence = "verified"
+notes = "The audio wire carries power: the output gives what is left after the 1 rW it uses."
+
+[parts.spooky_speaker]
+name = "Spooky Speaker"
+category = "consumer"
+behavior = "toggled"
+inputs = ["on", "off"]
+controls = ["on", "off"]
+labels = { on = "Turn On", off = "Turn Off" }
+confidence = "verified"
+notes = "Uses no power. It keeps playing after power arrives at `on`, until power arrives at `off`."
+
+[parts.light_up_frame]
+name = "Light-Up Frame"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+labels = { out = "Passthrough" }
+consumption = 1
+confidence = "verified"
+notes = "Every size uses the same power."
+
+[parts.shutter_frame]
+name = "Shutter Frame"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+labels = { out = "Passthrough" }
+consumption = 0
+confidence = "verified"
+notes = "Uses no power, but needs some to switch. Every size is the same."
+
+[parts.ice_sculpture]
+name = "Ice Sculpture"
+category = "consumer"
+behavior = "consumer"
+inputs = ["in"]
+outputs = ["out"]
+labels = { out = "Passthrough" }
+consumption = 2
+confidence = "verified"
+
+[parts.biofuel_generator]
+name = "Biofuel Generator"
+category = "consumer"
+behavior = "biofuel_generator"
+inputs = ["in"]
+outputs = ["stir"]
+labels = { stir = "Needs Stirring" }
+consumption = 5
+confidence = "verified"
+notes = "Turns food into low grade fuel, and uses power instead of making it. It only drains a battery while it works, which takes food that has been stirred. `stir` gives 1 rW while it has power and its food needs stirring."
+
+[parts.biofuel_generator.params.food]
+default = 0
+min = 0
+max = 2
+choices = [{ name = "None" }, { name = "Unstirred" }, { name = "Stirred" }]
+
+[parts.paintable_reactive_target]
+name = "Paintable Reactive Target"
+category = "consumer"
+behavior = "reactive_target"
+inputs = ["in", "reset", "lower"]
+controls = ["reset", "lower"]
+outputs = ["out"]
+labels = { reset = "Reset", lower = "Lower" }
+consumption = 1
+confidence = "verified"
+notes = "Works like the reactive target."

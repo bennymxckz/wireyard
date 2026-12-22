@@ -1,0 +1,38 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Each part turns on at its consumption and passes on the rest"
+wires = [
+    "a.out1 -> ball.in",
+    "a.out2 -> floor.in",
+    "a.out3 -> frame.in",
+    "b.out1 -> shutter.in",
+    "b.out2 -> ice.in",
+    "ball.out -> l1.in",
+    "floor.out -> l2.in",
+    "frame.out -> l3.in",
+    "shutter.out -> l4.in",
+    "ice.out -> l5.in",
+    "bio.out1 -> empty.in",
+    "bio.out2 -> waiting.in",
+    "bio.out3 -> working.in",
+    "waiting.stir -> bell.in",
+]
+
+[parts]
+a = { type = "test_generator", output = 0 }
+b = { type = "test_generator", output = 0 }
+ball = { type = "disco_ball" }
+bell = { type = "simple_light" }
+bio = { type = "test_generator", output = 0 }
+empty = { type = "biofuel_generator" }
+floor = { type = "disco_floor" }
+frame = { type = "light_up_frame" }
+ice = { type = "ice_sculpture" }
+l1 = { type = "simple_light" }
+l2 = { type = "simple_light" }
+l3 = { type = "simple_light" }
+l4 = { type = "simple_light" }
+l5 = { type = "simple_light" }
+shutter = { type = "shutter_frame" }
+waiting = { type = "biofuel_generator", food = 1 }
+working = { type = "biofuel_generator", food = 2 }

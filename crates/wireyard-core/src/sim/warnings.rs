@@ -124,6 +124,7 @@ impl SimPart {
             Logic::Consumer { consumption, .. }
             | Logic::Appliance { consumption, .. }
             | Logic::AnimatedSign { consumption, .. }
+            | Logic::Biofuel { consumption, .. }
             | Logic::Door { consumption, .. }
             | Logic::Detector { consumption, .. }
             | Logic::StorageMonitor { consumption, .. }
