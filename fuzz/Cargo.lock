@@ -1017,6 +1017,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "wireyard-editor"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "wireyard-core",
+]
+
+[[package]]
 name = "wireyard-fuzz"
 version = "0.0.0"
 dependencies = [
@@ -1045,6 +1053,7 @@ dependencies = [
  "serde_json",
  "tokio",
  "wireyard-core",
+ "wireyard-editor",
 ]
 
 [[package]]

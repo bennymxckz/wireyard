@@ -24,3 +24,4 @@ serde.workspace = true
 serde_json.workspace = true
 tokio = { version = "1.54.1", features = ["macros", "rt", "net", "time"] }
 wireyard-core = { path = "../wireyard-core", features = ["schemars"] }
+wireyard-editor = { path = "../wireyard-editor" }
