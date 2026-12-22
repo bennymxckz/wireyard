@@ -1,5 +1,7 @@
 //! Problems in a running circuit that are likely mistakes in its design.
 
+use std::fmt;
+
 use serde::Serialize;
 
 use super::{Cut, Logic, SimPart, Simulation, powered};
@@ -23,6 +25,22 @@ pub enum Problem {
     Overloaded { gets: u32, amount: u32 },
     /// No power reaches the part, and nothing that turns on and off explains it.
     Unpowered,
+}
+
+impl fmt::Display for Warning {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let part = &self.part;
+        match &self.problem {
+            Problem::Cut { input, reason } => write!(f, "{part}.{input} is cut: {reason}"),
+            Problem::Underpowered { gets, needs } => {
+                write!(f, "{part} gets {gets} rW but needs {needs} rW")
+            }
+            Problem::Overloaded { gets, amount } => {
+                write!(f, "{part} is set to {amount} rW but only gets {gets} rW")
+            }
+            Problem::Unpowered => write!(f, "no power reaches {part}"),
+        }
+    }
 }
 
 impl Simulation {

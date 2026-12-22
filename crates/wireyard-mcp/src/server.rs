@@ -215,7 +215,7 @@ impl Wireyard {
     }
 
     #[tool(
-        description = "Check a circuit and power it up. Returns every problem if it is invalid, otherwise the power on every port once it settles."
+        description = "Check a circuit and power it up. Returns every problem if it is invalid, otherwise the power on every port once it settles, with warnings about likely mistakes and the result of each of its checks."
     )]
     fn check_circuit(
         &self,
@@ -347,6 +347,8 @@ Circuits are TOML in the `.wyc` format. Every port is written `part.port`; each 
     br = {{ type = "branch", amount = 1 }}
     light = {{ type = "simple_light" }}
     bat = {{ type = "small_battery", charge = 0 }}
+
+An optional `checks` list says what should be true, and is tested whenever the circuit runs: `checks = ["light on", "bat charging", "br.out >= 10"]`. It goes above `[parts]`.
 
 Power is in rW, battery charge in rW·min, and time in seconds. A part only switches on when its input reaches its consumption.
 
