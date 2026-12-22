@@ -100,7 +100,12 @@ pub fn settle(file: &CircuitFile, catalog: &Catalog) -> Result<State, String> {
     })
 }
 
-fn snapshot(sim: &Simulation, circuit: &Circuit, catalog: &Catalog) -> BTreeMap<String, PartState> {
+/// Every port and state as it stands.
+pub fn snapshot(
+    sim: &Simulation,
+    circuit: &Circuit,
+    catalog: &Catalog,
+) -> BTreeMap<String, PartState> {
     let mut parts = BTreeMap::new();
     for (id, part) in circuit.parts() {
         let Some(spec) = catalog.get(&part.kind) else {
@@ -132,11 +137,11 @@ fn snapshot(sim: &Simulation, circuit: &Circuit, catalog: &Catalog) -> BTreeMap<
     parts
 }
 
-fn warnings(sim: &Simulation) -> Vec<String> {
+pub fn warnings(sim: &Simulation) -> Vec<String> {
     sim.warnings().iter().map(ToString::to_string).collect()
 }
 
-fn checks(sim: &Simulation, file: &CircuitFile) -> Vec<CheckResult> {
+pub fn checks(sim: &Simulation, file: &CircuitFile) -> Vec<CheckResult> {
     file.checks
         .iter()
         .map(|check| CheckResult {
@@ -206,6 +211,21 @@ pub fn simulate(
     actions: &[Action],
     watch: Option<&[String]>,
 ) -> Result<Run, String> {
+    let mut sim = build(&file.circuit, catalog)?;
+    let _ = sim.settle(SETTLE_TICKS);
+    run(file, &mut sim, catalog, seconds, actions, watch)
+}
+
+/// Runs a simulation of `file` on from where it is. Times in the result count
+/// from the start of this run.
+pub fn run(
+    file: &CircuitFile,
+    sim: &mut Simulation,
+    catalog: &Catalog,
+    seconds: f64,
+    actions: &[Action],
+    watch: Option<&[String]>,
+) -> Result<Run, String> {
     if !(0.0..=MAX_SECONDS).contains(&seconds) {
         return Err(format!("`seconds` must be between 0 and {MAX_SECONDS}"));
     }
@@ -226,9 +246,6 @@ pub fn simulate(
     }
     let signals = signals(&circuit, catalog, watch)?;
 
-    let mut sim = build(&circuit, catalog)?;
-    let _ = sim.settle(SETTLE_TICKS);
-
     let mut actions = actions.to_vec();
     actions.sort_by(|a, b| a.at.total_cmp(&b.at));
     let mut actions = actions.into_iter().peekable();
@@ -241,25 +258,18 @@ pub fn simulate(
         checks: Vec::new(),
         end: BTreeMap::new(),
     };
-    let mut last = BTreeMap::new();
-    record(&sim, &signals, 0.0, &mut last, &mut run);
+    let mut last = vec![None; signals.len()];
+    record(sim, &signals, 0.0, &mut last, &mut run);
     let ticks = (seconds * TICKS_PER_SECOND).round() as u64;
     for tick in 0..ticks {
         // Each tick's results are stamped with the time the tick starts, so a
         // part whose input changes at `t` shows its new output at `t`, as in game.
         let t = tick as f64 / TICKS_PER_SECOND;
         while let Some(action) = actions.next_if(|a| a.at <= t + 0.5 / TICKS_PER_SECOND) {
-            apply(
-                &mut sim,
-                &mut circuit,
-                catalog,
-                &action,
-                t,
-                &mut run.ignored,
-            )?;
+            apply(sim, &mut circuit, catalog, &action, t, &mut run.ignored)?;
         }
         sim.tick();
-        record(&sim, &signals, t, &mut last, &mut run);
+        record(sim, &signals, t, &mut last, &mut run);
     }
     for action in actions {
         run.ignored.push(format!(
@@ -267,9 +277,9 @@ pub fn simulate(
             action.part, action.at
         ));
     }
-    run.warnings = warnings(&sim);
-    run.checks = checks(&sim, file);
-    run.end = snapshot(&sim, &circuit, catalog);
+    run.warnings = warnings(sim);
+    run.checks = checks(sim, file);
+    run.end = snapshot(sim, &circuit, catalog);
     Ok(run)
 }
 
@@ -305,32 +315,51 @@ fn apply(
     Ok(())
 }
 
+/// A value that can change during a run.
+struct Signal {
+    name: String,
+    /// The output it is read from. Without one, it is whether the part is on.
+    port: Option<Port>,
+}
+
 /// Picks the signals to report: every output and on/off state, or only those
 /// of the parts and ports in `watch`.
 fn signals(
     circuit: &Circuit,
     catalog: &Catalog,
     watch: Option<&[String]>,
-) -> Result<Vec<String>, String> {
+) -> Result<Vec<Signal>, String> {
     let mut all = Vec::new();
     for (id, part) in circuit.parts() {
         let Some(spec) = catalog.get(&part.kind) else {
             continue;
         };
-        all.push(id.to_owned());
-        all.extend(spec.outputs.iter().map(|port| format!("{id}.{port}")));
+        all.push(Signal {
+            name: id.to_owned(),
+            port: None,
+        });
+        all.extend(spec.outputs.iter().map(|output| {
+            let port = Port::new(id, output.as_str());
+            Signal {
+                name: port.to_string(),
+                port: Some(port),
+            }
+        }));
     }
     let Some(watch) = watch else {
         return Ok(all);
     };
-    if let Some(name) = watch.iter().find(|w| !all.iter().any(|s| watches(w, s))) {
+    if let Some(name) = watch
+        .iter()
+        .find(|w| !all.iter().any(|s| watches(w, &s.name)))
+    {
         return Err(format!(
             "`{name}` is not a part or an output in this circuit"
         ));
     }
     Ok(all
         .into_iter()
-        .filter(|s| watch.iter().any(|w| watches(w, s)))
+        .filter(|s| watch.iter().any(|w| watches(w, &s.name)))
         .collect())
 }
 
@@ -343,22 +372,16 @@ fn watches(watched: &str, signal: &str) -> bool {
             .is_some_and(|(part, _)| part == watched)
 }
 
-fn record(
-    sim: &Simulation,
-    signals: &[String],
-    t: f64,
-    last: &mut BTreeMap<String, u32>,
-    run: &mut Run,
-) {
-    for signal in signals {
-        let value = match signal.parse::<Port>() {
-            Ok(port) => sim.output(&port),
-            Err(_) => sim.is_on(signal).map(u32::from),
+fn record(sim: &Simulation, signals: &[Signal], t: f64, last: &mut [Option<u32>], run: &mut Run) {
+    for (signal, last) in signals.iter().zip(last) {
+        let value = match &signal.port {
+            Some(port) => sim.output(port),
+            None => sim.is_on(&signal.name).map(u32::from),
         };
         let Some(value) = value else {
             continue;
         };
-        if last.insert(signal.clone(), value) == Some(value) {
+        if last.replace(value) == Some(value) {
             continue;
         }
         if run.changes.len() >= MAX_CHANGES {
@@ -367,7 +390,7 @@ fn record(
         }
         run.changes.push(Change {
             t,
-            signal: signal.clone(),
+            signal: signal.name.clone(),
             value,
         });
     }

@@ -7,7 +7,6 @@
 //! Circuit files are read and written only inside the projects folder, which
 //! defaults to the current directory.
 
-mod model;
 mod projects;
 mod server;
 
