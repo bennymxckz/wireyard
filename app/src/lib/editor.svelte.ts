@@ -15,6 +15,22 @@ export interface CircuitData {
     checks: string[];
 }
 
+/** One change by an AI tool. The backend has already checked it. */
+export type Edit =
+    | { do: 'add'; id: string; type: string; params: Record<string, number> }
+    | { do: 'remove'; part: string }
+    | { do: 'connect'; from: string; to: string }
+    | { do: 'disconnect'; from: string }
+    | { do: 'set'; part: string; param: string; value: number }
+    | { do: 'add_check' | 'remove_check'; check: string };
+
+interface Step {
+    /** The canvas on the other side of the change, as JSON so comparing is cheap. */
+    snapshot: string;
+    /** What the change was, if it wasn't made by the user. */
+    label?: string;
+}
+
 /** How many steps Undo can go back. */
 const HISTORY_LIMIT = 200;
 
@@ -28,8 +44,10 @@ class Editor {
 
     specs = $derived(new Map((this.catalog?.parts ?? []).map((p) => [p.kind, p])));
     selected = $derived(this.nodes.find((n) => n.selected));
-    /** Parts opened without a saved position, to be laid out once drawn. */
+    /** Parts added without a position, to be laid out once drawn. */
     unplaced = $state.raw(new Set<string>());
+    /** Set to lay out the whole circuit once it's drawn, as an undo step with this label. */
+    rearrange = $state<string>();
 
     circuit: CircuitData = $derived({
         parts: this.nodes.map((n) => ({ id: n.id, kind: n.data.kind, params: n.data.params })),
@@ -43,12 +61,13 @@ class Editor {
     /** Changes only when the circuit does, not when parts are moved or selected. */
     circuitKey = $derived(JSON.stringify(this.circuit));
 
-    // Undo steps are snapshots of the canvas as JSON, so comparing them is cheap.
-    private past: string[] = [];
-    private future: string[] = [];
+    private past: Step[] = [];
+    private future: Step[] = [];
     private current = this.snapshot();
     canUndo = $state(false);
     canRedo = $state(false);
+    undoLabel = $state<string>();
+    redoLabel = $state<string>();
 
     spec(kind: string): PartInfo | undefined {
         return this.specs.get(kind);
@@ -101,29 +120,18 @@ class Editor {
                 data: { kind: part.kind, params: part.params },
             };
         });
-        this.edges = circuit.wires.map(({ from, to }) => {
-            const [source, sourceHandle] = split(from);
-            const [target, targetHandle] = split(to);
-            return {
-                id: `${from}->${to}`,
-                type: 'power',
-                source,
-                sourceHandle,
-                target,
-                targetHandle,
-            };
-        });
+        this.edges = circuit.wires.map(({ from, to }) => wire(from, to));
         this.checks = [...new Set(circuit.checks)];
         this.resetHistory();
     }
 
     /** Records the canvas as an undo step if it changed since the last one. */
-    checkpoint() {
+    checkpoint(label?: string) {
         // Checks go with the part they're about.
         this.checks = this.circuit.checks;
         const next = this.snapshot();
         if (next === this.current) return;
-        this.past.push(this.current);
+        this.past.push({ snapshot: this.current, label });
         if (this.past.length > HISTORY_LIMIT) this.past.shift();
         this.future = [];
         this.current = next;
@@ -131,17 +139,17 @@ class Editor {
     }
 
     undo() {
-        const previous = this.past.pop();
-        if (previous === undefined) return;
-        this.future.push(this.current);
-        this.restore(previous);
+        const step = this.past.pop();
+        if (!step) return;
+        this.future.push({ snapshot: this.current, label: step.label });
+        this.restore(step.snapshot);
     }
 
     redo() {
-        const next = this.future.pop();
-        if (next === undefined) return;
-        this.past.push(this.current);
-        this.restore(next);
+        const step = this.future.pop();
+        if (!step) return;
+        this.past.push({ snapshot: this.current, label: step.label });
+        this.restore(step.snapshot);
     }
 
     private resetHistory() {
@@ -163,6 +171,8 @@ class Editor {
     private updateHistoryFlags() {
         this.canUndo = this.past.length > 0;
         this.canRedo = this.future.length > 0;
+        this.undoLabel = this.past.at(-1)?.label;
+        this.redoLabel = this.future.at(-1)?.label;
     }
 
     private snapshot(): string {
@@ -180,13 +190,69 @@ class Editor {
         });
     }
 
+    /** Makes an AI tool's changes as one undo step. */
+    apply(edits: Edit[], label: string) {
+        this.checkpoint();
+        for (const edit of edits) this.applyEdit(edit);
+        this.checkpoint(label);
+    }
+
+    // An edit may no longer fit, if the user deleted a part just before it
+    // arrived. Those are skipped.
+    private applyEdit(edit: Edit) {
+        switch (edit.do) {
+            case 'add':
+                if (this.nodes.some((n) => n.id === edit.id)) return;
+                this.nodes = [
+                    ...this.nodes,
+                    {
+                        id: edit.id,
+                        type: 'part',
+                        position: { x: 0, y: 0 },
+                        data: { kind: edit.type, params: edit.params },
+                    },
+                ];
+                this.unplaced = new Set([...this.unplaced, edit.id]);
+                break;
+            case 'remove':
+                this.nodes = this.nodes.filter((n) => n.id !== edit.part);
+                this.edges = this.edges.filter(
+                    (e) => e.source !== edit.part && e.target !== edit.part,
+                );
+                break;
+            case 'connect': {
+                const edge = wire(edit.from.trim(), edit.to.trim());
+                const ids = this.nodes.map((n) => n.id);
+                if (!ids.includes(edge.source) || !ids.includes(edge.target)) return;
+                if (this.canConnect(edge)) this.edges = [...this.edges, edge];
+                break;
+            }
+            case 'disconnect': {
+                const [source, handle] = split(edit.from.trim());
+                this.edges = this.edges.filter(
+                    (e) => e.source !== source || e.sourceHandle !== handle,
+                );
+                break;
+            }
+            case 'set':
+                this.setParam(edit.part, edit.param, edit.value);
+                break;
+            case 'add_check':
+                this.addCheck(tidy(edit.check));
+                break;
+            case 'remove_check':
+                this.checks = this.checks.filter((c) => c !== tidy(edit.check));
+                break;
+        }
+    }
+
     /** Moves parts to new positions, as one undo step if `undoable`. */
-    moveParts(positions: Record<string, [number, number]>, undoable = true) {
+    moveParts(positions: Record<string, [number, number]>, undoable = true, label?: string) {
         this.nodes = this.nodes.map((n) => {
             const at = positions[n.id];
             return at ? { ...n, position: { x: at[0], y: at[1] } } : n;
         });
-        if (undoable) this.checkpoint();
+        if (undoable) this.checkpoint(label);
         else this.current = this.snapshot();
     }
 
@@ -208,7 +274,7 @@ class Editor {
 
     /** Returns false, and changes nothing, if `text` isn't a check on a part in the circuit. */
     replaceCheck(index: number, text: string): boolean {
-        const check = text.trim().replace(/\s+/g, ' ');
+        const check = tidy(text);
         const part = checkedPart(check);
         if (this.checks.includes(check) || !this.nodes.some((n) => n.id === part)) return false;
         this.checks = this.checks.map((c, i) => (i === index ? check : c));
@@ -237,6 +303,10 @@ class Editor {
     }
 }
 
+function tidy(check: string): string {
+    return check.trim().replace(/\s+/g, ' ');
+}
+
 /** The part a check is about, if it's written correctly. */
 function checkedPart(check: string): string | undefined {
     const match = CHECK.exec(check);
@@ -247,6 +317,12 @@ function checkedPart(check: string): string | undefined {
 function split(port: string): [string, string] {
     const dot = port.indexOf('.');
     return [port.slice(0, dot), port.slice(dot + 1)];
+}
+
+function wire(from: string, to: string): Edge {
+    const [source, sourceHandle] = split(from);
+    const [target, targetHandle] = split(to);
+    return { id: `${from}->${to}`, type: 'power', source, sourceHandle, target, targetHandle };
 }
 
 export const editor = new Editor();

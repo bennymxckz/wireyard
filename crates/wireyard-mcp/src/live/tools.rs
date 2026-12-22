@@ -137,10 +137,12 @@ impl Tools {
             ));
         }
         open.replace(circuit, checks).map_err(model::join)?;
+        open.revision += 1;
         // Sent before the lock is released, so the editor gets edits in order.
         (self.notify)(Event::Edited {
             edits: args.edits,
             summary: summary.clone(),
+            revision: open.revision,
         });
         Ok(Json(Edited { summary }))
     }

@@ -1,5 +1,6 @@
 <script lang="ts">
     import Icon from './Icon.svelte';
+    import LiveButton from './LiveButton.svelte';
     import { circuitDocument } from './document.svelte';
     import { editor } from './editor.svelte';
     import { settings } from './settings.svelte';
@@ -68,12 +69,19 @@
         <button class="speed" title="Simulation speed" onclick={cycleSpeed}>{sim.speed}×</button>
     </div>
 
+    <LiveButton />
     <div class="files">
-        <button title="Undo (Ctrl+Z)" disabled={!editor.canUndo} onclick={() => editor.undo()}>
+        <button
+            title={editor.undoLabel ? `Undo “${editor.undoLabel}” (Ctrl+Z)` : 'Undo (Ctrl+Z)'}
+            disabled={!editor.canUndo}
+            onclick={() => editor.undo()}
+        >
             <Icon name="undo" />
         </button>
         <button
-            title="Redo (Ctrl+Shift+Z)"
+            title={editor.redoLabel
+                ? `Redo “${editor.redoLabel}” (Ctrl+Shift+Z)`
+                : 'Redo (Ctrl+Shift+Z)'}
             disabled={!editor.canRedo}
             onclick={() => editor.redo()}
         >

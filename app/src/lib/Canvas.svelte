@@ -43,7 +43,7 @@
      * Lays out the circuit, spacing parts by their size in the current node
      * design. With `all` false, only parts opened without a position move.
      */
-    async function arrange(all = true) {
+    async function arrange(all = true, label?: string) {
         if (!editor.nodes.length) return;
         const sizes: Points = {};
         const positions: Points = {};
@@ -61,15 +61,21 @@
             sizes,
             all,
         });
-        editor.unplaced = new Set();
-        editor.moveParts(arranged, all);
+        // More may have been added in the meantime.
+        editor.unplaced = new Set([...editor.unplaced].filter((id) => !(id in arranged)));
+        editor.moveParts(arranged, all, label);
         requestAnimationFrame(() => fitView({ duration: 300 }));
     }
 
-    // Parts from a file without positions are placed once they're drawn, when
-    // their sizes are known.
+    // Parts without positions, from a file or an AI tool, are placed once
+    // they're drawn, when their sizes are known.
     $effect(() => {
-        if (editor.unplaced.size && editor.nodes.every((n) => n.measured?.width)) {
+        if (!editor.nodes.every((n) => n.measured?.width)) return;
+        const label = editor.rearrange;
+        if (label) {
+            editor.rearrange = undefined;
+            untrack(() => arrange(true, label));
+        } else if (editor.unplaced.size) {
             untrack(() => arrange(false));
         }
     });
