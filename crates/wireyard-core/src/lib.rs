@@ -3,6 +3,7 @@
 pub mod catalog;
 pub mod check;
 pub mod circuit;
+pub mod edit;
 pub mod file;
 pub mod layout;
 pub mod sim;
