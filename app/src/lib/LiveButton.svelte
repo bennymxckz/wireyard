@@ -19,11 +19,11 @@
     }
 
     const claudeCode = (program: string) =>
-        `claude mcp add --scope user wireyard-live -- "${program}" --mcp`;
+        `claude mcp add --scope user wireyard -- "${program}" --mcp`;
 
     const config = (program: string) =>
         JSON.stringify(
-            { mcpServers: { 'wireyard-live': { command: program, args: ['--mcp'] } } },
+            { mcpServers: { wireyard: { command: program, args: ['--mcp'] } } },
             null,
             2,
         );
@@ -43,7 +43,7 @@
     {#if live.status === 'off'}
         <p>
             Lets an AI tool on this computer change the open circuit while you watch. You can undo
-            anything it does, and it can't open or save files.
+            anything it does.
         </p>
         {#if live.error}<p class="error">{live.error}</p>{/if}
         <button class="main" onclick={() => live.start()}>Turn on</button>
@@ -62,6 +62,7 @@
         </button>
     {/if}
     <h4>Set up your AI tool once</h4>
+    <p>It can then also work on circuits saved in Documents/Wireyard, without the app.</p>
     <div class="copy">
         <button onclick={() => copy('claude', claudeCode)}>
             {copied === 'claude' ? 'Copied' : 'Copy Claude Code command'}

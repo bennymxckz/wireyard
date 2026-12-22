@@ -168,8 +168,9 @@ fn save_circuit(path: PathBuf, document: Document) -> Result<(), String> {
 }
 
 fn main() -> ExitCode {
-    if std::env::args().nth(1).as_deref() == Some("--mcp") {
-        return live_mode::bridge();
+    let mut args = std::env::args().skip(1);
+    if args.next().as_deref() == Some("--mcp") {
+        return live_mode::serve(args);
     }
     let open = Open::new(Circuit::new(), Vec::new()).expect("an empty circuit is valid");
     tauri::Builder::default()

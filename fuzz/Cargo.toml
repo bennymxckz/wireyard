@@ -14,7 +14,7 @@ http-body-util = "0.1.5"
 libfuzzer-sys = "0.4.13"
 tokio = { version = "1.54.1", features = ["rt", "time"] }
 wireyard-core = { path = "../crates/wireyard-core" }
-wireyard-mcp = { path = "../crates/wireyard-mcp", features = ["live"] }
+wireyard-mcp = { path = "../crates/wireyard-mcp" }
 
 [[bin]]
 name = "circuit_file"

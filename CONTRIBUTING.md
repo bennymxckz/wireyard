@@ -70,7 +70,7 @@ app/               desktop editor: Svelte frontend
   src-tauri/       Tauri backend that runs the engine
 crates/
   wireyard-core/   simulation engine: circuit model, rules, tick loop
-  wireyard-mcp/    MCP server for AI tools, and live mode for the app
+  wireyard-mcp/    MCP server for AI tools, run by the app with `--mcp`
 book/              user guide (mdBook)
 fuzz/              fuzz targets for the file and rules parsers, the engine and live mode
 ```

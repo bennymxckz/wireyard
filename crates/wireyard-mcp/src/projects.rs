@@ -9,22 +9,19 @@ const MAX_DEPTH: usize = 4;
 
 #[derive(Debug)]
 pub struct Projects {
-    /// Canonical, for checking paths against.
     root: PathBuf,
-    /// As the user would write it, for showing.
-    shown: PathBuf,
 }
 
 impl Projects {
+    /// The folder doesn't have to exist yet.
     pub fn new(root: &Path) -> io::Result<Projects> {
         Ok(Projects {
-            root: root.canonicalize()?,
-            shown: std::path::absolute(root)?,
+            root: std::path::absolute(root)?,
         })
     }
 
-    pub fn shown(&self) -> &Path {
-        &self.shown
+    pub fn root(&self) -> &Path {
+        &self.root
     }
 
     /// Turns a path from a client into a file path. Only relative paths to
@@ -43,10 +40,14 @@ impl Projects {
             ));
         }
         let full = self.root.join(relative);
+        // Until the first save there may be no folder, and so nothing in it.
+        let Ok(root) = self.root.canonicalize() else {
+            return Ok(full);
+        };
         // A symlink inside the folder could still lead out of it.
         let existing = full.ancestors().find(|p| p.exists()).unwrap_or(&self.root);
         match existing.canonicalize() {
-            Ok(real) if real.starts_with(&self.root) => Ok(full),
+            Ok(real) if real.starts_with(&root) => Ok(full),
             _ => Err(format!("`{path}` leads outside the projects folder")),
         }
     }
@@ -106,6 +107,15 @@ mod tests {
         assert!(projects.resolve("nested/door.wyc").is_ok());
         assert!(projects.resolve("new/door.wyc").is_ok());
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn works_before_the_folder_exists() {
+        let dir = std::env::temp_dir().join(format!("wireyard-mcp-new-{}", std::process::id()));
+        let projects = Projects::new(&dir).unwrap();
+        assert!(projects.list().is_empty());
+        assert_eq!(projects.resolve("door.wyc").unwrap(), dir.join("door.wyc"));
+        assert!(projects.resolve("../door.wyc").is_err());
     }
 
     #[test]

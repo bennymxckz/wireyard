@@ -1,8 +1,7 @@
-//! Connects an AI tool to the desktop app over stdio.
+//! Finds the running app and passes tool calls on to it.
 //!
 //! The app's port and token change every time live mode is turned on, but an AI
-//! tool is set up once. It starts this bridge, which looks up the current ones
-//! and passes tool calls on.
+//! tool is set up once, so the current ones are looked up for each call.
 
 use std::fs;
 use std::io;
@@ -15,18 +14,13 @@ use http::header::{ACCEPT, AUTHORIZATION, CONTENT_TYPE, HOST};
 use http_body_util::{BodyExt, Full};
 use hyper::client::conn::http1;
 use hyper_util::rt::TokioIo;
-use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ErrorData,
-    ListToolsResult, PaginatedRequestParams, ServerConfig,
-};
-use rmcp::service::RequestContext;
-use rmcp::{RoleServer, ServerHandler, ServiceExt};
+use rmcp::model::{CallToolRequestParams, CallToolResult, ContentBlock, ErrorData};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::net::TcpStream;
 
+use super::Server;
 use super::http::PATH;
-use super::{Server, tools};
 
 const OFF: &str =
     "Live mode is off. Ask the user to open Wireyard and turn on Live AI in the toolbar.";
@@ -37,7 +31,7 @@ struct Endpoint {
     token: String,
 }
 
-/// A running server that bridges can find through a file. Dropping it stops
+/// A running server that a [`Bridge`] can find through a file. Dropping it stops
 /// the server and removes the file.
 #[derive(Debug)]
 pub struct Published {
@@ -94,21 +88,6 @@ impl Bridge {
         Bridge { path }
     }
 
-    /// Serves one AI tool over stdio until it hangs up.
-    pub fn run(self) -> Result<(), String> {
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .map_err(|e| e.to_string())?;
-        runtime.block_on(async {
-            let service = self
-                .serve(rmcp::transport::stdio())
-                .await
-                .map_err(|e| e.to_string())?;
-            service.waiting().await.map(drop).map_err(|e| e.to_string())
-        })
-    }
-
     /// Passes a tool call on to the app.
     pub async fn call(&self, params: CallToolRequestParams) -> Result<CallToolResult, ErrorData> {
         let off = || Ok(CallToolResult::error(vec![ContentBlock::text(OFF)]));
@@ -151,26 +130,4 @@ async fn send(
         return Err(status.to_string().into());
     }
     Ok(serde_json::from_slice(&body)?)
-}
-
-impl ServerHandler for Bridge {
-    fn get_info(&self) -> ServerConfig {
-        tools::info()
-    }
-
-    async fn list_tools(
-        &self,
-        _: Option<PaginatedRequestParams>,
-        _: RequestContext<RoleServer>,
-    ) -> Result<ListToolsResult, ErrorData> {
-        Ok(ListToolsResult::with_all_items(tools::definitions()))
-    }
-
-    async fn call_tool(
-        &self,
-        params: CallToolRequestParams,
-        _: RequestContext<RoleServer>,
-    ) -> Result<CallToolResponse, ErrorData> {
-        self.call(params).await.map(Into::into)
-    }
 }

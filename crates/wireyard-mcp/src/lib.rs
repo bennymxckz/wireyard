@@ -1,6 +1,10 @@
-//! What the `wireyard-mcp` server and the desktop app both give AI tools.
+//! The MCP server that lets AI tools design and simulate circuits, both in
+//! files and in the desktop app.
 
-pub mod catalog;
-#[cfg(feature = "live")]
+mod catalog;
 pub mod live;
-pub mod model;
+mod model;
+mod projects;
+mod server;
+
+pub use self::server::Wireyard;
