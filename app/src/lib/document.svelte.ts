@@ -1,6 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
-import { getCurrentWindow } from '@tauri-apps/api/window';
-import { ask, message, open, save } from '@tauri-apps/plugin-dialog';
+import * as platform from '$platform';
 import { editor, type CircuitData } from './editor.svelte';
 import { settings } from './settings.svelte';
 
@@ -10,8 +8,6 @@ export interface DocumentData {
     circuit: CircuitData;
     layout: Record<string, [number, number]>;
 }
-
-const filters = [{ name: 'Wireyard circuit', extensions: ['wyc'] }];
 
 class CircuitDocument {
     path = $state<string | null>(null);
@@ -49,44 +45,28 @@ class CircuitDocument {
 
     async open() {
         if (!(await this.discardChanges())) return;
-        const path = await open({ filters });
-        if (typeof path !== 'string') return;
         try {
-            const data = await invoke<DocumentData>('open_circuit', { path });
-            editor.replace(data.circuit, data.layout);
-            this.path = path;
-            this.name = data.name;
+            const file = await platform.openFile();
+            if (!file) return;
+            editor.replace(file.data.circuit, file.data.layout);
+            this.path = file.path;
+            this.name = file.data.name;
             this.markSaved();
         } catch (e) {
-            await ask(`Couldn't open the circuit.\n\n${e}`, {
-                title: 'Open circuit',
-                kind: 'error',
-                okLabel: 'OK',
-                cancelLabel: 'Close',
-            });
+            await platform.showError('Open circuit', `Couldn't open the circuit.\n\n${e}`);
         }
     }
 
     /** Returns whether the circuit was saved. */
     async save(as = false): Promise<boolean> {
-        let path = as ? null : this.path;
-        if (!path) {
-            path = await save({ filters, defaultPath: `${this.title}.wyc` });
-            if (!path) return false;
-            if (!path.endsWith('.wyc')) path += '.wyc';
-        }
         try {
-            await invoke('save_circuit', { path, document: this.data });
+            const path = await platform.saveFile(this.data, as ? null : this.path, this.title);
+            if (!path) return false;
+            this.path = path;
         } catch (e) {
-            await ask(`Couldn't save the circuit.\n\n${e}`, {
-                title: 'Save circuit',
-                kind: 'error',
-                okLabel: 'OK',
-                cancelLabel: 'Close',
-            });
+            await platform.showError('Save circuit', `Couldn't save the circuit.\n\n${e}`);
             return false;
         }
-        this.path = path;
         this.markSaved();
         return true;
     }
@@ -94,12 +74,7 @@ class CircuitDocument {
     /** Asks before throwing away unsaved work. Returns whether to go ahead. */
     async discardChanges(): Promise<boolean> {
         if (!this.dirty) return true;
-        return ask(`${this.title} has unsaved changes. Discard them?`, {
-            title: 'Unsaved changes',
-            kind: 'warning',
-            okLabel: 'Discard',
-            cancelLabel: 'Keep editing',
-        });
+        return platform.confirmDiscard(`${this.title} has unsaved changes. Discard them?`);
     }
 
     private markSaved() {
@@ -111,19 +86,15 @@ export const circuitDocument = new CircuitDocument();
 
 /** Keeps the window's title and theme current, and asks before closing with unsaved changes. */
 export function watchWindow() {
-    const window = getCurrentWindow();
     $effect(() => {
         const marker = circuitDocument.dirty ? ' •' : '';
-        window.setTitle(`${circuitDocument.title}${marker} - Wireyard`);
+        platform.setTitle(`${circuitDocument.title}${marker} - Wireyard`);
     });
-    // The title bar is drawn by the system, which follows its own theme when this is null.
-    $effect(() => {
-        window.setTheme(settings.theme === 'system' ? null : settings.theme);
-    });
-    $effect(() => {
-        const unlisten = window.onCloseRequested(async (event) => {
-            if (!(await circuitDocument.discardChanges())) event.preventDefault();
-        });
-        return () => void unlisten.then((stop) => stop());
-    });
+    $effect(() => platform.setTheme(settings.theme));
+    $effect(() =>
+        platform.guardClose(
+            () => circuitDocument.dirty,
+            () => circuitDocument.discardChanges(),
+        ),
+    );
 }

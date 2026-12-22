@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { desktop } from '$platform';
     import { SvelteFlowProvider } from '@xyflow/svelte';
     import { onMount, untrack } from 'svelte';
     import BuildGuide from './lib/BuildGuide.svelte';
@@ -21,9 +22,11 @@
     let error = $state<string>();
 
     watchWindow();
-    watchLive();
+    if (desktop) watchLive();
 
-    onMount(() => void updates.start());
+    onMount(() => {
+        if (desktop) updates.start();
+    });
 
     onMount(async () => {
         try {
@@ -57,6 +60,7 @@
 
     // The webview reloads the page on F5 or Ctrl+R, which would lose the circuit.
     function onkeydown(event: KeyboardEvent) {
+        if (!desktop) return;
         const ctrl = event.ctrlKey || event.metaKey;
         if (event.key === 'F5' || (ctrl && event.key.toLowerCase() === 'r')) event.preventDefault();
     }
@@ -65,7 +69,7 @@
 <!-- The webview's own menu (Back, Reload, Inspect) makes no sense in the app. -->
 <svelte:window
     oncontextmenu={(e) => {
-        if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
+        if (desktop && !(e.target instanceof HTMLInputElement)) e.preventDefault();
     }}
     {onkeydown}
 />

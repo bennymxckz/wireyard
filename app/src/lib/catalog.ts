@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+import { invoke } from '$platform';
 
 export type Category = 'source' | 'distribution' | 'logic' | 'consumer';
 export type Confidence = 'verified' | 'sourced' | 'unverified';
@@ -60,4 +60,9 @@ export function choiceName(param: ParamSpec | undefined, value: number): string 
 /** The value a new part starts with. Params without a default start at their maximum. */
 export function initialValue(param: ParamSpec): number {
     return param.default ?? param.max ?? param.min ?? 0;
+}
+
+/** Where a part's picture is. The web version may not be at the root of its site. */
+export function picture(kind: string): string {
+    return `${import.meta.env.BASE_URL}parts/${kind}.webp`;
 }

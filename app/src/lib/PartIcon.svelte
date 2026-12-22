@@ -1,6 +1,6 @@
 <script lang="ts">
     import Icon from './Icon.svelte';
-    import type { PartInfo } from './catalog';
+    import { picture, type PartInfo } from './catalog';
     import { partIcon } from './icons';
 
     let { part, size }: { part: PartInfo; size: number } = $props();
@@ -12,7 +12,7 @@
     <Icon name={partIcon(part)} size={Math.round(size * 0.6)} />
 {:else}
     <img
-        src="/parts/{part.kind}.webp"
+        src={picture(part.kind)}
         alt=""
         width={size}
         height={size}

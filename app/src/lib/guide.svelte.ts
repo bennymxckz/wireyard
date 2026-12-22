@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+import { invoke } from '$platform';
 import { isToggle } from './catalog';
 import { editor } from './editor.svelte';
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { picture } from './catalog';
     import { TILE, guide, type GuideWire } from './guide.svelte';
 
     const COLUMN = 76;
@@ -96,7 +97,7 @@
                 onkeydown={null}
             >
                 <rect {x} {y} width={TILE} height={TILE} rx="8" />
-                <image href="/parts/{kind}.webp" x={x + 6} y={y + 6} width="32" height="32" />
+                <image href={picture(kind)} x={x + 6} y={y + 6} width="32" height="32" />
                 <text x={x + TILE / 2} y={y + TILE + 14}>{number}</text>
             </g>
         {/each}

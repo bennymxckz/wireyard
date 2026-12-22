@@ -32,6 +32,16 @@ npm install
 npm run tauri dev
 ```
 
+The same editor runs in a browser, with the engine compiled to WebAssembly. That needs the
+[wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen) tool, in the version that
+`crates/wireyard-web/Cargo.toml` asks for:
+
+```sh
+cd app
+npm run engine
+npm run dev -- --mode web
+```
+
 Run the same checks as CI before opening a pull request:
 
 ```sh
@@ -72,6 +82,7 @@ crates/
   wireyard-core/   simulation engine: circuit model, rules, tick loop
   wireyard-editor/ what the editor sends and shows, for desktop and web
   wireyard-mcp/    MCP server for AI tools, run by the app with `--mcp`
+  wireyard-web/    runs the engine in a web page
 book/              user guide (mdBook)
 fuzz/              fuzz targets for the file and rules parsers, the engine and live mode
 ```
