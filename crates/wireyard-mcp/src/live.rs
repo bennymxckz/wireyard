@@ -14,7 +14,7 @@ use wireyard_core::{Catalog, Check, Circuit, CircuitFile, Simulation};
 
 pub use self::bridge::{Bridge, Published};
 pub use self::http::{Gate, Server};
-pub use self::tools::Tools;
+pub use self::tools::{Tools, definitions};
 
 /// The circuit open in the editor and its running simulation.
 #[derive(Debug)]

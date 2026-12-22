@@ -22,7 +22,7 @@ serde_json.workspace = true
 tauri.workspace = true
 tauri-plugin-dialog.workspace = true
 wireyard-core = { path = "../../crates/wireyard-core" }
-wireyard-mcp = { path = "../../crates/wireyard-mcp", features = ["live"] }
+wireyard-mcp = { path = "../../crates/wireyard-mcp" }
 
 [lints]
 workspace = true

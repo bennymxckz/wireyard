@@ -1,5 +1,4 @@
 //! Talks to a running live server over HTTP, the way an AI tool does.
-#![cfg(feature = "live")]
 #![allow(clippy::unwrap_used)]
 
 use std::io::{Read, Write};

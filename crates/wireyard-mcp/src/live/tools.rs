@@ -5,7 +5,7 @@ use std::fmt;
 
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::Parameters;
-use rmcp::model::{Implementation, ServerCapabilities, ServerConfig, Tool};
+use rmcp::model::Tool;
 use rmcp::schemars::{self, JsonSchema};
 use rmcp::{Json, ServerHandler, tool, tool_handler, tool_router};
 use serde::{Deserialize, Serialize};
@@ -13,7 +13,6 @@ use wireyard_core::Catalog;
 use wireyard_core::edit::{self, Edit};
 
 use super::{Event, Notify, Session};
-use crate::catalog::{self, DescribePart, ListParts, PartDetail, PartList};
 use crate::model::{self, CheckResult, MAX_PARTS, PartState, Run};
 
 const MAX_EDITS: usize = 2_000;
@@ -91,22 +90,7 @@ impl Tools {
         }
     }
 
-    #[tool(description = "List the parts a circuit can use, with their ports and power use.")]
-    fn list_parts(&self, Parameters(args): Parameters<ListParts>) -> Json<PartList> {
-        Json(catalog::list(&args))
-    }
-
-    #[tool(
-        description = "Describe one part in full: its params, battery numbers, how sure the rules are, and notes on how it behaves in game."
-    )]
-    fn describe_part(
-        &self,
-        Parameters(args): Parameters<DescribePart>,
-    ) -> Result<Json<PartDetail>, String> {
-        catalog::describe(&args).map(Json)
-    }
-
-    #[tool(description = "Read the circuit open in the editor.")]
+    #[tool(description = "Read the circuit open in the app, which is the one the user sees.")]
     fn get_circuit(&self) -> Json<OpenFile> {
         Json(OpenFile {
             circuit: self.session.lock().file().to_toml(),
@@ -114,7 +98,7 @@ impl Tools {
     }
 
     #[tool(
-        description = "Change the circuit open in the editor. The user sees the changes as they are made and can undo each call in one step. New parts are placed for you."
+        description = "Change the circuit open in the app. The user sees the changes as they are made and can undo each call in one step. New parts are placed for you."
     )]
     fn edit_circuit(
         &self,
@@ -148,7 +132,7 @@ impl Tools {
     }
 
     #[tool(
-        description = "Read the running circuit: power on every port, battery charge, warnings and checks."
+        description = "Read how the open circuit is running: power on every port, battery charge, warnings and checks."
     )]
     fn get_state(&self, Parameters(args): Parameters<GetState>) -> Result<Json<LiveState>, String> {
         let open = self.session.lock();
@@ -229,30 +213,11 @@ impl Tools {
 }
 
 #[tool_handler(router = self.tool_router)]
-impl ServerHandler for Tools {
-    fn get_info(&self) -> ServerConfig {
-        info()
-    }
-}
-
-pub fn info() -> ServerConfig {
-    ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-        .with_server_info(
-            Implementation::new("wireyard-live", env!("CARGO_PKG_VERSION"))
-                .with_title("Wireyard (live)"),
-        )
-        .with_instructions(INSTRUCTIONS)
-}
+impl ServerHandler for Tools {}
 
 pub fn definitions() -> Vec<Tool> {
     Tools::tool_router().list_all()
 }
-
-const INSTRUCTIONS: &str = r#"Works on the circuit open in the Wireyard editor, which simulates the electricity system of the game Rust. The user watches the canvas while you work.
-
-Every port is written `part.port`; each output takes one wire and each input takes one wire. Power is in rW, battery charge in rW·min, and time in seconds. A part only switches on when its input reaches its consumption.
-
-Start with get_circuit, and use list_parts and describe_part to find parts and their ports. Change the circuit with edit_circuit, grouping changes that belong together, then use run and get_state to see that it works. Checks such as `lamp on`, `bat charging` or `br.out >= 10` say what should stay true. The user saves the file."#;
 
 fn no_part(id: &str) -> String {
     format!("there is no part called `{id}`")

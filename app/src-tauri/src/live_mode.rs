@@ -5,7 +5,8 @@ use std::process::ExitCode;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use tauri::{AppHandle, Emitter, State};
-use wireyard_mcp::live::{Bridge, Published, Server, Session};
+use wireyard_mcp::Wireyard;
+use wireyard_mcp::live::{Published, Server, Session};
 
 /// The running server, if live mode is on.
 #[derive(Debug, Default)]
@@ -14,7 +15,7 @@ pub struct LiveMode(Mutex<Option<Published>>);
 /// The app's data folder, as in `tauri.conf.json`.
 const IDENTIFIER: &str = "io.github.bennymxckz.wireyard";
 
-/// Where the server's port and token are written for the bridge to find.
+/// Where the server's port and token are written for `wireyard --mcp` to find.
 fn endpoint() -> Option<PathBuf> {
     Some(dirs::data_local_dir()?.join(IDENTIFIER).join("live.json"))
 }
@@ -44,7 +45,7 @@ pub fn stop_live(session: State<'_, Session>, live: State<'_, LiveMode>) {
     session.lock().revision = 0;
 }
 
-/// The program an AI tool should start, with `--mcp`, to reach live mode.
+/// The program an AI tool should start, with `--mcp`.
 #[tauri::command]
 pub fn live_program() -> Result<PathBuf, String> {
     // An AppImage runs from a temporary folder, but says where it really is.
@@ -54,18 +55,34 @@ pub fn live_program() -> Result<PathBuf, String> {
     }
 }
 
-/// Runs as the bridge instead of opening the editor.
-pub fn bridge() -> ExitCode {
-    let result = match endpoint() {
-        Some(path) => Bridge::new(path).run(),
-        None => Err("there is no folder for app data".to_owned()),
+/// Runs as an MCP server over stdio instead of opening the editor.
+pub fn serve(args: impl Iterator<Item = String>) -> ExitCode {
+    let result = || {
+        let folder = folder(args)?;
+        let endpoint = endpoint().ok_or("there is no folder for app data")?;
+        let server =
+            Wireyard::new(&folder, endpoint).map_err(|e| format!("{}: {e}", folder.display()))?;
+        server.run()
     };
-    match result {
+    match result() {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("{e}");
             ExitCode::FAILURE
         }
+    }
+}
+
+/// The folder circuit files are kept in: `Wireyard` in the user's documents,
+/// or the one given with `--dir`.
+fn folder(mut args: impl Iterator<Item = String>) -> Result<PathBuf, String> {
+    match (args.next().as_deref(), args.next(), args.next()) {
+        (None, _, _) => dirs::document_dir()
+            .or_else(dirs::home_dir)
+            .map(|documents| documents.join("Wireyard"))
+            .ok_or_else(|| "there is no documents folder; give one with --dir".to_owned()),
+        (Some("--dir"), Some(folder), None) => Ok(folder.into()),
+        _ => Err("usage: wireyard --mcp [--dir <folder>]".to_owned()),
     }
 }
 
@@ -78,5 +95,13 @@ mod tests {
         let config: serde_json::Value =
             serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
         assert_eq!(config["identifier"], IDENTIFIER);
+    }
+
+    #[test]
+    fn takes_a_folder_for_circuit_files() {
+        let folder = |args: &[&str]| folder(args.iter().map(|arg| (*arg).to_owned()));
+        assert_eq!(folder(&["--dir", "circuits"]), Ok("circuits".into()));
+        assert!(folder(&["--dir"]).is_err());
+        assert!(folder(&["circuits"]).is_err());
     }
 }

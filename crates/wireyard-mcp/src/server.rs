@@ -1,24 +1,36 @@
-//! The MCP tools.
+//! The server an AI tool talks to over stdio.
+//!
+//! It works on text and files by itself, and passes the tools for the open
+//! circuit on to the app.
 
 use std::collections::BTreeMap;
 use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use rmcp::handler::server::router::tool::ToolRouter;
+use rmcp::handler::server::tool::ToolCallContext;
 use rmcp::handler::server::wrapper::Parameters;
-use rmcp::model::{Implementation, ServerCapabilities, ServerConfig};
+use rmcp::model::{
+    CallToolRequestParams, CallToolResponse, ErrorData, Implementation, ListToolsResult,
+    PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
+};
 use rmcp::schemars::{self, JsonSchema};
-use rmcp::{Json, ServerHandler, tool, tool_handler, tool_router};
+use rmcp::service::RequestContext;
+use rmcp::{Json, RoleServer, ServerHandler, ServiceExt, tool, tool_router};
 use serde::{Deserialize, Serialize};
 use wireyard_core::{Catalog, layout};
-use wireyard_mcp::catalog::{self, DescribePart, ListParts, PartDetail, PartList};
-use wireyard_mcp::model::{self, Action, Run, State};
 
+use crate::catalog::{self, DescribePart, ListParts, PartDetail, PartList};
+use crate::live::{self, Bridge};
+use crate::model::{self, Action, Run, State};
 use crate::projects::Projects;
 
 #[derive(Debug, Clone)]
 pub struct Wireyard {
     projects: Arc<Projects>,
+    app: Bridge,
     tool_router: ToolRouter<Self>,
 }
 
@@ -41,27 +53,27 @@ pub struct Simulate {
 }
 
 #[derive(Debug, Serialize, JsonSchema)]
-pub struct CircuitList {
+pub struct FileList {
     /// The projects folder, which paths are relative to.
     pub folder: String,
-    pub circuits: Vec<String>,
+    pub files: Vec<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
-pub struct OpenCircuit {
+pub struct ReadFile {
     /// Path of a `.wyc` file, relative to the projects folder.
     pub path: String,
 }
 
 #[derive(Debug, Serialize, JsonSchema)]
-pub struct Opened {
+pub struct FileContents {
     pub path: String,
     /// The circuit as `.wyc` TOML.
     pub circuit: String,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
-pub struct SaveCircuit {
+pub struct SaveFile {
     /// Path of a `.wyc` file, relative to the projects folder. Missing folders
     /// are created.
     pub path: String,
@@ -85,11 +97,35 @@ pub struct Saved {
 
 #[tool_router]
 impl Wireyard {
-    pub fn new(projects: Projects) -> Wireyard {
-        Wireyard {
-            projects: Arc::new(projects),
+    /// Circuit files are read and written only inside `folder`. `endpoint` is
+    /// the file the app writes when live mode is turned on.
+    pub fn new(folder: &Path, endpoint: PathBuf) -> io::Result<Wireyard> {
+        Ok(Wireyard {
+            projects: Arc::new(Projects::new(folder)?),
+            app: Bridge::new(endpoint),
             tool_router: Self::tool_router(),
-        }
+        })
+    }
+
+    /// Serves one AI tool over stdio until it hangs up.
+    pub fn run(self) -> Result<(), String> {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|e| e.to_string())?;
+        runtime.block_on(async {
+            let service = self
+                .serve(rmcp::transport::stdio())
+                .await
+                .map_err(|e| e.to_string())?;
+            service.waiting().await.map(drop).map_err(|e| e.to_string())
+        })
+    }
+
+    fn tools(&self) -> Vec<Tool> {
+        let mut tools = self.tool_router.list_all();
+        tools.extend(live::definitions());
+        tools
     }
 
     #[tool(description = "List the parts a circuit can use, with their ports and power use.")]
@@ -108,7 +144,7 @@ impl Wireyard {
     }
 
     #[tool(
-        description = "Check a circuit and power it up. Returns every problem if it is invalid, otherwise the power on every port once it settles, with warnings about likely mistakes and the result of each of its checks."
+        description = "Check a circuit you give as text and power it up. Returns every problem if it is invalid, otherwise the power on every port once it settles, with warnings about likely mistakes and the result of each of its checks."
     )]
     fn check_circuit(
         &self,
@@ -120,7 +156,7 @@ impl Wireyard {
     }
 
     #[tool(
-        description = "Run a circuit over time, pressing buttons and changing settings at given times, and report every change. Time moves in 0.1 s ticks, as in game."
+        description = "Run a circuit you give as text over time, pressing buttons and changing settings at given times, and report every change. Time moves in 0.1 s ticks, as in game."
     )]
     fn simulate(&self, Parameters(args): Parameters<Simulate>) -> Result<Json<Run>, String> {
         let catalog = Catalog::vanilla();
@@ -136,33 +172,32 @@ impl Wireyard {
     }
 
     #[tool(description = "List the .wyc circuit files in the projects folder.")]
-    fn list_circuits(&self) -> Json<CircuitList> {
-        Json(CircuitList {
-            folder: self.projects.shown().display().to_string(),
-            circuits: self.projects.list(),
+    fn list_files(&self) -> Json<FileList> {
+        Json(FileList {
+            folder: self.projects.root().display().to_string(),
+            files: self.projects.list(),
         })
     }
 
-    #[tool(description = "Read a .wyc circuit file from the projects folder.")]
-    fn open_circuit(
+    #[tool(
+        description = "Read a .wyc circuit file from the projects folder. This doesn't open it in the app."
+    )]
+    fn read_file(
         &self,
-        Parameters(args): Parameters<OpenCircuit>,
-    ) -> Result<Json<Opened>, String> {
+        Parameters(args): Parameters<ReadFile>,
+    ) -> Result<Json<FileContents>, String> {
         let file = self.projects.resolve(&args.path)?;
         let circuit = fs::read_to_string(&file).map_err(|e| format!("{}: {e}", args.path))?;
-        Ok(Json(Opened {
+        Ok(Json(FileContents {
             path: args.path,
             circuit,
         }))
     }
 
     #[tool(
-        description = "Check a circuit and save it as a .wyc file in the projects folder, where the desktop app can open it. Parts without a position are laid out so power reads left to right; leave `[layout]` out unless keeping positions the user chose."
+        description = "Check a circuit you give as text and save it as a .wyc file in the projects folder, where the user can open it in the app. Parts without a position are laid out so power reads left to right; leave `[layout]` out unless keeping positions the user chose."
     )]
-    fn save_circuit(
-        &self,
-        Parameters(args): Parameters<SaveCircuit>,
-    ) -> Result<Json<Saved>, String> {
+    fn save_file(&self, Parameters(args): Parameters<SaveFile>) -> Result<Json<Saved>, String> {
         let file = self.projects.resolve(&args.path)?;
         let mut parsed = model::parse(&args.circuit, Catalog::vanilla())?;
         if file.exists() && !args.overwrite {
@@ -190,7 +225,6 @@ impl Wireyard {
     }
 }
 
-#[tool_handler(router = self.tool_router)]
 impl ServerHandler for Wireyard {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
@@ -199,13 +233,42 @@ impl ServerHandler for Wireyard {
             )
             .with_instructions(instructions(Catalog::vanilla().ruleset()))
     }
+
+    async fn list_tools(
+        &self,
+        _: Option<PaginatedRequestParams>,
+        _: RequestContext<RoleServer>,
+    ) -> Result<ListToolsResult, ErrorData> {
+        Ok(ListToolsResult::with_all_items(self.tools()))
+    }
+
+    async fn call_tool(
+        &self,
+        params: CallToolRequestParams,
+        context: RequestContext<RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        if self.tool_router.has_route(&params.name) {
+            let call = ToolCallContext::new(self, params, context);
+            return self.tool_router.call(call).await;
+        }
+        self.app.call(params).await.map(Into::into)
+    }
 }
 
 fn instructions(ruleset: &str) -> String {
     format!(
         r#"Wireyard simulates the electricity system of the game Rust, tick by tick, using rules checked against the game.
 
-Circuits are TOML in the `.wyc` format. Every port is written `part.port`; each output takes one wire and each input takes one wire.
+There are two ways to work:
+
+- On the circuit open in the Wireyard app, while the user watches. Use this when they mean the circuit on their screen, or want to see you build. Start with get_circuit, change it with edit_circuit, grouping changes that belong together, then use run and get_state to see that it works. This needs Live AI turned on in the app. The user saves the circuit there.
+- On circuits as text, without the app. check_circuit validates a design and shows where it settles, simulate tests it over time, and list_files, read_file and save_file work on the projects folder.
+
+Use list_parts and describe_part to find parts and their ports either way.
+
+Every port is written `part.port`; each output takes one wire and each input takes one wire. Power is in rW, battery charge in rW·min, and time in seconds. A part only switches on when its input reaches its consumption.
+
+As text, a circuit is TOML in the `.wyc` format:
 
     format = 1
     rules = "{ruleset}"
@@ -222,11 +285,7 @@ Circuits are TOML in the `.wyc` format. Every port is written `part.port`; each 
     light = {{ type = "simple_light" }}
     bat = {{ type = "small_battery", charge = 0 }}
 
-An optional `checks` list says what should be true, and is tested whenever the circuit runs: `checks = ["light on", "bat charging", "br.out >= 10"]`. It goes above `[parts]`.
-
-Power is in rW, battery charge in rW·min, and time in seconds. A part only switches on when its input reaches its consumption.
-
-Use list_parts and describe_part to find parts and their ports, check_circuit to validate a design and see where it settles, and simulate to test it over time. save_circuit writes it to the projects folder, where the user can open it in the Wireyard desktop app."#
+Checks say what should stay true, and are tested whenever the circuit runs. As text they are a list above `[parts]`: `checks = ["light on", "bat charging", "br.out >= 10"]`."#
     )
 }
 
@@ -234,16 +293,69 @@ Use list_parts and describe_part to find parts and their ports, check_circuit to
 mod tests {
     use super::*;
 
-    #[test]
-    fn the_example_in_the_instructions_is_a_valid_circuit() {
-        let text = instructions(Catalog::vanilla().ruleset());
-        let example: String = text
+    /// The circuit shown in the instructions.
+    fn example() -> String {
+        instructions(Catalog::vanilla().ruleset())
             .lines()
             .filter_map(|line| line.strip_prefix("    "))
             .collect::<Vec<_>>()
-            .join("\n");
-        let file = model::parse(&example, Catalog::vanilla()).unwrap();
+            .join("\n")
+    }
+
+    #[test]
+    fn the_example_in_the_instructions_is_a_valid_circuit() {
+        let file = model::parse(&example(), Catalog::vanilla()).unwrap();
         let state = model::settle(&file, Catalog::vanilla()).unwrap();
         assert_eq!(state.parts["light"].on, Some(true));
+    }
+
+    #[test]
+    fn has_every_tool_once() {
+        let folder = std::env::temp_dir();
+        let server = Wireyard::new(&folder, folder.join("live.json")).unwrap();
+        let tools = server.tools();
+        let mut names: Vec<&str> = tools.iter().map(|tool| tool.name.as_ref()).collect();
+        names.sort_unstable();
+        assert_eq!(
+            names,
+            [
+                "arrange",
+                "check_circuit",
+                "describe_part",
+                "edit_circuit",
+                "flip",
+                "get_circuit",
+                "get_state",
+                "list_files",
+                "list_parts",
+                "press",
+                "read_file",
+                "run",
+                "save_file",
+                "simulate",
+            ]
+        );
+    }
+
+    #[test]
+    fn saves_and_reads_files_without_the_app() {
+        let folder = std::env::temp_dir().join(format!("wireyard-files-{}", std::process::id()));
+        let server = Wireyard::new(&folder, folder.join("live.json")).unwrap();
+        let save = |overwrite| {
+            server.save_file(Parameters(SaveFile {
+                path: "lights/porch.wyc".to_owned(),
+                circuit: example(),
+                overwrite,
+                tidy: false,
+            }))
+        };
+        assert!(save(false).is_ok());
+        assert!(save(false).is_err());
+        assert!(save(true).is_ok());
+        assert_eq!(server.list_files().0.files, ["lights/porch.wyc"]);
+        let path = "lights/porch.wyc".to_owned();
+        let read = server.read_file(Parameters(ReadFile { path })).unwrap();
+        fs::remove_dir_all(folder).unwrap();
+        assert!(read.0.circuit.contains("[layout]"));
     }
 }
