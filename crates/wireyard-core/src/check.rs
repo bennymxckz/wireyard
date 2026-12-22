@@ -25,7 +25,7 @@ pub enum Check {
 pub enum State {
     On,
     Off,
-    /// A battery below full with power coming in.
+    /// A battery storing more than it gives out, or that would be if it weren't full.
     Charging,
 }
 
