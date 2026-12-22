@@ -9,6 +9,8 @@ export interface ParamSpec {
     max: number | null;
     /** One choice for each value from `min` to `max`. */
     choices?: { name: string; example?: string }[];
+    /** What to do when building the part in game, with `{}` for the value. */
+    instruction?: string;
 }
 
 export interface PartInfo {
