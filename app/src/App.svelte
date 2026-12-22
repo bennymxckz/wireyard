@@ -47,6 +47,12 @@
         const timer = setInterval(() => sim.step(ticks), 100);
         return () => clearInterval(timer);
     });
+
+    // The webview reloads the page on F5 or Ctrl+R, which would lose the circuit.
+    function onkeydown(event: KeyboardEvent) {
+        const ctrl = event.ctrlKey || event.metaKey;
+        if (event.key === 'F5' || (ctrl && event.key.toLowerCase() === 'r')) event.preventDefault();
+    }
 </script>
 
 <!-- The webview's own menu (Back, Reload, Inspect) makes no sense in the app. -->
@@ -54,6 +60,7 @@
     oncontextmenu={(e) => {
         if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
     }}
+    {onkeydown}
 />
 
 <SvelteFlowProvider>
