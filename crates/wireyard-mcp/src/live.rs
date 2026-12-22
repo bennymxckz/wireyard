@@ -1,6 +1,7 @@
 //! Live mode: an MCP server inside the desktop app, for the circuit open in
 //! the editor.
 
+mod bridge;
 mod http;
 mod tools;
 
@@ -11,6 +12,7 @@ use wireyard_core::circuit::CircuitError;
 use wireyard_core::edit::Edit;
 use wireyard_core::{Catalog, Check, Circuit, CircuitFile, Simulation};
 
+pub use self::bridge::{Bridge, Published};
 pub use self::http::{Gate, Server};
 pub use self::tools::Tools;
 

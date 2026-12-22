@@ -5,7 +5,7 @@ use std::fmt;
 
 use rmcp::handler::server::router::tool::ToolRouter;
 use rmcp::handler::server::wrapper::Parameters;
-use rmcp::model::{Implementation, ServerCapabilities, ServerConfig};
+use rmcp::model::{Implementation, ServerCapabilities, ServerConfig, Tool};
 use rmcp::schemars::{self, JsonSchema};
 use rmcp::{Json, ServerHandler, tool, tool_handler, tool_router};
 use serde::{Deserialize, Serialize};
@@ -229,13 +229,21 @@ impl Tools {
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for Tools {
     fn get_info(&self) -> ServerConfig {
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(
-                Implementation::new("wireyard-live", env!("CARGO_PKG_VERSION"))
-                    .with_title("Wireyard (live)"),
-            )
-            .with_instructions(INSTRUCTIONS)
+        info()
     }
+}
+
+pub fn info() -> ServerConfig {
+    ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+        .with_server_info(
+            Implementation::new("wireyard-live", env!("CARGO_PKG_VERSION"))
+                .with_title("Wireyard (live)"),
+        )
+        .with_instructions(INSTRUCTIONS)
+}
+
+pub fn definitions() -> Vec<Tool> {
+    Tools::tool_router().list_all()
 }
 
 const INSTRUCTIONS: &str = r#"Works on the circuit open in the Wireyard editor, which simulates the electricity system of the game Rust. The user watches the canvas while you work.

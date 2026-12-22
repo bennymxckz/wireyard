@@ -6,9 +6,10 @@ use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::{Arc, Mutex};
 
+use rmcp::model::{CallToolRequestParams, CallToolResult};
 use serde_json::{Value, json};
 use wireyard_core::Circuit;
-use wireyard_mcp::live::{Event, Open, Server, Session};
+use wireyard_mcp::live::{Bridge, Event, Open, Published, Server, Session};
 
 struct Live {
     server: Server,
@@ -238,4 +239,37 @@ fn refuses_oversized_requests() {
     let mut response = [0; 12];
     stream.read_exact(&mut response).unwrap();
     assert_eq!(&response, b"HTTP/1.1 413");
+}
+
+fn through_bridge(bridge: &Bridge, tool: &'static str, arguments: Value) -> CallToolResult {
+    let arguments = arguments.as_object().unwrap().clone();
+    let params = CallToolRequestParams::new(tool).with_arguments(arguments);
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap()
+        .block_on(bridge.call(params))
+        .unwrap()
+}
+
+#[test]
+fn the_bridge_finds_the_running_app() {
+    let folder = std::env::temp_dir().join(format!("wireyard-bridge-{}", std::process::id()));
+    let path = folder.join("live.json");
+    let bridge = Bridge::new(path.clone());
+    let off = through_bridge(&bridge, "get_circuit", json!({}));
+    assert_eq!(off.is_error, Some(true));
+
+    let live = Live::start();
+    live.build_lamp();
+    let published = Published::new(live.server, path.clone()).unwrap();
+    let state = through_bridge(&bridge, "get_state", json!({ "parts": ["lamp"] }));
+    let state = state.structured_content.unwrap();
+    assert_eq!(state["parts"]["lamp"]["type"], "ceiling_light");
+    let failed = through_bridge(&bridge, "flip", json!({ "part": "door" }));
+    assert_eq!(failed.is_error, Some(true));
+
+    drop(published);
+    assert!(!path.exists());
+    std::fs::remove_dir(folder).unwrap();
 }
