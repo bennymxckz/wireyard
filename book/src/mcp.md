@@ -6,8 +6,8 @@ and design circuits and save them as `.wyc` files without the app.
 
 ## Set up
 
-Click **Live AI** in the app's toolbar, copy the command for Claude Code or the config for another
-tool, and add it there. You only do this once. A session that is already open in your AI tool won't
+Open the app's settings, copy the command for Claude Code or the config for another tool under
+**AI tools**, and add it there. You only do this once. A session that is already open in your AI tool won't
 see it until you start a new one.
 
 The command starts the app's own program with `--mcp`, which talks to the AI tool over stdio and
@@ -19,8 +19,8 @@ claude mcp add --scope user wireyard -- "/path/to/wireyard" --mcp
 
 ## The open circuit
 
-Click **Live AI** and turn it on. The button says **AI connected** once the tool makes its first
-request. Each call it makes to change the circuit is one step of Undo, and new parts go below the
+Turn on **Live AI** in the settings. The status bar says **AI connected** once the tool makes its
+first request. Each call it makes to change the circuit is one step of Undo, and new parts go below the
 ones you placed. It can also press buttons, flip switches and run time forward to test its work.
 
 Save the circuit yourself when you're happy with it. Live mode is off every time the app starts.

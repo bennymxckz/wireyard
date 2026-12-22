@@ -1,5 +1,7 @@
 <script lang="ts">
     import { editor } from './editor.svelte';
+    import { live } from './live.svelte';
+    import { settings } from './settings.svelte';
     import { sim } from './sim.svelte';
 
     // Batteries only give out what they stored, so they're counted apart from
@@ -49,6 +51,15 @@
     <span title="Power used by parts that are on">Used <b>{totals.draw}</b> rW</span>
     <span class="right">{editor.nodes.length} parts · {editor.edges.length} wires</span>
     {#if editor.catalog}<span class="ruleset">{editor.catalog.ruleset}</span>{/if}
+    {#if live.status !== 'off'}
+        <button
+            class="state {live.status === 'connected' ? 'settled' : 'changing'}"
+            title="Live AI settings"
+            onclick={() => (settings.open = true)}
+        >
+            {live.status === 'connected' ? 'AI connected' : 'Waiting for AI'}
+        </button>
+    {/if}
 </footer>
 
 <style>
@@ -101,6 +112,17 @@
     .right {
         margin-left: auto;
         font-variant-numeric: tabular-nums;
+    }
+    button {
+        height: 100%;
+        padding: 0;
+        border: 0;
+        background: none;
+        font-size: 12px;
+        cursor: pointer;
+    }
+    button:hover {
+        color: var(--text);
     }
     .ruleset {
         font: 12px var(--font-num);

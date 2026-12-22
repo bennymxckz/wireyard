@@ -261,7 +261,7 @@ fn instructions(ruleset: &str) -> String {
 
 There are two ways to work:
 
-- On the circuit open in the Wireyard app, while the user watches. Use this when they mean the circuit on their screen, or want to see you build. Start with get_circuit, change it with edit_circuit, grouping changes that belong together, then use run and get_state to see that it works. This needs Live AI turned on in the app. The user saves the circuit there.
+- On the circuit open in the Wireyard app, while the user watches. Use this when they mean the circuit on their screen, or want to see you build. Start with get_circuit, change it with edit_circuit, grouping changes that belong together, then use run and get_state to see that it works. This needs Live AI turned on in the app's settings. The user saves the circuit there.
 - On circuits as text, without the app. check_circuit validates a design and shows where it settles, simulate tests it over time, and list_files, read_file and save_file work on the projects folder.
 
 Use list_parts and describe_part to find parts and their ports either way.

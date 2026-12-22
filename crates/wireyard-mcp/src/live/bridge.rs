@@ -23,7 +23,7 @@ use super::Server;
 use super::http::PATH;
 
 const OFF: &str =
-    "Live mode is off. Ask the user to open Wireyard and turn on Live AI in the toolbar.";
+    "Live mode is off. Ask the user to open Wireyard and turn on Live AI in the settings.";
 
 #[derive(Serialize, Deserialize)]
 struct Endpoint {

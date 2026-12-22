@@ -1,5 +1,6 @@
 <script lang="ts">
     import Icon from './Icon.svelte';
+    import LiveSettings from './LiveSettings.svelte';
     import { nodeStyles, settings, themes } from './settings.svelte';
 
     let dialog: HTMLDialogElement;
@@ -64,6 +65,10 @@
                 {/each}
             </div>
         </fieldset>
+    </section>
+    <section>
+        <h3>AI tools</h3>
+        <LiveSettings />
     </section>
 </dialog>
 
