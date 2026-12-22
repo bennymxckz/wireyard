@@ -31,7 +31,7 @@ const paths = {
         '<rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="15" y="15" width="6" height="5" rx="1"/><path d="M9 6.5h6M12 6.5v11h3"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
-    logo: '<path d="M4 4v6a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4V4"/><path d="M12 14v6"/>',
+    logo: '<path d="M4 8v5.5a4 4 0 0 0 8 0V11M12 13.5a4 4 0 0 0 8 0V9.5"/><circle cx="20" cy="7.5" r="2"/><circle cx="4" cy="7" r="2.25" fill="var(--generated)" stroke="none"/>',
 };
 
 export type IconName = keyof typeof paths;
