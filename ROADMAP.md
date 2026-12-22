@@ -9,7 +9,7 @@
 
 | Release | Focus | Progress | Status |
 | --- | --- | --- | --- |
-| [v0.1](https://github.com/bennymxckz/wireyard/milestone/1) | Desktop preview | ![v0.1 progress](https://img.shields.io/github/milestones/progress/bennymxckz/wireyard/1?label=) | Done, release pending |
+| [v0.1](https://github.com/bennymxckz/wireyard/milestone/1) | Desktop preview | ![v0.1 progress](https://img.shields.io/github/milestones/progress/bennymxckz/wireyard/1?label=) | Done |
 | [v0.2](https://github.com/bennymxckz/wireyard/milestone/2) | Engine breadth | ![v0.2 progress](https://img.shields.io/github/milestones/progress/bennymxckz/wireyard/2?label=) | In progress |
 | [v0.3](https://github.com/bennymxckz/wireyard/milestone/3) | CLI and MCP |  | Planned |
 | [v0.4](https://github.com/bennymxckz/wireyard/milestone/4) | Web and sharing |  | Planned |
@@ -18,10 +18,8 @@
 
 ## Next up
 
-- [Timer](https://github.com/bennymxckz/wireyard/issues/37)
-- [Counter](https://github.com/bennymxckz/wireyard/issues/38)
-- [Sensor parts](https://github.com/bennymxckz/wireyard/issues/39)
-- [Turrets and SAM site](https://github.com/bennymxckz/wireyard/issues/40)
+- [App logo](https://github.com/bennymxckz/wireyard/issues/43)
+- [Steady-state solver](https://github.com/bennymxckz/wireyard/issues/41)
 
 ## Releases
 
@@ -31,7 +29,7 @@ A desktop editor with live simulation, save and open, undo and redo, and builds 
 
 ### v0.2: Engine breadth
 
-More parts (button, timer, counter, sensors, turrets), a steady-state solver, auto-layout, an icon set and logo, a warnings panel, pass/fail checks and themes. Done so far: the button, smart switch and door controller, timing that matches the game, and a harness that checks the rules against a real server.
+More parts (button, timer, counter, sensors, turrets, RF), auto-layout, item icons, a warnings panel, pass/fail checks, a light theme, timing that matches the game, and a harness that checks the rules against a real server. Still to do: an app logo and a steady-state solver.
 
 ### v0.3: CLI and MCP
 

@@ -4,10 +4,8 @@
 # status is "done", "current" or "planned". note is optional and shows under the name.
 
 next = [
-    { title = "Timer", issue = 37 },
-    { title = "Counter", issue = 38 },
-    { title = "Sensor parts", issue = 39 },
-    { title = "Turrets and SAM site", issue = 40 },
+    { title = "App logo", issue = 43 },
+    { title = "Steady-state solver", issue = 41 },
 ]
 
 [[release]]
@@ -15,7 +13,6 @@ version = "0.1"
 name = "Desktop preview"
 milestone = 1
 status = "done"
-note = "release pending"
 goal = "A desktop editor with live simulation, save and open, undo and redo, and builds for Windows, macOS and Linux. The engine handles loops and the core parts."
 
 [[release]]
@@ -23,7 +20,7 @@ version = "0.2"
 name = "Engine breadth"
 milestone = 2
 status = "current"
-goal = "More parts (button, timer, counter, sensors, turrets), a steady-state solver, auto-layout, an icon set and logo, a warnings panel, pass/fail checks and themes. Done so far: the button, smart switch and door controller, timing that matches the game, and a harness that checks the rules against a real server."
+goal = "More parts (button, timer, counter, sensors, turrets, RF), auto-layout, item icons, a warnings panel, pass/fail checks, a light theme, timing that matches the game, and a harness that checks the rules against a real server. Still to do: an app logo and a steady-state solver."
 
 [[release]]
 version = "0.3"
