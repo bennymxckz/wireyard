@@ -1,4 +1,4 @@
-# AI tools (MCP)
+# MCP server
 
 An AI tool such as Claude Code or Claude Desktop can work with Wireyard over
 [MCP](https://modelcontextprotocol.io). It can change the circuit open in the app while you watch,
@@ -6,9 +6,9 @@ and design circuits and save them as `.wyc` files without the app.
 
 ## Set up
 
-Open the app's settings, copy the command for Claude Code or the config for another tool under
-**AI tools**, and add it there. You only do this once. A session that is already open in your AI tool won't
-see it until you start a new one.
+Open **MCP** in the app's settings, copy the command for Claude Code or the config for another
+client, and add it there. You only do this once. A session that is already open in your AI tool
+won't see it until you start a new one.
 
 The command starts the app's own program with `--mcp`, which talks to the AI tool over stdio and
 doesn't open a window:
@@ -19,11 +19,11 @@ claude mcp add --scope user wireyard -- "/path/to/wireyard" --mcp
 
 ## The open circuit
 
-Turn on **Live AI** in the settings. The status bar says **AI connected** once the tool makes its
-first request. Each call it makes to change the circuit is one step of Undo, and new parts go below the
-ones you placed. It can also press buttons, flip switches and run time forward to test its work.
+Turn on **MCP server** in the same place. The status bar says **MCP connected** once the tool makes
+its first request. Each call it makes to change the circuit is one step of Undo, and new parts go
+below the ones you placed. It can also press buttons, flip switches and run time forward to test its work.
 
-Save the circuit yourself when you're happy with it. Live mode is off every time the app starts.
+Save the circuit yourself when you're happy with it. The server is off every time the app starts.
 [SECURITY.md](https://github.com/bennymxckz/wireyard/blob/main/SECURITY.md) explains how it keeps
 other programs and web pages out.
 

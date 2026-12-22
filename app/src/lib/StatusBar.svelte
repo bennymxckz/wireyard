@@ -54,10 +54,13 @@
     {#if live.status !== 'off'}
         <button
             class="state {live.status === 'connected' ? 'settled' : 'changing'}"
-            title="Live AI settings"
-            onclick={() => (settings.open = true)}
+            title="MCP settings"
+            onclick={() => {
+                settings.page = 'mcp';
+                settings.open = true;
+            }}
         >
-            {live.status === 'connected' ? 'AI connected' : 'Waiting for AI'}
+            {live.status === 'connected' ? 'MCP connected' : 'MCP waiting'}
         </button>
     {/if}
 </footer>

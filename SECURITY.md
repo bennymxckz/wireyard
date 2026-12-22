@@ -14,7 +14,7 @@ you'd rather stay anonymous.
 
 Wireyard is pre-1.0. Only the latest release gets security fixes.
 
-## AI tools
+## MCP server
 
 An AI tool starts `wireyard --mcp` and talks to it over stdio. That program opens no port, and reads
 and writes only `.wyc` files inside one folder: `Wireyard` in your documents, or the one given with
