@@ -1,0 +1,20 @@
+name = "Each part turns on at its consumption and passes on the rest"
+circuit = "party-parts.wyc"
+duration = 5.5
+actions = [
+    { at = 0.5, part = "a", action = "output", value = 1 },
+    { at = 0.5, part = "b", action = "output", value = 1 },
+    { at = 0.5, part = "bio", action = "output", value = 4 },
+    { at = 1, part = "a", action = "output", value = 2 },
+    { at = 1, part = "b", action = "output", value = 2 },
+    { at = 1, part = "bio", action = "output", value = 5 },
+    { at = 1.5, part = "a", action = "output", value = 3 },
+    { at = 1.5, part = "b", action = "output", value = 3 },
+    { at = 2, part = "a", action = "output", value = 10 },
+    { at = 2, part = "b", action = "output", value = 10 },
+    { at = 2, part = "bio", action = "output", value = 20 },
+    { at = 3, part = "a", action = "output", value = 0 },
+    { at = 3, part = "b", action = "output", value = 0 },
+    { at = 3, part = "bio", action = "output", value = 4 },
+    { at = 4, part = "bio", action = "output", value = 5 },
+]

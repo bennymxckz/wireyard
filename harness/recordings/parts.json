@@ -51,6 +51,21 @@
       }
     ]
   },
+  "biofuel_generator": {
+    "consumption": 5,
+    "inputs": [
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Needs Stirring",
+        "kind": "Electric"
+      }
+    ]
+  },
   "blocker": {
     "consumption": 0,
     "inputs": [
@@ -314,6 +329,36 @@
       }
     ]
   },
+  "disco_ball": {
+    "consumption": 1,
+    "inputs": [
+      {
+        "name": "Power",
+        "kind": "Electric"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
+    ]
+  },
+  "disco_floor": {
+    "consumption": 1,
+    "inputs": [
+      {
+        "name": "Audio In",
+        "kind": "Electric"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Audio Passthrough",
+        "kind": "Electric"
+      }
+    ]
+  },
   "door_controller": {
     "consumption": 1,
     "inputs": [
@@ -510,6 +555,21 @@
       }
     ]
   },
+  "ice_sculpture": {
+    "consumption": 2,
+    "inputs": [
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
+    ]
+  },
   "igniter": {
     "consumption": 2,
     "inputs": [
@@ -613,6 +673,25 @@
       }
     ]
   },
+  "jukebox": {
+    "consumption": 10,
+    "inputs": [
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Toggle Play",
+        "kind": "Electric"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Audio Out",
+        "kind": "Electric"
+      }
+    ]
+  },
   "large_battery": {
     "consumption": 0,
     "inputs": [
@@ -658,6 +737,21 @@
     "outputs": [
       {
         "name": "Audio Passthrough",
+        "kind": "Electric"
+      }
+    ]
+  },
+  "light_up_frame": {
+    "consumption": 1,
+    "inputs": [
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Passthrough",
         "kind": "Electric"
       }
     ]
@@ -873,6 +967,29 @@
       }
     ]
   },
+  "paintable_reactive_target": {
+    "consumption": 1,
+    "inputs": [
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Reset",
+        "kind": "Electric"
+      },
+      {
+        "name": "Lower",
+        "kind": "Electric"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
+    ]
+  },
   "powered_water_purifier": {
     "consumption": 5,
     "inputs": [
@@ -1063,6 +1180,21 @@
       }
     ]
   },
+  "shutter_frame": {
+    "consumption": 0,
+    "inputs": [
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
+    ]
+  },
   "simple_light": {
     "consumption": 1,
     "inputs": [
@@ -1234,6 +1366,20 @@
         "kind": "Electric"
       }
     ]
+  },
+  "spooky_speaker": {
+    "consumption": 0,
+    "inputs": [
+      {
+        "name": "Turn On",
+        "kind": "Electric"
+      },
+      {
+        "name": "Turn Off",
+        "kind": "Electric"
+      }
+    ],
+    "outputs": []
   },
   "spot_light": {
     "consumption": 5,

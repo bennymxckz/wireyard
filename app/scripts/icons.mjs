@@ -93,6 +93,15 @@ const shortnames = {
     snow_machine: 'snowmachine',
     fogger: 'fogmachine',
     cable_tunnel: 'electric.cabletunnel',
+    jukebox: 'jukebox',
+    disco_ball: 'discoball',
+    disco_floor: 'discofloor',
+    spooky_speaker: 'spookyspeaker',
+    light_up_frame: 'lightup.large',
+    shutter_frame: 'scrapframe.large',
+    ice_sculpture: 'sculpture.ice',
+    biofuel_generator: 'generator.biofuel',
+    paintable_reactive_target: 'paintabletarget.reactive',
 };
 
 const out = new URL('../public/parts/', import.meta.url);

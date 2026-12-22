@@ -1,0 +1,27 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "A jukebox, a spooky speaker and a paintable target switch on and off"
+wires = [
+    "power.out1 -> juke.in",
+    "toggle.out1 -> juke.toggle",
+    "juke.out -> l.in",
+    "on.out1 -> spooky.on",
+    "off.out1 -> spooky.off",
+    "power.out2 -> target.in",
+    "reset.out1 -> target.reset",
+    "lower.out1 -> target.lower",
+    "target.out -> l2.in",
+]
+
+[parts]
+juke = { type = "jukebox", running = 0 }
+l = { type = "simple_light" }
+l2 = { type = "simple_light" }
+lower = { type = "test_generator", output = 0 }
+off = { type = "test_generator", output = 0 }
+on = { type = "test_generator", output = 0 }
+power = { type = "test_generator", output = 20 }
+reset = { type = "test_generator", output = 0 }
+spooky = { type = "spooky_speaker" }
+target = { type = "paintable_reactive_target" }
+toggle = { type = "test_generator", output = 0 }

@@ -248,7 +248,13 @@ impl PartSpec {
             }
             Behavior::StorageMonitor => ports(&["in"], &["out", "passthrough"]),
             Behavior::ReactiveTarget => ports(&["in", "reset", "lower"], &["out"]),
-            Behavior::Toggled => ports(&["in", "on", "off"], &[]),
+            Behavior::Toggled => {
+                ports(&["in", "on", "off"], &[]).or_else(|_| ports(&["on", "off"], &[]))
+            }
+            Behavior::BiofuelGenerator => {
+                ports(&["in"], &["stir"])?;
+                param("food")
+            }
             Behavior::FluidSwitch => {
                 ports(&["in", "toggle"], &[])?;
                 param("on")
@@ -399,10 +405,13 @@ pub enum Behavior {
     /// Uses `consumption` rW and passes on the rest while something
     /// broadcasts on its `frequency`.
     Receiver,
-    /// Turns on and off without using power: on while `in` has power, and
-    /// when power arrives at `on`; off when `in` loses it, and when power
-    /// arrives at `off`.
+    /// Turns on and off without using power: on while `in` has power, if it
+    /// has one, and when power arrives at `on`; off when `in` loses it, and
+    /// when power arrives at `off`.
     Toggled,
+    /// Uses `consumption` rW and gives 1 rW on `stir` while its food needs
+    /// stirring, as set by `food`. It only drains a battery once stirred.
+    BiofuelGenerator,
     /// Four separate wires through a wall: each `outN` carries what `inN` gets.
     Tunnel,
     /// Uses `consumption` rW and passes on the rest while lowered. Knocked

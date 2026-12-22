@@ -141,6 +141,10 @@ enum Logic {
         start: bool,
         on: bool,
     },
+    Biofuel {
+        consumption: u32,
+        food: u32,
+    },
     Tunnel {
         consumption: u32,
     },
@@ -306,6 +310,10 @@ const CLOCK_RING: u32 = 50;
 
 /// Ticks between a conveyor's checks for items to move.
 const CONVEYOR_CYCLE: u32 = 50;
+
+/// What `food` a biofuel generator holds, if any.
+const FOOD_UNSTIRRED: u32 = 1;
+const FOOD_STIRRED: u32 = 2;
 /// A reactive target can only go up or down again once more than this many
 /// ticks have passed since it last did, or more than `TARGET_QUICK_TOGGLE`
 /// (0.25 s) while `reset` has power.
@@ -462,6 +470,10 @@ impl Simulation {
                     left: 0,
                 },
                 Behavior::Toggled => Logic::Toggled { on: false },
+                Behavior::BiofuelGenerator => Logic::Biofuel {
+                    consumption: spec.consumption,
+                    food: param("food"),
+                },
                 Behavior::FluidSwitch => {
                     let start = param("on") > 0;
                     Logic::FluidSwitch { start, on: start }
@@ -862,6 +874,11 @@ impl Simulation {
                     }
                 }
                 Logic::Conveyor(_) => continue,
+                Logic::Biofuel { consumption, .. } => {
+                    if part.on {
+                        usage = usage.saturating_add(consumption);
+                    }
+                }
                 // A frame input drains as much as the main one.
                 Logic::AnimatedSign { consumption, .. }
                     if powered(part.inputs[input], consumption) =>
@@ -1348,9 +1365,9 @@ impl SimPart {
 
     /// Whether a part that was `on` still is, after what arrived at its
     /// `toggle`, `on` and `off` inputs. It may have only some of them.
-    fn switched(&self, mut on: bool) -> bool {
+    fn switched(&self, toggle: &str, mut on: bool) -> bool {
         let input = |name| self.input_names.iter().position(|n| n == name);
-        if let Some(i) = input("toggle").filter(|&i| self.inputs[i] != self.previous[i]) {
+        if let Some(i) = input(toggle).filter(|&i| self.inputs[i] != self.previous[i]) {
             on = self.inputs[i] > 0;
         }
         if input("on").is_some_and(|i| self.changed_to_power(i)) {
@@ -1375,7 +1392,7 @@ impl SimPart {
                     consumption,
                     start,
                     on: match (was, is) {
-                        (true, true) => self.switched(on),
+                        (true, true) => self.switched("toggle", on),
                         (true, false) => false,
                         (false, _) => on,
                     },
@@ -1385,7 +1402,7 @@ impl SimPart {
                 if powered(self.previous[0], conveyor.consumption)
                     && powered(self.inputs[0], conveyor.consumption)
                 {
-                    conveyor.on = self.switched(conveyor.on);
+                    conveyor.on = self.switched("toggle", conveyor.on);
                 }
                 conveyor.wait = if conveyor.running(self.inputs[0]) {
                     conveyor.wait.saturating_sub(1)
@@ -1410,7 +1427,7 @@ impl SimPart {
             }
             Logic::FluidSwitch { start, on } => Logic::FluidSwitch {
                 start,
-                on: self.switched(on),
+                on: self.switched("toggle", on),
             },
             Logic::Switch { start, mut on } => {
                 if self.rose(1) {
@@ -1518,18 +1535,9 @@ impl SimPart {
                     0
                 },
             },
-            Logic::Toggled { mut on } => {
-                if self.inputs[0] != self.previous[0] {
-                    on = self.inputs[0] > 0;
-                }
-                if self.changed_to_power(1) {
-                    on = true;
-                }
-                if self.changed_to_power(2) {
-                    on = false;
-                }
-                Logic::Toggled { on }
-            }
+            Logic::Toggled { on } => Logic::Toggled {
+                on: self.switched("in", on),
+            },
             Logic::Broadcaster {
                 consumption,
                 frequency,
@@ -1793,6 +1801,11 @@ impl SimPart {
                 } else {
                     0
                 };
+            }
+            Logic::Biofuel { consumption, food } => {
+                let powered = powered(self.inputs[0], consumption);
+                self.on = powered && food == FOOD_STIRRED;
+                self.outputs[0] = u32::from(powered && food == FOOD_UNSTIRRED);
             }
             Logic::Generator(generator) => {
                 self.on = generator.running;
@@ -2939,6 +2952,43 @@ mod tests {
         assert_eq!(out(&settled(&c), "phone.out"), 0);
         c.part_mut("phone").unwrap().set_param("ringing", 1);
         assert_eq!(out(&settled(&c), "phone.out"), 19);
+    }
+
+    #[test]
+    fn a_biofuel_generator_signals_when_it_needs_stirring() {
+        let mut c = circuit(
+            &[("gen", "test_generator"), ("bio", "biofuel_generator")],
+            &["gen.out1 -> bio.in"],
+        );
+        c.part_mut("gen").unwrap().set_param("output", 5);
+        for (food, on, stir) in [(0, false, 0), (1, false, 1), (2, true, 0)] {
+            c.part_mut("bio").unwrap().set_param("food", food);
+            let sim = settled(&c);
+            assert_eq!((sim.is_on("bio"), out(&sim, "bio.stir")), (Some(on), stir));
+        }
+        for (food, usage) in [(0, 0.0), (1, 0.0), (2, 5.0)] {
+            let parts = [("bio", "biofuel_generator")];
+            let wires = ["bat.out -> bio.in"];
+            assert_eq!(drained(&parts, &wires, &[("bio", "food", food)]), usage);
+        }
+    }
+
+    #[test]
+    fn a_spooky_speaker_is_switched_without_using_power() {
+        let mut c = circuit(
+            &[
+                ("on", "test_generator"),
+                ("off", "test_generator"),
+                ("speaker", "spooky_speaker"),
+            ],
+            &["on.out1 -> speaker.on", "off.out1 -> speaker.off"],
+        );
+        c.part_mut("on").unwrap().set_param("output", 5);
+        c.part_mut("off").unwrap().set_param("output", 0);
+        let mut sim = settled(&c);
+        assert_eq!(sim.is_on("speaker"), Some(true));
+        set_output(&mut c, &mut sim, "off", 5);
+        assert_eq!(sim.is_on("speaker"), Some(false));
     }
 
     #[test]
