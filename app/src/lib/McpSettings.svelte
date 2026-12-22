@@ -1,6 +1,7 @@
 <script lang="ts">
     import { invoke } from '@tauri-apps/api/core';
     import { onMount } from 'svelte';
+    import Switch from './Switch.svelte';
     import { live } from './live.svelte';
 
     let program = $state('wireyard');
@@ -49,13 +50,11 @@
         {/if}
         {#if live.error}<p class="error">{live.error}</p>{/if}
     </div>
-    <button
-        class="switch"
-        role="switch"
-        aria-checked={live.status !== 'off'}
-        aria-labelledby="mcp-server"
+    <Switch
+        labelledby="mcp-server"
+        checked={live.status !== 'off'}
         onclick={() => (live.status === 'off' ? live.start() : live.stop())}
-    ></button>
+    />
 </div>
 
 <b>Set up</b>
@@ -110,32 +109,6 @@
     }
     .error {
         color: var(--bad);
-    }
-    .switch {
-        flex: none;
-        width: 36px;
-        height: 20px;
-        padding: 2px;
-        border: 0;
-        border-radius: 10px;
-        background: var(--wire-off);
-        cursor: pointer;
-        transition: background-color 120ms var(--ease);
-    }
-    .switch::before {
-        content: '';
-        display: block;
-        width: 16px;
-        height: 16px;
-        border-radius: 50%;
-        background: var(--panel);
-        transition: transform 120ms var(--ease);
-    }
-    .switch[aria-checked='true'] {
-        background: var(--accent);
-    }
-    .switch[aria-checked='true']::before {
-        transform: translateX(16px);
     }
     h4 {
         margin: 16px 0 8px;

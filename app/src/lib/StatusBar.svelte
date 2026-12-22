@@ -3,6 +3,7 @@
     import { live } from './live.svelte';
     import { settings } from './settings.svelte';
     import { sim } from './sim.svelte';
+    import { updates } from './updates.svelte';
 
     // Batteries only give out what they stored, so they're counted apart from
     // the sources that make power.
@@ -51,6 +52,11 @@
     <span title="Power used by parts that are on">Used <b>{totals.draw}</b> rW</span>
     <span class="right">{editor.nodes.length} parts · {editor.edges.length} wires</span>
     {#if editor.catalog}<span class="ruleset">{editor.catalog.ruleset}</span>{/if}
+    {#if updates.available}
+        <button class="update" title="Open the download page" onclick={() => updates.download()}>
+            Wireyard {updates.available} is out
+        </button>
+    {/if}
     {#if live.status !== 'off'}
         <button
             class="state {live.status === 'connected' ? 'settled' : 'changing'}"
@@ -126,6 +132,9 @@
     }
     button:hover {
         color: var(--text);
+    }
+    .update {
+        color: var(--generated);
     }
     .ruleset {
         font: 12px var(--font-num);

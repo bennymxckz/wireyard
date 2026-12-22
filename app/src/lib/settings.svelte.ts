@@ -18,18 +18,24 @@ export const nodeStyles = [
 
 export type NodeStyle = (typeof nodeStyles)[number]['id'];
 
-export const settingsPages: { id: 'appearance' | 'mcp'; name: string; icon: IconName }[] = [
+export const settingsPages: {
+    id: 'appearance' | 'mcp' | 'updates';
+    name: string;
+    icon: IconName;
+}[] = [
     { id: 'appearance', name: 'Appearance', icon: 'theme' },
     { id: 'mcp', name: 'MCP', icon: 'plug' },
+    { id: 'updates', name: 'Updates', icon: 'download' },
 ];
 
 interface Stored {
     theme: Theme;
     nodeStyle: NodeStyle;
+    checkUpdates: boolean;
 }
 
 const KEY = 'wireyard.settings';
-const defaults: Stored = { theme: 'system', nodeStyle: 'badge' };
+const defaults: Stored = { theme: 'system', nodeStyle: 'badge', checkUpdates: true };
 
 function load(): Stored {
     try {
@@ -38,7 +44,7 @@ function load(): Stored {
         const nodeStyle = nodeStyles.some((s) => s.id === stored.nodeStyle)
             ? stored.nodeStyle
             : defaults.nodeStyle;
-        return { theme, nodeStyle };
+        return { theme, nodeStyle, checkUpdates: stored.checkUpdates !== false };
     } catch {
         return defaults;
     }
@@ -71,6 +77,15 @@ class Settings {
 
     set nodeStyle(style: NodeStyle) {
         this.#stored.nodeStyle = style;
+        this.#save();
+    }
+
+    get checkUpdates() {
+        return this.#stored.checkUpdates;
+    }
+
+    set checkUpdates(check: boolean) {
+        this.#stored.checkUpdates = check;
         this.#save();
     }
 

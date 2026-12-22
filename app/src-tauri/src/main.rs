@@ -175,6 +175,7 @@ fn main() -> ExitCode {
     let open = Open::new(Circuit::new(), Vec::new()).expect("an empty circuit is valid");
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .manage(Session::new(open))
         .manage(LiveMode::default())
         .on_page_load(|webview, payload| {
