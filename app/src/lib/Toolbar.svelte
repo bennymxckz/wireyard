@@ -44,7 +44,7 @@
 <svelte:window {onkeydown} />
 
 <header>
-    <div class="brand"><Icon name="logo" size={18} /> Wireyard</div>
+    <div class="brand"><Icon name="logo" size={20} /> Wireyard</div>
     <span class="file" title={circuitDocument.path ?? undefined}>
         {circuitDocument.title}
         {#if circuitDocument.dirty}<span class="dirty" title="Unsaved changes"></span>{/if}
