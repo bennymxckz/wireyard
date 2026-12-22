@@ -6,6 +6,7 @@
     import Canvas from './lib/Canvas.svelte';
     import Checks from './lib/Checks.svelte';
     import Inspector from './lib/Inspector.svelte';
+    import PhoneBars from './lib/PhoneBars.svelte';
     import PartsPanel from './lib/PartsPanel.svelte';
     import SettingsDialog from './lib/SettingsDialog.svelte';
     import StatusBar from './lib/StatusBar.svelte';
@@ -15,6 +16,7 @@
     import { openLink, watchWindow } from './lib/document.svelte';
     import { editor } from './lib/editor.svelte';
     import { live, watchLive } from './lib/live.svelte';
+    import { phone } from './lib/screen.svelte';
     import { settings } from './lib/settings.svelte';
     import { sim } from './lib/sim.svelte';
     import { updates } from './lib/updates.svelte';
@@ -77,16 +79,22 @@
 />
 
 <SvelteFlowProvider>
-    <div class="app">
-        <Toolbar />
-        <PartsPanel parts={editor.catalog?.parts ?? []} {error} />
+    <div class={['app', phone.current && 'phone']}>
+        {#if phone.current}
+            <PhoneBars />
+        {:else}
+            <Toolbar />
+            <PartsPanel parts={editor.catalog?.parts ?? []} {error} />
+        {/if}
         <Canvas />
-        <div class="side">
-            <Inspector />
-            <Checks />
-            <Warnings />
-        </div>
-        <StatusBar />
+        {#if !phone.current}
+            <div class="side">
+                <Inspector />
+                <Checks />
+                <Warnings />
+            </div>
+            <StatusBar />
+        {/if}
     </div>
     <BuildGuide />
     <SettingsDialog />
@@ -102,6 +110,14 @@
             'top top top'
             'parts canvas side'
             'status status status';
+    }
+    .app.phone {
+        grid-template-rows: 48px 1fr 72px;
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            'top'
+            'canvas'
+            'status';
     }
     .side {
         grid-area: side;
