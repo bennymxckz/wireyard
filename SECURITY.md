@@ -35,6 +35,13 @@ mode. Live mode is built on these rules:
 A program already running under your account is trusted: it can read the token, as it can read your
 other files. So is the AI tool you connect, within the limits above.
 
+## Network access
+
+Apart from the MCP server, the app makes one request: it asks GitHub for the latest release, at most
+once a day. GitHub sees your IP address, as with any request, and nothing about your circuits is
+sent. You can turn this off under **Updates** in the settings. Nothing is downloaded or installed for
+you.
+
 ## Scope
 
 Areas where a report is especially useful:

@@ -2,6 +2,7 @@
     import AppearanceSettings from './AppearanceSettings.svelte';
     import Icon from './Icon.svelte';
     import McpSettings from './McpSettings.svelte';
+    import UpdateSettings from './UpdateSettings.svelte';
     import { live } from './live.svelte';
     import { settings, settingsPages } from './settings.svelte';
 
@@ -46,8 +47,10 @@
             </header>
             {#if settings.page === 'appearance'}
                 <AppearanceSettings />
-            {:else}
+            {:else if settings.page === 'mcp'}
                 <McpSettings />
+            {:else}
+                <UpdateSettings />
             {/if}
         </section>
     </div>

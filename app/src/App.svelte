@@ -16,11 +16,14 @@
     import { live, watchLive } from './lib/live.svelte';
     import { settings } from './lib/settings.svelte';
     import { sim } from './lib/sim.svelte';
+    import { updates } from './lib/updates.svelte';
 
     let error = $state<string>();
 
     watchWindow();
     watchLive();
+
+    onMount(() => void updates.start());
 
     onMount(async () => {
         try {
