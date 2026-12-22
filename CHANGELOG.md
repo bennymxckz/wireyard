@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.3.0](https://github.com/bennymxckz/wireyard/compare/v0.2.0...v0.3.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* **mcp:** use one server for files and the open circuit ([#117](https://github.com/bennymxckz/wireyard/issues/117))
+
+### Features
+
+* **app:** add a build guide ([#126](https://github.com/bennymxckz/wireyard/issues/126)) ([59df6e6](https://github.com/bennymxckz/wireyard/commit/59df6e6cc7a0c5083f8e2ec795b4c7ac0cc78f9a))
+* **app:** move live ai into the settings ([#119](https://github.com/bennymxckz/wireyard/issues/119)) ([09cb80c](https://github.com/bennymxckz/wireyard/commit/09cb80c71995709e8493942a86cddf988d4673f1))
+* **app:** redesign the logo ([#122](https://github.com/bennymxckz/wireyard/issues/122)) ([611142a](https://github.com/bennymxckz/wireyard/commit/611142ad5caff90f1b209bf84d8790f6dd05c390))
+* **app:** redesign the settings window ([#121](https://github.com/bennymxckz/wireyard/issues/121)) ([554dd19](https://github.com/bennymxckz/wireyard/commit/554dd1969214a56c541933b317d98db7135c3b70))
+* **app:** say when a new version is out ([#131](https://github.com/bennymxckz/wireyard/issues/131)) ([a55b8cb](https://github.com/bennymxckz/wireyard/commit/a55b8cbcc64f9c0e79fb335d05f35c58b303abf9))
+* **mcp:** use one server for files and the open circuit ([#117](https://github.com/bennymxckz/wireyard/issues/117)) ([6d0df0f](https://github.com/bennymxckz/wireyard/commit/6d0df0ff260fc67ccedeb71bb57525da8afe1652))
+
+
+### Bug fixes
+
+* **app:** shorten the update setting's text ([#133](https://github.com/bennymxckz/wireyard/issues/133)) ([7d21085](https://github.com/bennymxckz/wireyard/commit/7d21085cbdbbcf689a41b3bec6a5534766470b65))
+* **core:** pass the charging check only when a battery gains charge ([#120](https://github.com/bennymxckz/wireyard/issues/120)) ([e46d1b1](https://github.com/bennymxckz/wireyard/commit/e46d1b157f76c237b02839754bef859ce9aa4910))
+
 ## [0.2.0](https://github.com/bennymxckz/wireyard/compare/v0.1.0...v0.2.0) (2026-12-22)
 
 
