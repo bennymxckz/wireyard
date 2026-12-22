@@ -8,7 +8,8 @@
 Build a circuit, watch where every rW goes, and find out whether it works before you build it in
 game. Wireyard follows the current rules of [Rust](https://rust.facepunch.com/), tick by tick.
 
-[Download](#download) · [User guide](book/src/introduction.md) · [Roadmap](ROADMAP.md) ·
+[Open in your browser](https://bennymxckz.github.io/wireyard/) · [Download](#download) ·
+[User guide](book/src/introduction.md) · [Roadmap](ROADMAP.md) ·
 [Discussions](https://github.com/bennymxckz/wireyard/discussions)
 
 <picture>
