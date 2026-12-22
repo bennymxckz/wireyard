@@ -76,6 +76,9 @@ pub struct PartSpec {
     /// to switch on.
     #[serde(default)]
     pub consumption: u32,
+    /// What the part adds to a battery's Active Usage, where that isn't its
+    /// consumption.
+    pub battery_usage: Option<u32>,
     #[serde(default)]
     pub params: BTreeMap<String, ParamSpec>,
     /// Output and capacity, for batteries.

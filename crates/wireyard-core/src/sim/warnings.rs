@@ -121,7 +121,7 @@ impl SimPart {
     /// Power the part needs to run, if it needs any.
     fn consumption(&self) -> Option<u32> {
         match self.logic {
-            Logic::Consumer { consumption }
+            Logic::Consumer { consumption, .. }
             | Logic::Door { consumption, .. }
             | Logic::Detector { consumption, .. }
             | Logic::StorageMonitor { consumption, .. }
@@ -139,14 +139,14 @@ impl SimPart {
     /// because of the state it is in, or because of a problem of its own.
     fn holds_power_back(&self) -> bool {
         match self.logic {
-            Logic::Consumer { consumption } | Logic::Door { consumption, .. } => {
+            Logic::Consumer { consumption, .. } | Logic::Door { consumption, .. } => {
                 !powered(self.inputs[0], consumption)
             }
             Logic::Branch { amount } => self.inputs[0] > 0 && self.inputs[0] < amount,
             Logic::Source { .. }
             | Logic::Splitter
             | Logic::Combiner
-            | Logic::Tunnel
+            | Logic::Tunnel { .. }
             | Logic::Battery(_) => false,
             _ => true,
         }

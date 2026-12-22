@@ -26,7 +26,7 @@ community reference, and **unverified** means sources disagree or there's only o
 | Part | Type | Inputs | Outputs | Power | Settings | Confidence | Notes |
 |---|---|---|---|---|---|---|---|
 | Electrical Branch | `branch` | `in` | `out`, `branch` |  | `amount` (default 2, 1–10000000) | [sourced](https://www.rustafied.com/updates/2024/4/11/fixes-and-forward-progress) | Takes off `amount` even when nothing is wired to `branch`, and that power is lost. Measured on a local server. |
-| Cable Tunnel | `cable_tunnel` | `in1`, `in2`, `in3`, `in4` | `out1`, `out2`, `out3`, `out4` |  |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Takes four wires through a wall: each output carries what its input gets, with nothing taken off. |
+| Cable Tunnel | `cable_tunnel` | `in1`, `in2`, `in3`, `in4` | `out1`, `out2`, `out3`, `out4` | uses 1 rW |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Takes four wires through a wall: each output carries what its input gets, with nothing taken off, though a battery sees it use 1 rW. |
 | Root Combiner | `root_combiner` | `in1`, `in2` | `out` |  |  | [sourced](https://rust.facepunch.com/news/waves-of-change) |  |
 | Splitter | `splitter` | `in` | `out1`, `out2`, `out3` |  |  | [sourced](https://rust.facepunch.com/news/waves-of-change) | Splits evenly across connected outputs; the remainder goes to the earliest ones. |
 
@@ -51,20 +51,20 @@ community reference, and **unverified** means sources disagree or there's only o
 
 | Part | Type | Inputs | Outputs | Power | Settings | Confidence | Notes |
 |---|---|---|---|---|---|---|---|
-| Audio Alarm | `audio_alarm` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
-| Auto Turret | `auto_turret` | `in` | `target`, `low_ammo`, `no_ammo` | uses 10 rW | `ammo` (default 100, 0–10000)<br>`target` (default 0, 0–1) | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Comes online 2 s after it gets 10 rW and goes offline at once without it. Each output gives 1 rW, but only when `in` is above 10: `target` while online with a target, `low_ammo` at 50 rounds or fewer, including none, and `no_ammo` with none. Each output giving its signal adds 1 rW to what a battery sees it use. `target` and `ammo` stand in for what happens in game. The startup and the empty-turret outputs were measured on a local server. |
-| Boom Box | `boom_box` | `in` |  | uses 10 rW |  | [sourced](https://wiki.rustclash.com/item/boom-box) | Draw and slots read from a local server. Its Toggle Play input and audio output carry no power and are not modeled. |
+| Audio Alarm | `audio_alarm` | `in` |  | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) | It has no passthrough. |
+| Auto Turret | `auto_turret` | `in` | `target`, `low_ammo`, `no_ammo` | uses 10 rW | `ammo` (default 100, 0–10000)<br>`target` (default 0, 0–1) | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Comes online 2 s after it gets 10 rW and goes offline at once without it. Each output gives 1 rW, but only when `in` is above 10: `target` while online with a target, `low_ammo` at 50 rounds or fewer, including none, and `no_ammo` with none. `target` and `ammo` stand in for what happens in game. The startup and the empty-turret outputs were measured on a local server. |
+| Boom Box | `boom_box` | `in` |  | uses 10 rW | `running` (default 1, 0–1) | [sourced](https://wiki.rustclash.com/item/boom-box) | Only drains a battery while it plays, which `running` stands in for. Its Toggle Play input and audio output carry no power and are not modeled. |
 | Bulb String Lights | `bulb_string_lights` | `in` | `out` | uses 5 rW |  | [sourced](https://wiki.rustclash.com/item/bulb-string-lights) | Draw and slots read from a local server. |
 | CCTV Camera | `cctv_camera` | `in` |  | uses 3 rW |  | [sourced](https://wiki.facepunch.com/rust/item/cctv.camera) |  |
 | Ceiling Fluorescent Light | `ceiling_fluorescent` | `in` | `out` | uses 2 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Ceiling Light | `ceiling_light` | `in` | `out` | uses 2 rW |  | [sourced](https://rust.facepunch.com/news/waves-of-change) |  |
 | Chandelier | `chandelier` | `in` | `out` | uses 4 rW |  | [sourced](https://rustrician.io/handbook/) |  |
-| Computer Station | `computer_station` | `in` |  |  |  | [sourced](https://rustrician.io/handbook/) |  |
+| Computer Station | `computer_station` | `in` |  | uses 5 rW | `running` (default 1, 0–1) | [sourced](https://rustrician.io/handbook/) | Only drains a battery while someone sits at it, which `running` stands in for. |
 | Connected Speaker | `connected_speaker` | `in` |  | uses 1 rW |  | [sourced](https://wiki.rustclash.com/item/connected-speaker) | Draw and slots read from a local server. Its other output carries audio, not power. |
 | Deluxe Christmas Lights | `deluxe_christmas_lights` | `in` | `out` | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Digital Clock | `digital_clock` | `in` | `out` | uses 1 rW |  | [sourced](https://wiki.rustclash.com/item/digital-clock) | When one of its alarms goes off, rings for 5 s and passes on what is left of `in` after its 1 rW while it does. Set an alarm off by hand; game time isn't modeled. The ring was checked on a local server. |
 | Door Controller | `door_controller` | `in`, `open`, `close` | `out` | uses 1 rW |  | [sourced](https://wiki.facepunch.com/rust/item/electric.doorcontroller) | Opens or closes when `open` or `close` changes to a value above 0, while powered. Power arriving opens the door unless `close` has power; losing power closes it unless `open` has power. Door travel time is not modeled. |
-| Electric Furnace | `electric_furnace` | `in` |  | uses 3 rW |  | [sourced](https://wiki.facepunch.com/rust/item/electric.furnace) |  |
+| Electric Furnace | `electric_furnace` | `in` |  | uses 3 rW |  | [sourced](https://wiki.facepunch.com/rust/item/electric.furnace) | Drains a battery whether or not it is smelting. |
 | Electric Heater | `electric_heater` | `in` | `out` | uses 3 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Elevator | `elevator` | `in` |  | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) | One powered floor runs the whole shaft. |
 | Fairy Lights | `fairy_lights` | `in` | `out` | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
@@ -75,9 +75,9 @@ community reference, and **unverified** means sources disagree or there's only o
 | Fridge | `fridge` | `in` |  | uses 5 rW |  | [verified](https://rustrician.io/handbook/) |  |
 | HBHF Sensor | `hbhf_sensor` | `in` | `out` | uses 1 rW | `players` (default 1, 1–100) | [sourced](https://github.com/MillionthOdin16/RustChangelog) | While it detects players, sends 1 rW per player to `out`, up to what is left of `in` after its 1 rW. `players` sets how many it sees. Which players count depends on its settings in game. Checked on a local server. |
 | Hopper | `hopper` | `in` |  | uses 8 rW |  | [sourced](https://wiki.rustclash.com/item/hopper) | Draw and slots read from a local server. Its industrial slots are not modeled. |
-| Igniter | `igniter` | `in` | `out` | uses 2 rW |  | [sourced](https://rustrician.io/handbook/) |  |
-| Industrial Conveyor | `industrial_conveyor` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
-| Industrial Crafter | `industrial_crafter` | `in` | `out` | uses 1 rW |  | [sourced](https://rust.facepunch.com/news/waves-of-change) |  |
+| Igniter | `igniter` | `in` |  | uses 2 rW |  | [sourced](https://rustrician.io/handbook/) | It has no passthrough. |
+| Industrial Conveyor | `industrial_conveyor` | `in` | `out` | uses 1 rW | `running` (default 1, 0–1) | [sourced](https://rustrician.io/handbook/) | Only drains a battery while it is turned on, which `running` stands in for. |
+| Industrial Crafter | `industrial_crafter` | `in` |  | uses 1 rW | `running` (default 1, 0–1) | [sourced](https://rust.facepunch.com/news/waves-of-change) | Only drains a battery while it is turned on, which `running` stands in for. It has no passthrough. |
 | Industrial Wall Light | `industrial_light` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
 | Laser Detector | `laser_detector` | `in` | `out` | uses 1 rW |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | While it detects something in its beam and has at least 1 rW, sends all of `in` to `out`. Turn detection on and off by hand. Checked on a local server. |
 | Laser Light | `laser_light` | `in` |  | uses 1 rW |  | [sourced](https://wiki.rustclash.com/item/laser-light) | Draw and slots read from a local server. Its other output carries audio, not power. |
@@ -103,7 +103,7 @@ community reference, and **unverified** means sources disagree or there's only o
 | Snow Machine | `snow_machine` | `in`, `on`, `off` |  |  |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Uses no power. Switches like the strobe light, but only starts with fuel in it, which Wireyard doesn't check. |
 | Sound Light | `sound_light` | `in` |  | uses 1 rW |  | [sourced](https://wiki.rustclash.com/item/sound-light) | Draw and slots read from a local server. Its other output carries audio, not power. |
 | Spot Light | `spot_light` | `in` | `out` | uses 5 rW |  | [sourced](https://rustrician.io/handbook/) |  |
-| Storage Adaptor | `storage_adaptor` | `in` | `out` | uses 1 rW |  | [verified](https://rustrician.io/handbook/) |  |
+| Storage Adaptor | `storage_adaptor` | `in` | `out` | uses 1 rW |  | [verified](https://rustrician.io/handbook/) | Takes 1 rW off what it passes on, but adds nothing to what a battery sees it use. |
 | Storage Monitor | `storage_monitor` | `in` | `out`, `passthrough` | uses 1 rW |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Uses 1 rW and passes the rest to `passthrough`. When what is in the container it sits on changes, `out` gives 1 rW of that for 0.5 s. Checked on a local server. |
 | Strobe Light | `strobe_light` | `in`, `on`, `off` |  |  |  | [sourced](https://github.com/MillionthOdin16/RustChangelog) | Uses no power. On while `in` has power, and when power arrives at `on`; off when `in` loses power, and when power arrives at `off`. It wears out while on. |
 | Electric Table Lamp | `table_lamp` | `in` | `out` | uses 1 rW |  | [sourced](https://rustrician.io/handbook/) |  |
