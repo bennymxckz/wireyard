@@ -16,6 +16,7 @@
 mod warnings;
 
 use std::collections::HashMap;
+use std::fmt;
 
 use crate::catalog::{Behavior, Catalog};
 use crate::check::{Check, State};
@@ -218,6 +219,16 @@ pub enum Cut {
     SelfFeed,
     /// A root combiner input with more than 15 parts upstream, counting the source.
     TooDeep,
+}
+
+impl fmt::Display for Cut {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Cut::Loop => "the wire closes a loop of 8 parts or fewer, which short-circuits",
+            Cut::SelfFeed => "a root combiner input fed from the combiner's own output",
+            Cut::TooDeep => "a root combiner input with more than 15 parts upstream",
+        })
+    }
 }
 
 const TICKS_PER_SECOND: u64 = 10;

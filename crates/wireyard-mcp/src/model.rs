@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use rmcp::schemars::{self, JsonSchema};
 use serde::{Deserialize, Serialize};
-use wireyard_core::{Catalog, Circuit, CircuitFile, Cut, Port, Simulation};
+use wireyard_core::{Catalog, Circuit, CircuitFile, Port, Simulation};
 
 pub const MAX_CIRCUIT_BYTES: usize = 256 * 1024;
 pub const MAX_PARTS: usize = 2_000;
@@ -47,7 +47,22 @@ pub struct State {
     pub settled: bool,
     /// Seconds it took to stop changing.
     pub seconds: f64,
+    /// Likely mistakes, most serious first. A part that is only off because of
+    /// a switch, gate or sensor isn't one.
+    pub warnings: Vec<String>,
+    /// Whether each of the circuit's `checks` holds.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub checks: Vec<CheckResult>,
     pub parts: BTreeMap<String, PartState>,
+}
+
+#[derive(Debug, Serialize, JsonSchema)]
+pub struct CheckResult {
+    pub check: String,
+    /// Missing if it can't be tested, because the part or port doesn't exist or
+    /// never has that state.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub passes: Option<bool>,
 }
 
 #[derive(Debug, Serialize, JsonSchema)]
@@ -79,6 +94,8 @@ pub fn settle(file: &CircuitFile, catalog: &Catalog) -> Result<State, String> {
     Ok(State {
         settled,
         seconds: sim.ticks() as f64 / TICKS_PER_SECOND,
+        warnings: warnings(&sim),
+        checks: checks(&sim, file),
         parts: snapshot(&sim, &file.circuit, catalog),
     })
 }
@@ -106,7 +123,7 @@ fn snapshot(sim: &Simulation, circuit: &Circuit, catalog: &Catalog) -> BTreeMap<
             cuts: spec
                 .inputs
                 .iter()
-                .filter_map(|name| Some((name.clone(), describe(sim.cut(&port(name))?).into())))
+                .filter_map(|name| Some((name.clone(), sim.cut(&port(name))?.to_string())))
                 .collect(),
             charge: sim.charge(id),
         };
@@ -115,12 +132,18 @@ fn snapshot(sim: &Simulation, circuit: &Circuit, catalog: &Catalog) -> BTreeMap<
     parts
 }
 
-fn describe(cut: Cut) -> &'static str {
-    match cut {
-        Cut::Loop => "the wire closes a loop of 8 parts or fewer, which short-circuits",
-        Cut::SelfFeed => "a root combiner input fed from the combiner's own output",
-        Cut::TooDeep => "a root combiner input with more than 15 parts upstream",
-    }
+fn warnings(sim: &Simulation) -> Vec<String> {
+    sim.warnings().iter().map(ToString::to_string).collect()
+}
+
+fn checks(sim: &Simulation, file: &CircuitFile) -> Vec<CheckResult> {
+    file.checks
+        .iter()
+        .map(|check| CheckResult {
+            check: check.to_string(),
+            passes: sim.check(check),
+        })
+        .collect()
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -157,6 +180,11 @@ pub struct Run {
     /// Actions that did nothing, such as pressing a button that is still pressed.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub ignored: Vec<String>,
+    /// Likely mistakes at the end of the run, most serious first.
+    pub warnings: Vec<String>,
+    /// Whether each of the circuit's `checks` holds at the end of the run.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub checks: Vec<CheckResult>,
     /// Where every part ended up.
     pub end: BTreeMap<String, PartState>,
 }
@@ -209,6 +237,8 @@ pub fn simulate(
         changes: Vec::new(),
         truncated: false,
         ignored: Vec::new(),
+        warnings: Vec::new(),
+        checks: Vec::new(),
         end: BTreeMap::new(),
     };
     let mut last = BTreeMap::new();
@@ -237,6 +267,8 @@ pub fn simulate(
             action.part, action.at
         ));
     }
+    run.warnings = warnings(&sim);
+    run.checks = checks(&sim, file);
     run.end = snapshot(&sim, &circuit, catalog);
     Ok(run)
 }
@@ -414,6 +446,29 @@ door = { type = "door_controller" }
         };
         let run = simulate(&door(), Catalog::vanilla(), 2.0, &[press], None).unwrap();
         assert_eq!(run.ignored.len(), 1);
+    }
+
+    #[test]
+    fn reports_warnings_and_checks() {
+        let source = r#"
+format = 1
+rules = "vanilla-2026-12"
+wires = ["gen.out1 -> lamp.in"]
+checks = ["lamp off", "gen.out1 >= 2"]
+
+[parts]
+gen = { type = "test_generator", output = 1 }
+lamp = { type = "ceiling_light" }
+"#;
+        let file = parse(source, Catalog::vanilla()).unwrap();
+        let state = settle(&file, Catalog::vanilla()).unwrap();
+        assert_eq!(state.warnings, ["lamp gets 1 rW but needs 2 rW"]);
+        let passes: Vec<_> = state.checks.iter().map(|c| c.passes).collect();
+        assert_eq!(passes, [Some(true), Some(false)]);
+
+        let run = simulate(&file, Catalog::vanilla(), 1.0, &[], None).unwrap();
+        assert_eq!(run.warnings, state.warnings);
+        assert_eq!(run.checks.len(), 2);
     }
 
     #[test]
