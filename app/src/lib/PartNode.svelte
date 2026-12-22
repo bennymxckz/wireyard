@@ -1,17 +1,24 @@
 <script lang="ts">
     import { Handle, Position, type NodeProps } from '@xyflow/svelte';
     import PartIcon from './PartIcon.svelte';
-    import { isToggle } from './catalog';
+    import { choiceName, isToggle } from './catalog';
     import { editor, type PartNode } from './editor.svelte';
     import { power } from './power.svelte';
     import { settings } from './settings.svelte';
     import { cutReasons, sim } from './sim.svelte';
+    import { traces } from './traces.svelte';
 
     let { id, data, selected }: NodeProps<PartNode> = $props();
 
     let spec = $derived(editor.spec(data.kind));
     let live = $derived(sim.snapshot.parts[id]);
     let origin = $derived(power.origins.get(id));
+
+    /** Gives a port the colour of its wire, if that wire has one. */
+    function trace(port: string): string | undefined {
+        const colour = traces.ports.get(`${id}.${port}`);
+        return colour && `--trace: ${colour}`;
+    }
     // On/off settings show as the state dot rather than a number.
     let params = $derived(
         Object.entries(data.params).filter(([name]) => !(spec && isToggle(spec.params[name]))),
@@ -55,6 +62,13 @@
         <button class="press nodrag" onclick={() => sim.flip(id)}>
             {live?.on ? 'Stop detecting' : 'Detect'}
         </button>
+    {:else if spec?.control === 'target'}
+        <button
+            class="press nodrag"
+            onclick={() => editor.setParam(id, 'target', data.params.target ? 0 : 1)}
+        >
+            {data.params.target ? 'Lose target' : 'Spot target'}
+        </button>
     {:else if spec?.control === 'stand'}
         <button class="press nodrag" onclick={() => sim.flip(id)}>
             {live?.on ? 'Step off' : 'Step on'}
@@ -85,7 +99,7 @@
                 <span>Uses <b>{spec.consumption} rW</b></span>
             {/if}
             {#each params as [name, value] (name)}
-                <span>{name} <b>{value}</b></span>
+                <span>{name} <b>{choiceName(spec?.params[name], value) ?? value}</b></span>
             {/each}
         </div>
     {/if}
@@ -103,6 +117,7 @@
                         position={Position.Left}
                         id={name}
                         class={value ? 'live' : ''}
+                        style={trace(name)}
                     />
                     {name} <span class="value" class:zero={!value}>{value}</span>
                 </div>
@@ -119,6 +134,7 @@
                         position={Position.Right}
                         id={name}
                         class={value ? 'live' : ''}
+                        style={trace(name)}
                     />
                 </div>
             {/each}
@@ -132,6 +148,8 @@
         class:selected
         class:powered={power.powered(id)}
         style:--flow={origin ? `var(--${origin})` : undefined}
+        style:--ring={traces.parts.get(id)}
+        class:traced={traces.parts.has(id)}
         class:on={live?.on}
         class:off={live?.on === false}
     >
@@ -174,30 +192,38 @@
         background: var(--node);
         border: 1px solid var(--node-line);
         border-radius: var(--radius-node);
-        box-shadow: 0 4px 12px #0000004d;
+        box-shadow: 0 4px 12px var(--shadow);
         transition: border-color 120ms var(--ease);
     }
-    .node.powered {
-        border-color: color-mix(in srgb, var(--flow, var(--power)) 30%, transparent);
+    /* A part with long wires takes their colour, so the two can be matched. */
+    .node.traced {
+        border-color: color-mix(in srgb, var(--ring) 45%, transparent);
     }
+    .node.powered {
+        --lit: var(--ring, var(--flow, var(--power)));
+        border-color: color-mix(in srgb, var(--lit) 40%, transparent);
+    }
+    /* Two bright heads with fading tails chase round a powered part. */
     .node.powered::after {
         content: '';
         position: absolute;
-        inset: -1px;
-        padding: 1.5px;
-        border-radius: inherit;
+        inset: -2px;
+        padding: 2.5px;
+        border-radius: calc(var(--radius-node) + 1px);
         background: conic-gradient(
             from var(--spin),
             transparent 0turn,
-            var(--flow, var(--power)) 0.1turn,
-            transparent 0.25turn 0.5turn,
-            var(--flow, var(--power)) 0.6turn,
-            transparent 0.75turn
+            var(--lit) 0.3turn,
+            color-mix(in srgb, var(--lit) 50%, var(--glow)) 0.36turn,
+            transparent 0.36turn 0.5turn,
+            var(--lit) 0.8turn,
+            color-mix(in srgb, var(--lit) 50%, var(--glow)) 0.86turn,
+            transparent 0.86turn
         );
         mask:
             linear-gradient(#000 0 0) content-box exclude,
             linear-gradient(#000 0 0);
-        animation: spin 4s linear infinite;
+        animation: spin 2.4s linear infinite;
         pointer-events: none;
     }
     @keyframes spin {
@@ -211,7 +237,7 @@
         }
     }
     .node.selected {
-        border-color: #ededed99;
+        border-color: var(--selected);
     }
     .pic {
         display: grid;
@@ -269,6 +295,7 @@
     }
     .badge .pic {
         position: absolute;
+        z-index: 1;
         top: -28px;
         left: 50%;
         width: 60px;
@@ -371,7 +398,12 @@
         content: '';
         position: absolute;
         inset: 0;
-        background: linear-gradient(90deg, var(--node) 25%, #1c1c1eb0 60%, transparent);
+        background: linear-gradient(
+            90deg,
+            var(--node) 25%,
+            color-mix(in srgb, var(--node) 70%, transparent) 60%,
+            transparent
+        );
     }
     .backdrop .content {
         position: relative;
@@ -455,6 +487,10 @@
     .node :global(.svelte-flow__handle.live) {
         background: var(--flow, var(--power));
         border-color: var(--flow, var(--power));
+    }
+    .node :global(.svelte-flow__handle[style*='--trace']) {
+        border-color: var(--trace);
+        border-width: 2.5px;
     }
     .node :global(.svelte-flow__handle:hover) {
         border-color: var(--text);

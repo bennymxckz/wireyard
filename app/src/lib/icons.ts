@@ -30,6 +30,7 @@ const paths = {
     arrange:
         '<rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="15" y="15" width="6" height="5" rx="1"/><path d="M9 6.5h6M12 6.5v11h3"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
     logo: '<path d="M4 4v6a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4V4"/><path d="M12 14v6"/>',
 };
 

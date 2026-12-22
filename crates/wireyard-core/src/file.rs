@@ -11,6 +11,7 @@
 //!     "sun.out -> br.in",
 //!     "br.branch -> furnace.in",
 //! ]
+//! checks = ["furnace on"]
 //!
 //! [parts]
 //! sun = { type = "solar_panel" }
@@ -26,6 +27,7 @@ use std::fmt::Write;
 
 use serde::Deserialize;
 
+use crate::check::{Check, InvalidCheck};
 use crate::circuit::{Circuit, CircuitError, Port};
 
 /// The format version this crate writes. Files with a newer one are refused
@@ -38,6 +40,8 @@ pub struct CircuitFile {
     /// The ruleset the circuit was built under, e.g. `vanilla-2026-12`.
     pub rules: String,
     pub circuit: Circuit,
+    /// What should be true of the circuit as it runs.
+    pub checks: Vec<Check>,
     /// Editor positions by part id. Parts without one are placed by the editor.
     pub layout: BTreeMap<String, [i32; 2]>,
 }
@@ -51,6 +55,8 @@ struct Raw {
     name: Option<String>,
     #[serde(default)]
     wires: Vec<String>,
+    #[serde(default)]
+    checks: Vec<String>,
     #[serde(default)]
     parts: BTreeMap<String, RawPart>,
     #[serde(default)]
@@ -92,6 +98,14 @@ impl CircuitFile {
             };
             circuit.connect(parse(from)?, parse(to)?)?;
         }
+        let checks: Vec<Check> = raw
+            .checks
+            .iter()
+            .map(|check| check.parse())
+            .collect::<Result<_, _>>()?;
+        if let Some(check) = checks.iter().find(|c| circuit.part(c.part()).is_none()) {
+            return Err(FileError::UnknownCheckPart(check.part().to_owned()));
+        }
         if let Some(id) = raw.layout.keys().find(|id| circuit.part(id).is_none()) {
             return Err(FileError::UnknownLayoutPart(id.clone()));
         }
@@ -100,6 +114,7 @@ impl CircuitFile {
             name: raw.name,
             rules: raw.rules,
             circuit,
+            checks,
             layout: raw.layout,
         })
     }
@@ -114,6 +129,13 @@ impl CircuitFile {
             out.push_str("wires = [\n");
             for wire in wires {
                 let _ = writeln!(out, "    {},", quote(&wire.to_string()));
+            }
+            out.push_str("]\n");
+        }
+        if !self.checks.is_empty() {
+            out.push_str("checks = [\n");
+            for check in &self.checks {
+                let _ = writeln!(out, "    {},", quote(&check.to_string()));
             }
             out.push_str("]\n");
         }
@@ -158,6 +180,10 @@ pub enum FileError {
     UnsupportedFormat(i64),
     #[error("`{0}` is not a wire; write it as `part.port -> part.port`")]
     InvalidWire(String),
+    #[error(transparent)]
+    InvalidCheck(#[from] InvalidCheck),
+    #[error("there is a check for `{0}`, which is not a part")]
+    UnknownCheckPart(String),
     #[error("the layout has a position for `{0}`, which is not a part")]
     UnknownLayoutPart(String),
     #[error(transparent)]
@@ -175,6 +201,10 @@ name = "Auto furnace"
 wires = [
     "sun.out -> br.in",
     "br.branch -> furnace.in",
+]
+checks = [
+    "furnace on",
+    "br.out >= 10",
 ]
 
 [parts]
@@ -212,6 +242,7 @@ sun = [40, 40]
             name: Some("Say \"hi\"".into()),
             rules: "vanilla-2026-12".into(),
             circuit,
+            checks: vec!["lamp#1 on".parse().unwrap()],
             layout: BTreeMap::from([("lamp#1".into(), [-11, 0])]),
         };
         assert_eq!(CircuitFile::from_toml(&file.to_toml()).unwrap(), file);
@@ -223,6 +254,7 @@ sun = [40, 40]
             name: None,
             rules: "vanilla-2026-12".into(),
             circuit: Circuit::new(),
+            checks: Vec::new(),
             layout: BTreeMap::new(),
         };
         assert_eq!(CircuitFile::from_toml(&file.to_toml()).unwrap(), file);
@@ -258,6 +290,20 @@ sun = [40, 40]
         assert!(matches!(
             CircuitFile::from_toml(&layout),
             Err(FileError::UnknownLayoutPart(id)) if id == "moon"
+        ));
+    }
+
+    #[test]
+    fn reports_bad_checks() {
+        let check = FURNACE.replace("furnace on", "furnace lit");
+        assert!(matches!(
+            CircuitFile::from_toml(&check),
+            Err(FileError::InvalidCheck(_))
+        ));
+        let part = FURNACE.replace("furnace on", "oven on");
+        assert!(matches!(
+            CircuitFile::from_toml(&part),
+            Err(FileError::UnknownCheckPart(id)) if id == "oven"
         ));
     }
 

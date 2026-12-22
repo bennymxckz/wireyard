@@ -11,15 +11,20 @@ export type PartNode = Node<PartData, 'part'>;
 export interface CircuitData {
     parts: { id: string; kind: string; params: Record<string, number> }[];
     wires: { from: string; to: string }[];
+    /** What should be true as it runs: `lamp on`, `bat charging`, `br.out >= 10`. */
+    checks: string[];
 }
 
 /** How many steps Undo can go back. */
 const HISTORY_LIMIT = 200;
 
+const CHECK = /^([^. ]+) (on|off|charging)$|^([^. ]+)\.[^ ]+ (=|<|<=|>|>=) \d{1,9}$/;
+
 class Editor {
     catalog = $state.raw<CatalogInfo>();
     nodes = $state.raw<PartNode[]>([]);
     edges = $state.raw<Edge[]>([]);
+    private checks = $state.raw<string[]>([]);
 
     specs = $derived(new Map((this.catalog?.parts ?? []).map((p) => [p.kind, p])));
     selected = $derived(this.nodes.find((n) => n.selected));
@@ -32,6 +37,7 @@ class Editor {
             from: `${e.source}.${e.sourceHandle}`,
             to: `${e.target}.${e.targetHandle}`,
         })),
+        checks: this.checks.filter((c) => this.nodes.some((n) => n.id === checkedPart(c))),
     });
 
     /** Changes only when the circuit does, not when parts are moved or selected. */
@@ -71,10 +77,15 @@ class Editor {
         this.nodes = [...this.nodes.map((n) => ({ ...n, selected: false })), node];
     }
 
+    select(id: string) {
+        this.nodes = this.nodes.map((n) => ({ ...n, selected: n.id === id }));
+    }
+
     clear() {
         this.unplaced = new Set();
         this.nodes = [];
         this.edges = [];
+        this.checks = [];
         this.resetHistory();
     }
 
@@ -102,11 +113,14 @@ class Editor {
                 targetHandle,
             };
         });
+        this.checks = [...new Set(circuit.checks)];
         this.resetHistory();
     }
 
     /** Records the canvas as an undo step if it changed since the last one. */
     checkpoint() {
+        // Checks go with the part they're about.
+        this.checks = this.circuit.checks;
         const next = this.snapshot();
         if (next === this.current) return;
         this.past.push(this.current);
@@ -138,9 +152,10 @@ class Editor {
     }
 
     private restore(snapshot: string) {
-        const { nodes, edges } = JSON.parse(snapshot);
+        const { nodes, edges, checks } = JSON.parse(snapshot);
         this.nodes = nodes;
         this.edges = edges;
+        this.checks = checks;
         this.current = snapshot;
         this.updateHistoryFlags();
     }
@@ -161,6 +176,7 @@ class Editor {
                 target,
                 targetHandle,
             })),
+            checks: this.checks,
         });
     }
 
@@ -180,6 +196,23 @@ class Editor {
                 ? { ...n, data: { ...n.data, params: { ...n.data.params, [name]: value } } }
                 : n,
         );
+    }
+
+    addCheck(check: string) {
+        if (!this.checks.includes(check)) this.checks = [...this.checks, check];
+    }
+
+    removeCheck(index: number) {
+        this.checks = this.checks.filter((_, i) => i !== index);
+    }
+
+    /** Returns false, and changes nothing, if `text` isn't a check on a part in the circuit. */
+    replaceCheck(index: number, text: string): boolean {
+        const check = text.trim().replace(/\s+/g, ' ');
+        const part = checkedPart(check);
+        if (this.checks.includes(check) || !this.nodes.some((n) => n.id === part)) return false;
+        this.checks = this.checks.map((c, i) => (i === index ? check : c));
+        return true;
     }
 
     /** Each port takes one wire, and a part can't be wired to itself. */
@@ -202,6 +235,12 @@ class Editor {
         while (taken.has(`${kind}${n}`)) n++;
         return `${kind}${n}`;
     }
+}
+
+/** The part a check is about, if it's written correctly. */
+function checkedPart(check: string): string | undefined {
+    const match = CHECK.exec(check);
+    return match?.[1] ?? match?.[3];
 }
 
 /** Splits `part.port` at the first dot; part ids can't contain one. */

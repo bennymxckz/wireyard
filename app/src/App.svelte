@@ -2,14 +2,17 @@
     import { SvelteFlowProvider } from '@xyflow/svelte';
     import { onMount, untrack } from 'svelte';
     import Canvas from './lib/Canvas.svelte';
+    import Checks from './lib/Checks.svelte';
     import Inspector from './lib/Inspector.svelte';
     import PartsPanel from './lib/PartsPanel.svelte';
     import SettingsDialog from './lib/SettingsDialog.svelte';
     import StatusBar from './lib/StatusBar.svelte';
     import Toolbar from './lib/Toolbar.svelte';
+    import Warnings from './lib/Warnings.svelte';
     import { loadCatalog } from './lib/catalog';
     import { watchWindow } from './lib/document.svelte';
     import { editor } from './lib/editor.svelte';
+    import { settings } from './lib/settings.svelte';
     import { sim } from './lib/sim.svelte';
 
     let error = $state<string>();
@@ -22,6 +25,10 @@
         } catch (e) {
             error = String(e);
         }
+    });
+
+    $effect(() => {
+        document.documentElement.dataset.theme = settings.colours;
     });
 
     // Rebuild the simulation whenever the circuit changes, and make it an undo step.
@@ -54,7 +61,11 @@
         <Toolbar />
         <PartsPanel parts={editor.catalog?.parts ?? []} {error} />
         <Canvas />
-        <Inspector />
+        <div class="side">
+            <Inspector />
+            <Checks />
+            <Warnings />
+        </div>
         <StatusBar />
     </div>
     <SettingsDialog />
@@ -68,7 +79,13 @@
         grid-template-columns: 248px 1fr 288px;
         grid-template-areas:
             'top top top'
-            'parts canvas inspector'
+            'parts canvas side'
             'status status status';
+    }
+    .side {
+        grid-area: side;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
     }
 </style>

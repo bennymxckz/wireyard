@@ -7,6 +7,8 @@ export interface ParamSpec {
     default: number | null;
     min: number | null;
     max: number | null;
+    /** One choice for each value from `min` to `max`. */
+    choices?: { name: string; example?: string }[];
 }
 
 export interface PartInfo {
@@ -18,7 +20,17 @@ export interface PartInfo {
     consumption: number;
     params: Record<string, ParamSpec>;
     battery: { output: number; capacity: number } | null;
-    control: 'button' | 'switch' | 'shake' | 'detect' | 'stand' | 'change' | 'hit' | 'ring' | null;
+    control:
+        | 'button'
+        | 'switch'
+        | 'shake'
+        | 'detect'
+        | 'stand'
+        | 'change'
+        | 'hit'
+        | 'ring'
+        | 'target'
+        | null;
     confidence: Confidence;
     source: string | null;
     notes: string | null;
@@ -36,6 +48,11 @@ export function loadCatalog(): Promise<CatalogInfo> {
 /** Params that can only be 0 or 1 are shown as an on/off toggle. */
 export function isToggle(param: ParamSpec): boolean {
     return param.min === 0 && param.max === 1;
+}
+
+/** The name of a param's value, for params that pick one of a few options. */
+export function choiceName(param: ParamSpec | undefined, value: number): string | undefined {
+    return param?.choices?.[value - (param.min ?? 0)]?.name;
 }
 
 /** The value a new part starts with. Params without a default start at their maximum. */

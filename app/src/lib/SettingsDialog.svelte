@@ -1,6 +1,6 @@
 <script lang="ts">
     import Icon from './Icon.svelte';
-    import { nodeStyles, settings } from './settings.svelte';
+    import { nodeStyles, settings, themes } from './settings.svelte';
 
     let dialog: HTMLDialogElement;
 
@@ -24,6 +24,26 @@
         </button>
     </header>
 
+    <section>
+        <h3>Appearance</h3>
+        <fieldset>
+            <legend>Theme</legend>
+            <div class="options themes">
+                {#each themes as theme (theme.id)}
+                    <label class:chosen={settings.theme === theme.id}>
+                        <input
+                            type="radio"
+                            name="theme"
+                            value={theme.id}
+                            checked={settings.theme === theme.id}
+                            onchange={() => (settings.theme = theme.id)}
+                        />
+                        <b>{theme.name}</b>
+                    </label>
+                {/each}
+            </div>
+        </fieldset>
+    </section>
     <section>
         <h3>Canvas</h3>
         <fieldset>
@@ -56,7 +76,7 @@
         background: var(--panel);
         border: 1px solid var(--line-2);
         border-radius: 16px;
-        box-shadow: 0 24px 64px #0009;
+        box-shadow: 0 24px 64px var(--shadow);
     }
     dialog[open] {
         animation: open 220ms var(--ease);
@@ -102,6 +122,9 @@
     section {
         padding: 20px;
     }
+    section + section {
+        border-top: 1px solid var(--line);
+    }
     h3 {
         margin-bottom: 12px;
         font-size: 12px;
@@ -119,6 +142,9 @@
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 8px;
+    }
+    .themes {
+        grid-template-columns: repeat(3, 1fr);
     }
     label {
         display: flex;
@@ -138,7 +164,7 @@
     }
     label.chosen {
         background: var(--panel-2);
-        border-color: #ededed99;
+        border-color: var(--selected);
     }
     label:has(input:focus-visible) {
         outline: 2px solid var(--accent);

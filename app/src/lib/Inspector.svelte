@@ -1,6 +1,7 @@
 <script lang="ts">
-    import { isToggle } from './catalog';
+    import { initialValue, isToggle } from './catalog';
     import { editor } from './editor.svelte';
+    import Icon from './Icon.svelte';
     import PartIcon from './PartIcon.svelte';
     import { power } from './power.svelte';
     import { cutReasons, sim } from './sim.svelte';
@@ -27,6 +28,17 @@
     }
 </script>
 
+{#snippet pin(check: string)}
+    <button
+        class="pin"
+        title="Check for this: {check}"
+        aria-label="Add check {check}"
+        onclick={() => editor.addCheck(check)}
+    >
+        <Icon name="plus" size={14} />
+    </button>
+{/snippet}
+
 <aside style:--flow={origin ? `var(--${origin})` : undefined}>
     {#if node && spec}
         <section class="head">
@@ -41,10 +53,24 @@
             <section>
                 <h4>Settings</h4>
                 {#each Object.entries(spec.params) as [name, param] (name)}
-                    {@const value = node.data.params[name]}
+                    {@const value = node.data.params[name] ?? initialValue(param)}
                     <div class="field">
                         <span>{name}</span>
-                        {#if isToggle(param)}
+                        {#if param.choices?.length}
+                            <div class="choices" role="radiogroup" aria-label={name}>
+                                {#each param.choices as choice, i (choice.name)}
+                                    {@const option = (param.min ?? 0) + i}
+                                    <button
+                                        role="radio"
+                                        aria-checked={value === option}
+                                        title={choice.example}
+                                        onclick={() => set(name, option)}
+                                    >
+                                        {choice.name}
+                                    </button>
+                                {/each}
+                            </div>
+                        {:else if isToggle(param)}
                             <button
                                 class="toggle"
                                 role="switch"
@@ -76,6 +102,10 @@
                             </div>
                         {/if}
                     </div>
+                    {@const example = param.choices?.[value - (param.min ?? 0)]?.example}
+                    {#if example}
+                        <p class="example">{example}</p>
+                    {/if}
                 {/each}
             </section>
         {/if}
@@ -83,6 +113,11 @@
         <section>
             <h4>Live <span>tick {sim.snapshot.ticks}</span></h4>
             <dl>
+                {#if live?.on != null}
+                    <dt>state</dt>
+                    <dd class:live={live.on}>{live.on ? 'on' : 'off'}</dd>
+                    {@render pin(`${node.id} ${live.on ? 'on' : 'off'}`)}
+                {/if}
                 {#each spec.inputs as name (name)}
                     {@const cut = live?.cuts[name]}
                     <dt>{name}</dt>
@@ -93,14 +128,17 @@
                     >
                         {cut ? 'cut' : `${live?.inputs[name] ?? 0} rW`}
                     </dd>
+                    {@render pin(`${node.id}.${name} = ${live?.inputs[name] ?? 0}`)}
                 {/each}
                 {#each spec.outputs as name (name)}
                     <dt>{name}</dt>
                     <dd class:live={live?.outputs[name]}>{live?.outputs[name] ?? 0} rW</dd>
+                    {@render pin(`${node.id}.${name} = ${live?.outputs[name] ?? 0}`)}
                 {/each}
                 {#if spec.battery && live?.charge != null}
                     <dt>charge</dt>
                     <dd>{Math.floor(live.charge)} / {spec.battery.capacity} rW·min</dd>
+                    {@render pin(`${node.id} charging`)}
                 {/if}
                 {#if live?.fuel != null}
                     <dt>fuel</dt>
@@ -133,7 +171,8 @@
 
 <style>
     aside {
-        grid-area: inspector;
+        flex: 1;
+        min-height: 0;
         overflow: auto;
         background: var(--panel);
         border-left: 1px solid var(--line);
@@ -187,8 +226,15 @@
         gap: 12px;
         color: var(--dim);
     }
-    .field + .field {
+    .field + .field,
+    .example + .field {
         margin-top: 8px;
+    }
+    .example {
+        margin: 6px 0 0;
+        color: var(--faint);
+        font-size: 12px;
+        line-height: 1.4;
     }
     .toggle {
         position: relative;
@@ -222,6 +268,33 @@
     .toggle[aria-checked='true']::after {
         background: var(--accent-text);
         transform: translateX(16px);
+    }
+    .choices {
+        display: flex;
+        height: 32px;
+        padding: 2px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--input);
+    }
+    .choices button {
+        padding: 0 10px;
+        border: 0;
+        border-radius: calc(var(--radius) - 3px);
+        background: none;
+        color: var(--faint);
+        font-size: 12px;
+        cursor: pointer;
+        transition:
+            background-color 120ms var(--ease),
+            color 120ms var(--ease);
+    }
+    .choices button:hover {
+        color: var(--text);
+    }
+    .choices button[aria-checked='true'] {
+        background: var(--line-2);
+        color: var(--text);
     }
     .stepper {
         display: flex;
@@ -263,10 +336,12 @@
     }
     dl {
         display: grid;
-        grid-template-columns: 1fr auto;
-        row-gap: 8px;
+        grid-template-columns: 1fr auto 20px;
+        align-items: center;
+        gap: 4px 8px;
     }
     dt {
+        grid-column: 1;
         color: var(--dim);
     }
     dd {
@@ -274,6 +349,22 @@
         font-variant-numeric: tabular-nums;
         text-align: right;
         color: var(--faint);
+    }
+    .pin {
+        display: grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: none;
+        color: var(--faint);
+        cursor: pointer;
+        transition: color 120ms var(--ease);
+    }
+    .pin:hover {
+        background: var(--panel-2);
+        color: var(--text);
     }
     dd.live {
         color: var(--flow, var(--power));

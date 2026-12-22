@@ -149,11 +149,18 @@ fn settings(params: &BTreeMap<String, ParamSpec>) -> String {
                 .flatten()
                 .collect::<Vec<_>>()
                 .join(", ");
-            if detail.is_empty() {
+            let mut setting = if detail.is_empty() {
                 format!("`{name}`")
             } else {
                 format!("`{name}` ({detail})")
+            };
+            for (value, choice) in (spec.min.unwrap_or(0)..).zip(&spec.choices) {
+                setting += &format!("<br>{value}: {}", choice.name);
+                if let Some(example) = &choice.example {
+                    setting += &format!(" ({example})");
+                }
             }
+            setting
         })
         .collect::<Vec<_>>()
         .join("<br>")
