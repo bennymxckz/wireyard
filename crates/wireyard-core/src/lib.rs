@@ -5,6 +5,7 @@ pub mod check;
 pub mod circuit;
 pub mod edit;
 pub mod file;
+pub mod guide;
 pub mod layout;
 pub mod sim;
 

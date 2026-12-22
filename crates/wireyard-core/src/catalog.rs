@@ -71,6 +71,8 @@ pub struct PartSpec {
     pub controls: Vec<String>,
     #[serde(default)]
     pub outputs: Vec<String>,
+    #[serde(default)]
+    labels: BTreeMap<String, String>,
     /// Power the part uses to run, in rW. It also needs at least this much input
     /// to switch on.
     #[serde(default)]
@@ -93,6 +95,16 @@ impl PartSpec {
         self.outputs.iter().any(|p| p == port)
     }
 
+    /// The name of a port as shown in game.
+    pub fn label<'a>(&'a self, port: &'a str) -> &'a str {
+        match (self.labels.get(port), port) {
+            (Some(label), _) => label,
+            (None, "in") => "Power In",
+            (None, "out") => "Power Out",
+            (None, _) => port,
+        }
+    }
+
     fn validate(&self) -> Result<(), String> {
         for port in self.inputs.iter().chain(&self.outputs) {
             let count = self
@@ -107,6 +119,13 @@ impl PartSpec {
         }
         if let Some(control) = self.controls.iter().find(|c| !self.has_input(c)) {
             return Err(format!("control `{control}` is not one of the inputs"));
+        }
+        if let Some(port) = self
+            .labels
+            .keys()
+            .find(|p| !self.has_input(p) && !self.has_output(p))
+        {
+            return Err(format!("label for `{port}`, which is not a port"));
         }
         for (name, param) in &self.params {
             param
@@ -364,6 +383,10 @@ pub struct ParamSpec {
     /// of a few options.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub choices: Vec<Choice>,
+    /// What to do when building the part in game, with `{}` for the value. Only
+    /// for params a player sets; the rest stand for what happens in game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instruction: Option<String>,
 }
 
 /// A named value of a param.
@@ -505,6 +528,7 @@ mod tests {
             min: Some(1),
             max: Some(10),
             choices: Vec::new(),
+            instruction: None,
         };
         assert!(spec.check(0).is_err());
         assert!(spec.check(5).is_ok());
@@ -524,8 +548,25 @@ mod tests {
                     example: None,
                 })
                 .collect(),
+            instruction: None,
         };
         assert!(spec(&["Light", "Medium", "Heavy"]).validate().is_ok());
         assert!(spec(&["Light", "Heavy"]).validate().is_err());
+    }
+
+    #[test]
+    fn every_port_has_a_name_from_the_game() {
+        for (kind, part) in Catalog::vanilla().iter() {
+            for ports in [&part.inputs, &part.outputs] {
+                let mut labels: Vec<_> = ports.iter().map(|p| part.label(p)).collect();
+                assert!(
+                    labels.iter().all(|l| l.starts_with(char::is_uppercase)),
+                    "{kind}: {labels:?}"
+                );
+                labels.sort_unstable();
+                labels.dedup();
+                assert_eq!(labels.len(), ports.len(), "{kind}: {labels:?}");
+            }
+        }
     }
 }

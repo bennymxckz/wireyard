@@ -12,7 +12,7 @@ use serde::Serialize;
 use tauri::webview::PageLoadEvent;
 use tauri::{Manager, RunEvent, State};
 use wireyard_core::catalog::{BatterySpec, Behavior, Category, Confidence, ParamSpec};
-use wireyard_core::{Catalog, Circuit};
+use wireyard_core::{Catalog, Circuit, Port};
 use wireyard_mcp::live::{Open, Session};
 
 use document::{CircuitData, Document};
@@ -157,6 +157,59 @@ fn arrange(
     Ok(positions)
 }
 
+#[derive(Debug, Serialize)]
+struct GuideStep {
+    part: String,
+    column: usize,
+    y: i32,
+    wires: Vec<GuideWire>,
+}
+
+#[derive(Debug, Serialize)]
+struct GuideWire {
+    from: GuidePort,
+    to: GuidePort,
+}
+
+/// A port, with its name as shown in game.
+#[derive(Debug, Serialize)]
+struct GuidePort {
+    part: String,
+    name: String,
+}
+
+/// The steps to build a circuit in game, with its parts `size` pixels square on
+/// the map.
+#[tauri::command]
+fn guide(circuit: CircuitData, size: i32) -> Result<Vec<GuideStep>, String> {
+    let circuit = circuit.build().map_err(|e| e.to_string())?;
+    let catalog = Catalog::vanilla();
+    let port = |port: &Port| {
+        let spec = circuit.part(&port.part).and_then(|p| catalog.get(&p.kind));
+        GuidePort {
+            part: port.part.clone(),
+            name: spec.map_or(&*port.port, |s| s.label(&port.port)).to_owned(),
+        }
+    };
+    let steps = wireyard_core::guide::steps(&circuit, catalog, size);
+    Ok(steps
+        .into_iter()
+        .map(|step| GuideStep {
+            wires: step
+                .wires
+                .iter()
+                .map(|wire| GuideWire {
+                    from: port(&wire.from),
+                    to: port(&wire.to),
+                })
+                .collect(),
+            part: step.part,
+            column: step.column,
+            y: step.y,
+        })
+        .collect())
+}
+
 #[tauri::command]
 fn open_circuit(path: PathBuf) -> Result<Document, String> {
     document::open(&path)
@@ -191,6 +244,7 @@ fn main() -> ExitCode {
             press,
             flip,
             arrange,
+            guide,
             open_circuit,
             save_circuit,
             live_mode::start_live,

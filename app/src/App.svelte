@@ -1,6 +1,7 @@
 <script lang="ts">
     import { SvelteFlowProvider } from '@xyflow/svelte';
     import { onMount, untrack } from 'svelte';
+    import BuildGuide from './lib/BuildGuide.svelte';
     import Canvas from './lib/Canvas.svelte';
     import Checks from './lib/Checks.svelte';
     import Inspector from './lib/Inspector.svelte';
@@ -78,6 +79,7 @@
         </div>
         <StatusBar />
     </div>
+    <BuildGuide />
     <SettingsDialog />
 </SvelteFlowProvider>
 

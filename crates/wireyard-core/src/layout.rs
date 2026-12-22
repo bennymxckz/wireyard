@@ -59,18 +59,42 @@ pub fn layout_sized(
     catalog: &Catalog,
     sizes: &BTreeMap<String, [i32; 2]>,
 ) -> BTreeMap<String, [i32; 2]> {
-    let mut positions = BTreeMap::new();
+    layout_separately(circuit, catalog, sizes, Ports::Rows)
+        .into_iter()
+        .flatten()
+        .collect()
+}
+
+/// Where wires meet the side of a part.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Ports {
+    /// In a row for each port, as the editor draws them.
+    Rows,
+    /// All halfway down.
+    Middle,
+}
+
+/// Like [`layout_sized`], but keeps the parts of separate circuits apart.
+pub(crate) fn layout_separately(
+    circuit: &Circuit,
+    catalog: &Catalog,
+    sizes: &BTreeMap<String, [i32; 2]>,
+    ports: Ports,
+) -> Vec<Vec<(String, [i32; 2])>> {
+    let mut circuits = Vec::new();
     let mut top = 0;
-    for graph in Graph::new(circuit, catalog, sizes).split() {
+    for graph in Graph::new(circuit, catalog, sizes, ports).split() {
         let placed = graph.place();
         let mut bottom = 0;
+        let mut positions = Vec::new();
         for (part, [x, y]) in graph.parts.iter().zip(placed) {
             bottom = bottom.max(y + part.size[1]);
-            positions.insert(part.id.clone(), [x, y + top]);
+            positions.push((part.id.clone(), [x, y + top]));
         }
         top += bottom + CIRCUIT_GAP;
+        circuits.push(positions);
     }
-    positions
+    circuits
 }
 
 /// Gives every part in `circuit` a position. With `all`, or when nothing has a
@@ -99,11 +123,16 @@ struct Part {
     id: String,
     size: [i32; 2],
     rows: usize,
+    ports: Ports,
 }
 
 impl Part {
     /// How far below the part's top edge the port in `row` sits.
     fn port(&self, row: usize) -> f64 {
+        if self.ports == Ports::Middle {
+            // Slightly apart, so wires leaving a part still have an order.
+            return f64::from(self.size[1]) / 2.0 + row as f64 / 10.0;
+        }
         let below = i32::try_from(self.rows - row).unwrap_or(0);
         f64::from(self.size[1] - PORT_PADDING - below * PORT_ROW + PORT_ROW / 2)
     }
@@ -125,7 +154,12 @@ struct Graph {
 }
 
 impl Graph {
-    fn new(circuit: &Circuit, catalog: &Catalog, sizes: &BTreeMap<String, [i32; 2]>) -> Graph {
+    fn new(
+        circuit: &Circuit,
+        catalog: &Catalog,
+        sizes: &BTreeMap<String, [i32; 2]>,
+        ports: Ports,
+    ) -> Graph {
         let mut parts = Vec::new();
         let mut index = BTreeMap::new();
         for (id, part) in circuit.parts() {
@@ -137,6 +171,7 @@ impl Graph {
                 id: id.to_owned(),
                 size: sizes.get(id).copied().unwrap_or([NODE_WIDTH, height]),
                 rows,
+                ports,
             });
         }
         let mut wires = Vec::new();

@@ -2,6 +2,7 @@
     import Icon from './Icon.svelte';
     import { circuitDocument } from './document.svelte';
     import { editor } from './editor.svelte';
+    import { guide } from './guide.svelte';
     import { settings } from './settings.svelte';
     import { sim, speeds } from './sim.svelte';
 
@@ -96,6 +97,13 @@
             <Icon name="save" />
         </button>
         <span class="divider"></span>
+        <button
+            title="Steps for building this circuit in game"
+            disabled={!editor.nodes.length}
+            onclick={() => guide.start()}
+        >
+            Build guide
+        </button>
         <button title="Settings (Ctrl+,)" onclick={() => (settings.open = true)}>
             <Icon name="settings" />
         </button>
