@@ -21,24 +21,25 @@ goal = "More parts (button, timer, counter, sensors, turrets, RF), auto-layout, 
 
 [[release]]
 version = "0.3"
-name = "CLI and MCP"
+name = "MCP"
 milestone = 3
 status = "current"
-goal = "A headless MCP server for designing and testing circuits. Still to do: a `wireyard` command-line tool and build guide export."
+note = "ready to release"
+goal = "An MCP server for designing and testing circuits. It can also change the circuit open in the desktop app while you watch."
 
 [[release]]
 version = "0.4"
-name = "Web and sharing"
+name = "Build guide"
 milestone = 4
 status = "planned"
-goal = "A web version on GitHub Pages, with share links and codes."
+goal = "Export a finished circuit as a guide for building it in game: the parts to bring, what to set on each one, and every wire. The app also tells you when a new version is out."
 
 [[release]]
 version = "0.5"
-name = "Live MCP"
+name = "Web and sharing"
 milestone = 6
 status = "planned"
-goal = "AI tools can change the circuit open in the desktop app while you watch. Still to do: optimisers, and badges on values that haven't been checked in game."
+goal = "A web version on GitHub Pages, with share links and codes."
 
 [[release]]
 version = "1.0"
