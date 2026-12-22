@@ -5,10 +5,7 @@
 </script>
 
 <div class="row">
-    <div>
-        <b id="check-updates">Check for new versions</b>
-        <p>Asks GitHub once a day. You choose when to download.</p>
-    </div>
+    <b id="check-updates">Check for updates once a day</b>
     <Switch
         labelledby="check-updates"
         checked={settings.checkUpdates}
