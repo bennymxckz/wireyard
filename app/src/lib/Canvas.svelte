@@ -17,6 +17,7 @@
     import PartNode from './PartNode.svelte';
     import PowerEdge from './PowerEdge.svelte';
     import { editor } from './editor.svelte';
+    import { phone } from './screen.svelte';
     import { settings } from './settings.svelte';
 
     const nodeTypes: NodeTypes = { part: PartNode };
@@ -30,10 +31,18 @@
         requestAnimationFrame(() => updateNodeInternals(editor.nodes.map((n) => n.id)));
     });
 
+    // Turning a phone would leave the circuit off to one side.
+    let width = $state(0);
+    $effect(() => {
+        void width;
+        if (phone.current) requestAnimationFrame(() => fitView());
+    });
+
     let menu = $state<{ x: number; y: number; items: MenuItem[] }>();
 
     function open(event: MouseEvent, items: MenuItem[]) {
         event.preventDefault();
+        if (phone.current) return;
         menu = { x: event.clientX, y: event.clientY, items };
     }
 
@@ -103,7 +112,7 @@
 
 <svelte:window {onkeydown} />
 
-<main>
+<main bind:clientWidth={width}>
     <SvelteFlow
         bind:nodes={editor.nodes}
         bind:edges={editor.edges}
@@ -111,7 +120,10 @@
         {edgeTypes}
         defaultEdgeOptions={{ type: 'power' }}
         isValidConnection={(c) => editor.canConnect(c)}
-        deleteKey={['Backspace', 'Delete']}
+        deleteKey={phone.current ? null : ['Backspace', 'Delete']}
+        nodesDraggable={!phone.current}
+        nodesConnectable={!phone.current}
+        elementsSelectable={!phone.current}
         minZoom={0.05}
         snapGrid={[12, 12]}
         forceColorMode={settings.colours}
@@ -129,11 +141,13 @@
             ])}
     >
         <Background variant={BackgroundVariant.Dots} gap={24} size={1.5} />
-        <Controls showLock={false}>
+        <Controls showLock={false} showZoom={!phone.current}>
             {#snippet after()}
-                <ControlButton title="Arrange circuit (Ctrl+L)" onclick={() => arrange()}>
-                    <Icon name="arrange" />
-                </ControlButton>
+                {#if !phone.current}
+                    <ControlButton title="Arrange circuit (Ctrl+L)" onclick={() => arrange()}>
+                        <Icon name="arrange" />
+                    </ControlButton>
+                {/if}
             {/snippet}
         </Controls>
     </SvelteFlow>
@@ -141,7 +155,11 @@
         <ContextMenu {...menu} onclose={() => (menu = undefined)} />
     {/if}
     {#if !editor.nodes.length}
-        <p class="hint">Drag a part from the left, or click one, to start a circuit</p>
+        <p class="hint">
+            {phone.current
+                ? 'Open a shared link to see a circuit here. Building one needs a bigger screen.'
+                : 'Drag a part from the left, or click one, to start a circuit'}
+        </p>
     {/if}
 </main>
 
@@ -155,7 +173,10 @@
         position: absolute;
         top: 50%;
         left: 50%;
+        width: max-content;
+        max-width: calc(100% - 48px);
         transform: translate(-50%, -50%);
+        text-align: center;
         color: var(--faint);
         pointer-events: none;
     }

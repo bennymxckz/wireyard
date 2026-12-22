@@ -128,7 +128,7 @@
 <style>
     dialog {
         width: 100vw;
-        height: 100vh;
+        height: 100dvh;
         max-width: none;
         max-height: none;
         border: 0;
@@ -301,5 +301,60 @@
     footer span {
         margin-left: auto;
         color: var(--dim);
+    }
+    @media (max-width: 720px), (max-height: 480px) {
+        .page {
+            gap: 16px;
+            padding: 16px;
+        }
+        h2 {
+            overflow: hidden;
+            font-size: 16px;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .step {
+            grid-template-columns: 1fr;
+            gap: 24px;
+            padding-top: 0;
+        }
+        .place {
+            gap: 16px;
+        }
+        .picture {
+            width: 104px;
+            height: 104px;
+        }
+        footer button {
+            height: 48px;
+        }
+        .next {
+            flex: 1;
+        }
+        footer span {
+            display: none;
+        }
+    }
+    /* A phone on its side: the map goes next to the step. */
+    @media (max-height: 480px) {
+        .page {
+            grid-template-rows: auto 1fr auto;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px 16px;
+        }
+        .picture {
+            display: none;
+        }
+        header,
+        .bring,
+        footer {
+            grid-column: 1 / -1;
+        }
+        .bring {
+            grid-row: 2;
+        }
+        footer {
+            grid-row: 3;
+        }
     }
 </style>
