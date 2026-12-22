@@ -22,6 +22,9 @@ pub struct Open {
     pub circuit: Circuit,
     pub checks: Vec<Check>,
     pub sim: Simulation,
+    /// Counts the edits made by AI tools. The editor says which one it has
+    /// caught up with, so it can't undo a newer one by accident.
+    pub revision: u64,
 }
 
 impl Open {
@@ -31,6 +34,7 @@ impl Open {
             circuit,
             checks,
             sim,
+            revision: 0,
         })
     }
 
@@ -43,6 +47,7 @@ impl Open {
     ) -> Result<(), Vec<CircuitError>> {
         let mut next = Open::new(circuit, checks)?;
         next.sim.carry_over(&self.sim);
+        next.revision = self.revision;
         *self = next;
         Ok(())
     }
@@ -82,7 +87,11 @@ pub enum Event {
     /// An AI tool made its first request.
     Connected,
     /// The circuit changed. The editor makes the same changes to its canvas.
-    Edited { edits: Vec<Edit>, summary: String },
+    Edited {
+        edits: Vec<Edit>,
+        summary: String,
+        revision: u64,
+    },
     /// The simulation moved on, or a part was used by hand.
     Stepped,
     /// Every part should be laid out again.

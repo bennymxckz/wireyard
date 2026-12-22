@@ -16,11 +16,13 @@ path = "src/main.rs"
 tauri-build.workspace = true
 
 [dependencies]
+dirs = "7.0.0"
 serde.workspace = true
 serde_json.workspace = true
 tauri.workspace = true
 tauri-plugin-dialog.workspace = true
 wireyard-core = { path = "../../crates/wireyard-core" }
+wireyard-mcp = { path = "../../crates/wireyard-mcp", features = ["live"] }
 
 [lints]
 workspace = true

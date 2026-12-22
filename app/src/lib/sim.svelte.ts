@@ -53,9 +53,10 @@ class Sim {
     speed = $state(1);
     private busy = false;
 
-    async load(circuit: CircuitData) {
+    /** `revision` is the last AI edit that `circuit` includes. */
+    async load(circuit: CircuitData, revision: number) {
         try {
-            this.snapshot = await invoke<Snapshot>('load', { circuit });
+            this.snapshot = await invoke<Snapshot>('load', { circuit, revision });
             this.errors = [];
         } catch (e) {
             this.errors = Array.isArray(e) ? e.map(String) : [String(e)];
@@ -71,21 +72,18 @@ class Sim {
     }
 
     async press(part: string) {
-        const snapshot = await invoke<Snapshot | null>('press', { part });
-        if (snapshot) this.snapshot = snapshot;
+        this.snapshot = await invoke<Snapshot>('press', { part });
     }
 
     async flip(part: string) {
-        const snapshot = await invoke<Snapshot | null>('flip', { part });
-        if (snapshot) this.snapshot = snapshot;
+        this.snapshot = await invoke<Snapshot>('flip', { part });
     }
 
     private async run(command: string, args?: Record<string, unknown>) {
         if (this.busy) return;
         this.busy = true;
         try {
-            const snapshot = await invoke<Snapshot | null>(command, args);
-            if (snapshot) this.snapshot = snapshot;
+            this.snapshot = await invoke<Snapshot>(command, args);
         } finally {
             this.busy = false;
         }

@@ -1,20 +1,13 @@
-//! The circuit open in the editor and its running simulation.
+//! What the editor shows of the running circuit.
 
 use std::collections::BTreeMap;
 
 use serde::Serialize;
 use wireyard_core::sim::{Cut, Warning};
-use wireyard_core::{Catalog, Check, Circuit, Port, Simulation};
+use wireyard_core::{Catalog, Port};
+use wireyard_mcp::live::Open;
 
 use crate::document::CircuitData;
-
-#[derive(Debug)]
-pub struct Live {
-    circuit: Circuit,
-    checks: Vec<Check>,
-    catalog: &'static Catalog,
-    pub sim: Simulation,
-}
 
 /// Every port value after the latest tick.
 #[derive(Debug, Serialize)]
@@ -39,49 +32,29 @@ struct PartState {
     fuel: Option<u32>,
 }
 
-impl Live {
-    /// Builds the circuit, starting from the state of `previous` if given.
-    pub fn new(
-        data: CircuitData,
-        catalog: &'static Catalog,
-        previous: Option<&Live>,
-    ) -> Result<Live, Vec<String>> {
-        let checks = data.checks().map_err(|e| vec![e.to_string()])?;
-        let circuit = data.build().map_err(|e| vec![e.to_string()])?;
-        let mut sim = Simulation::new(&circuit, catalog)
-            .map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>())?;
-        if let Some(previous) = previous {
-            sim.carry_over(&previous.sim);
-        }
-        Ok(Live {
-            circuit,
-            checks,
-            catalog,
-            sim,
-        })
-    }
-
-    pub fn snapshot(&self) -> Snapshot {
+impl From<&Open> for Snapshot {
+    fn from(open: &Open) -> Snapshot {
+        let sim = &open.sim;
         let mut parts = BTreeMap::new();
-        for (id, part) in self.circuit.parts() {
-            let Some(spec) = self.catalog.get(&part.kind) else {
+        for (id, part) in open.circuit.parts() {
+            let Some(spec) = Catalog::vanilla().get(&part.kind) else {
                 continue;
             };
             let mut state = PartState {
-                on: self.sim.is_on(id),
+                on: sim.is_on(id),
                 inputs: BTreeMap::new(),
                 outputs: BTreeMap::new(),
                 cuts: BTreeMap::new(),
-                charge: self.sim.charge(id),
-                count: self.sim.count(id),
-                fuel: self.sim.fuel(id),
+                charge: sim.charge(id),
+                count: sim.count(id),
+                fuel: sim.fuel(id),
             };
             for name in &spec.inputs {
                 let port = Port::new(id, name.as_str());
                 state
                     .inputs
-                    .insert(name.clone(), self.sim.input(&port).unwrap_or(0));
-                if let Some(cut) = self.sim.cut(&port) {
+                    .insert(name.clone(), sim.input(&port).unwrap_or(0));
+                if let Some(cut) = sim.cut(&port) {
                     state.cuts.insert(name.clone(), cut);
                 }
             }
@@ -89,31 +62,55 @@ impl Live {
                 let port = Port::new(id, name.as_str());
                 state
                     .outputs
-                    .insert(name.clone(), self.sim.output(&port).unwrap_or(0));
+                    .insert(name.clone(), sim.output(&port).unwrap_or(0));
             }
             parts.insert(id.to_owned(), state);
         }
         Snapshot {
-            ticks: self.sim.ticks(),
-            settled: self.sim.is_settled(),
+            ticks: sim.ticks(),
+            settled: sim.is_settled(),
             parts,
-            warnings: self.sim.warnings(),
-            checks: self.checks.iter().map(|c| self.sim.check(c)).collect(),
+            warnings: sim.warnings(),
+            checks: open.checks.iter().map(|c| sim.check(c)).collect(),
         }
     }
 }
 
+/// Replaces the open circuit with the editor's. Does nothing if the editor
+/// hasn't caught up with the latest AI edit; it loads again once it has.
+pub fn load(open: &mut Open, data: CircuitData, revision: u64) -> Result<(), Vec<String>> {
+    if revision < open.revision {
+        return Ok(());
+    }
+    let checks = data.checks().map_err(|e| vec![e.to_string()])?;
+    let circuit = data.build().map_err(|e| vec![e.to_string()])?;
+    open.replace(circuit, checks)
+        .map_err(|errors| errors.iter().map(ToString::to_string).collect())
+}
+
 #[cfg(test)]
 mod tests {
+    use wireyard_core::Circuit;
+
     use super::*;
 
     fn data(json: &str) -> CircuitData {
         serde_json::from_str(json).unwrap()
     }
 
+    fn empty() -> Open {
+        Open::new(Circuit::new(), Vec::new()).unwrap()
+    }
+
+    fn snapshot(open: &Open) -> serde_json::Value {
+        serde_json::to_value(Snapshot::from(open)).unwrap()
+    }
+
     #[test]
     fn snapshot_reports_ports_after_settling() {
-        let mut live = Live::new(
+        let mut open = empty();
+        load(
+            &mut open,
             data(
                 r#"{
                     "parts": [
@@ -123,13 +120,12 @@ mod tests {
                     "wires": [{ "from": "sun.out", "to": "lamp.in" }]
                 }"#,
             ),
-            Catalog::vanilla(),
-            None,
+            0,
         )
         .unwrap();
-        live.sim.settle(100).unwrap();
+        open.sim.settle(100).unwrap();
 
-        let snapshot = serde_json::to_value(live.snapshot()).unwrap();
+        let snapshot = snapshot(&open);
         assert_eq!(snapshot["settled"], true);
         assert_eq!(snapshot["parts"]["sun"]["outputs"]["out"], 12);
         assert_eq!(snapshot["parts"]["lamp"]["inputs"]["in"], 12);
@@ -139,7 +135,9 @@ mod tests {
 
     #[test]
     fn snapshot_lists_warnings() {
-        let mut live = Live::new(
+        let mut open = empty();
+        load(
+            &mut open,
             data(
                 r#"{
                     "parts": [
@@ -149,13 +147,12 @@ mod tests {
                     "wires": [{ "from": "sun.out", "to": "lamp.in" }]
                 }"#,
             ),
-            Catalog::vanilla(),
-            None,
+            0,
         )
         .unwrap();
-        live.sim.settle(100).unwrap();
+        open.sim.settle(100).unwrap();
 
-        let snapshot = serde_json::to_value(live.snapshot()).unwrap();
+        let snapshot = snapshot(&open);
         assert_eq!(
             snapshot["warnings"],
             serde_json::json!([
@@ -173,22 +170,24 @@ mod tests {
             ],
             "wires": [{ "from": "sun.out", "to": "lamp.in" }]
         }"#;
-        let mut first = Live::new(data(lamp), Catalog::vanilla(), None).unwrap();
-        first.sim.settle(100).unwrap();
+        let mut open = empty();
+        load(&mut open, data(lamp), 0).unwrap();
+        open.sim.settle(100).unwrap();
 
         let with_splitter = lamp.replace(
             r#"{ "id": "lamp""#,
             r#"{ "id": "split", "kind": "splitter" }, { "id": "lamp""#,
         );
-        let second = Live::new(data(&with_splitter), Catalog::vanilla(), Some(&first)).unwrap();
-        let snapshot = serde_json::to_value(second.snapshot()).unwrap();
+        load(&mut open, data(&with_splitter), 0).unwrap();
+        let snapshot = snapshot(&open);
         assert_eq!(snapshot["parts"]["lamp"]["inputs"]["in"], 20);
         assert_eq!(snapshot["parts"]["lamp"]["on"], true);
     }
 
     #[test]
     fn invalid_circuits_report_every_problem() {
-        let errors = Live::new(
+        let errors = load(
+            &mut empty(),
             data(
                 r#"{
                     "parts": [
@@ -198,8 +197,7 @@ mod tests {
                     "wires": []
                 }"#,
             ),
-            Catalog::vanilla(),
-            None,
+            0,
         )
         .unwrap_err();
         assert_eq!(errors.len(), 2, "{errors:?}");
@@ -207,12 +205,24 @@ mod tests {
 
     #[test]
     fn bad_wires_are_rejected() {
-        let errors = Live::new(
+        let errors = load(
+            &mut empty(),
             data(r#"{ "parts": [{ "id": "a", "kind": "splitter" }], "wires": [{ "from": "a", "to": "b.in" }] }"#),
-            Catalog::vanilla(),
-            None,
+            0,
         )
         .unwrap_err();
         assert_eq!(errors, ["`a` is not a port; write it as `part.port`"]);
+    }
+
+    #[test]
+    fn an_editor_that_is_behind_doesnt_undo_an_ai_edit() {
+        let mut open = empty();
+        open.revision = 1;
+        let lamp = r#"{ "parts": [{ "id": "lamp", "kind": "ceiling_light" }], "wires": [] }"#;
+        load(&mut open, data(lamp), 0).unwrap();
+        assert_eq!(open.circuit.parts().count(), 0);
+        load(&mut open, data(lamp), 1).unwrap();
+        assert_eq!(open.circuit.parts().count(), 1);
+        assert_eq!(open.revision, 1);
     }
 }

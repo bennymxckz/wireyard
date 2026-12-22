@@ -12,12 +12,14 @@
     import { loadCatalog } from './lib/catalog';
     import { watchWindow } from './lib/document.svelte';
     import { editor } from './lib/editor.svelte';
+    import { live, watchLive } from './lib/live.svelte';
     import { settings } from './lib/settings.svelte';
     import { sim } from './lib/sim.svelte';
 
     let error = $state<string>();
 
     watchWindow();
+    watchLive();
 
     onMount(async () => {
         try {
@@ -34,8 +36,9 @@
     // Rebuild the simulation whenever the circuit changes, and make it an undo step.
     $effect(() => {
         const circuit = JSON.parse(editor.circuitKey);
+        const revision = live.revision;
         untrack(() => {
-            sim.load(circuit);
+            sim.load(circuit, revision);
             editor.checkpoint();
         });
     });
