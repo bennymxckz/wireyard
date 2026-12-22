@@ -13,10 +13,14 @@
 //!
 //! Some inputs are dead whatever is wired to them; see [`Cut`].
 
+mod warnings;
+
 use std::collections::HashMap;
 
 use crate::catalog::{Behavior, Catalog};
 use crate::circuit::{Circuit, CircuitError, Port};
+
+pub use warnings::{Problem, Warning};
 
 #[derive(Debug, Clone)]
 pub struct Simulation {

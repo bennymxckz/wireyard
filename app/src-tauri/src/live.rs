@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use serde::Serialize;
-use wireyard_core::sim::Cut;
+use wireyard_core::sim::{Cut, Warning};
 use wireyard_core::{Catalog, Circuit, Port, Simulation};
 
 use crate::document::CircuitData;
@@ -21,6 +21,7 @@ pub struct Snapshot {
     ticks: u64,
     settled: bool,
     parts: BTreeMap<String, PartState>,
+    warnings: Vec<Warning>,
 }
 
 #[derive(Debug, Serialize)]
@@ -91,6 +92,7 @@ impl Live {
             ticks: self.sim.ticks(),
             settled: self.sim.is_settled(),
             parts,
+            warnings: self.sim.warnings(),
         }
     }
 }
@@ -127,6 +129,33 @@ mod tests {
         assert_eq!(snapshot["parts"]["lamp"]["inputs"]["in"], 12);
         assert_eq!(snapshot["parts"]["lamp"]["outputs"]["out"], 10);
         assert_eq!(snapshot["parts"]["lamp"]["on"], true);
+    }
+
+    #[test]
+    fn snapshot_lists_warnings() {
+        let mut live = Live::new(
+            data(
+                r#"{
+                    "parts": [
+                        { "id": "sun", "kind": "solar_panel", "params": { "output": 1 } },
+                        { "id": "lamp", "kind": "ceiling_light" }
+                    ],
+                    "wires": [{ "from": "sun.out", "to": "lamp.in" }]
+                }"#,
+            ),
+            Catalog::vanilla(),
+            None,
+        )
+        .unwrap();
+        live.sim.settle(100).unwrap();
+
+        let snapshot = serde_json::to_value(live.snapshot()).unwrap();
+        assert_eq!(
+            snapshot["warnings"],
+            serde_json::json!([
+                { "part": "lamp", "kind": "underpowered", "gets": 1, "needs": 2 }
+            ])
+        );
     }
 
     #[test]

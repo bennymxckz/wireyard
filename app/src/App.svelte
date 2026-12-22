@@ -7,6 +7,7 @@
     import SettingsDialog from './lib/SettingsDialog.svelte';
     import StatusBar from './lib/StatusBar.svelte';
     import Toolbar from './lib/Toolbar.svelte';
+    import Warnings from './lib/Warnings.svelte';
     import { loadCatalog } from './lib/catalog';
     import { watchWindow } from './lib/document.svelte';
     import { editor } from './lib/editor.svelte';
@@ -54,7 +55,10 @@
         <Toolbar />
         <PartsPanel parts={editor.catalog?.parts ?? []} {error} />
         <Canvas />
-        <Inspector />
+        <div class="side">
+            <Inspector />
+            <Warnings />
+        </div>
         <StatusBar />
     </div>
     <SettingsDialog />
@@ -68,7 +72,13 @@
         grid-template-columns: 248px 1fr 288px;
         grid-template-areas:
             'top top top'
-            'parts canvas inspector'
+            'parts canvas side'
             'status status status';
+    }
+    .side {
+        grid-area: side;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
     }
 </style>
