@@ -9,9 +9,10 @@ const REPO: &str = "https://github.com/bennymxckz/wireyard";
 const BADGE: &str = "https://img.shields.io/github/milestones/progress/bennymxckz/wireyard";
 
 const WIDTH: u32 = 840;
-const HEIGHT: u32 = 196;
+const HEIGHT: u32 = 112;
+const NEXT_HEIGHT: u32 = 64;
 const MARGIN: u32 = 70;
-const TRACK_Y: u32 = 36;
+const TRACK_Y: u32 = 26;
 const FONT: &str =
     "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif";
 
@@ -55,11 +56,13 @@ struct Palette {
     background: &'static str,
     text: &'static str,
     muted: &'static str,
-    track: &'static str,
-    done: &'static str,
-    current: &'static str,
+    /// The wire up to the current release.
+    live: &'static str,
+    /// `live`, dark enough to read as small text.
+    status: &'static str,
     planned: &'static str,
     panel: &'static str,
+    border: &'static str,
 }
 
 impl Theme {
@@ -69,21 +72,21 @@ impl Theme {
                 background: "#ffffff",
                 text: "#1f2328",
                 muted: "#59636e",
-                track: "#d1d9e0",
-                done: "#1a7f37",
-                current: "#9a6700",
-                planned: "#818b98",
+                live: "#e39f1f",
+                status: "#9a5b00",
+                planned: "#a9a9b0",
                 panel: "#f6f8fa",
+                border: "#d1d9e0",
             },
             Theme::Dark => Palette {
                 background: "#0d1117",
                 text: "#f0f6fc",
                 muted: "#9198a1",
-                track: "#3d444d",
-                done: "#3fb950",
-                current: "#d29922",
-                planned: "#656c76",
+                live: "#f0b33c",
+                status: "#f0b33c",
+                planned: "#4a4a50",
                 panel: "#151b23",
+                border: "#3d444d",
             },
         }
     }
@@ -160,57 +163,68 @@ impl Roadmap {
             .rposition(|r| r.status != Status::Planned)
             .unwrap_or(0);
 
+        let height = if self.next.is_empty() {
+            HEIGHT
+        } else {
+            HEIGHT + NEXT_HEIGHT
+        };
         let mut svg = format!(
-            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{WIDTH}\" height=\"{HEIGHT}\" \
-             viewBox=\"0 0 {WIDTH} {HEIGHT}\" font-family=\"{FONT}\" role=\"img\">\n\
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{WIDTH}\" height=\"{height}\" \
+             viewBox=\"0 0 {WIDTH} {height}\" font-family=\"{FONT}\" role=\"img\">\n\
              <title>Wireyard roadmap</title>\n"
         );
-        let mut line = |from: u32, to: u32, color: &str| {
+        let mut line = |from: u32, to: u32, style: &str| {
             let _ = writeln!(
                 svg,
-                "<line x1=\"{from}\" y1=\"{TRACK_Y}\" x2=\"{to}\" y2=\"{TRACK_Y}\" \
-                 stroke=\"{color}\" stroke-width=\"2\"/>"
+                "<line x1=\"{from}\" y1=\"{TRACK_Y}\" x2=\"{to}\" y2=\"{TRACK_Y}\" {style}/>"
             );
         };
-        line(x(0), x(last), p.track);
+        if reached < last {
+            let style = format!(
+                "stroke=\"{}\" stroke-width=\"2.5\" stroke-dasharray=\"5 6\"",
+                p.planned
+            );
+            line(x(reached), x(last), &style);
+        }
         if reached > 0 {
-            line(x(0), x(reached), p.done);
+            let style = format!("stroke=\"{}\" stroke-width=\"3\"", p.live);
+            line(x(0), x(reached), &style);
         }
 
         for (i, r) in self.release.iter().enumerate() {
             let cx = x(i);
+            let ring = |color| {
+                format!(
+                    "r=\"7.5\" fill=\"{}\" stroke=\"{color}\" stroke-width=\"4\"",
+                    p.background
+                )
+            };
             let marker = match r.status {
-                Status::Done => format!("r=\"10\" fill=\"{}\"", p.done),
-                Status::Current => format!(
-                    "r=\"9\" fill=\"{}\" stroke=\"{}\" stroke-width=\"3\"",
-                    p.background, p.current
-                ),
-                Status::Planned => format!(
-                    "r=\"8\" fill=\"{}\" stroke=\"{}\" stroke-width=\"1.5\"",
-                    p.background, p.planned
-                ),
+                Status::Done => format!("r=\"9\" fill=\"{}\"", p.live),
+                Status::Current => ring(p.live),
+                Status::Planned => ring(p.planned),
             };
             let _ = writeln!(svg, "<circle cx=\"{cx}\" cy=\"{TRACK_Y}\" {marker}/>");
             let _ = writeln!(
                 svg,
-                "<text x=\"{cx}\" y=\"74\" text-anchor=\"middle\" font-size=\"14\" \
+                "<text x=\"{cx}\" y=\"64\" text-anchor=\"middle\" font-size=\"15\" \
                  font-weight=\"600\" fill=\"{}\">v{}</text>",
                 p.text,
                 escape(&r.version)
             );
             let _ = writeln!(
                 svg,
-                "<text x=\"{cx}\" y=\"94\" text-anchor=\"middle\" font-size=\"13\" \
+                "<text x=\"{cx}\" y=\"84\" text-anchor=\"middle\" font-size=\"13\" \
                  fill=\"{}\">{}</text>",
-                p.text,
+                p.muted,
                 escape(&r.name)
             );
             if let Some(status) = r.status_text() {
                 let _ = writeln!(
                     svg,
-                    "<text x=\"{cx}\" y=\"112\" text-anchor=\"middle\" font-size=\"12\" \
+                    "<text x=\"{cx}\" y=\"103\" text-anchor=\"middle\" font-size=\"12\" \
                      fill=\"{}\">{}</text>",
-                    p.muted,
+                    p.status,
                     escape(&status)
                 );
             }
@@ -220,13 +234,13 @@ impl Roadmap {
             let items: Vec<_> = self.next.iter().map(|i| escape(&i.title)).collect();
             let _ = write!(
                 svg,
-                "<rect x=\"40\" y=\"136\" width=\"{}\" height=\"40\" rx=\"8\" fill=\"{}\" \
+                "<rect x=\"40\" y=\"124\" width=\"{}\" height=\"40\" rx=\"8\" fill=\"{}\" \
                  stroke=\"{}\"/>\n\
-                 <text x=\"58\" y=\"161\" font-size=\"12\" fill=\"{}\">Next up</text>\n\
-                 <text x=\"130\" y=\"161\" font-size=\"13\" fill=\"{}\">{}</text>\n",
+                 <text x=\"58\" y=\"149\" font-size=\"12\" fill=\"{}\">Next up</text>\n\
+                 <text x=\"130\" y=\"149\" font-size=\"13\" fill=\"{}\">{}</text>\n",
                 WIDTH - 80,
                 p.panel,
-                p.track,
+                p.border,
                 p.muted,
                 p.text,
                 items.join(" · ")
@@ -307,7 +321,7 @@ mod tests {
         )
         .unwrap();
         let svg = roadmap.svg(Theme::Light);
-        assert!(svg.contains("x1=\"70\" y1=\"36\" x2=\"420\""), "{svg}");
+        assert!(svg.contains("x1=\"70\" y1=\"26\" x2=\"420\""), "{svg}");
         assert!(svg.contains(">in progress<"));
         assert!(!svg.contains("Next up"));
     }

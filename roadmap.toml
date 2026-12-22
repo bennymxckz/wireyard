@@ -16,14 +16,14 @@ goal = "A desktop editor with live simulation, save and open, undo and redo, and
 version = "0.2"
 name = "Engine breadth"
 milestone = 2
-status = "current"
+status = "done"
 goal = "More parts (button, timer, counter, sensors, turrets, RF), auto-layout, item icons, a warnings panel, pass/fail checks, a light theme, timing that matches the game, an app logo, and a harness that checks the rules against a real server."
 
 [[release]]
 version = "0.3"
 name = "CLI and MCP"
 milestone = 3
-status = "planned"
+status = "current"
 goal = "A headless MCP server for designing and testing circuits. Still to do: a `wireyard` command-line tool and build guide export."
 
 [[release]]

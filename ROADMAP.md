@@ -10,8 +10,8 @@
 | Release | Focus | Progress | Status |
 | --- | --- | --- | --- |
 | [v0.1](https://github.com/bennymxckz/wireyard/milestone/1) | Desktop preview | ![v0.1 progress](https://img.shields.io/github/milestones/progress/bennymxckz/wireyard/1?label=) | Done |
-| [v0.2](https://github.com/bennymxckz/wireyard/milestone/2) | Engine breadth | ![v0.2 progress](https://img.shields.io/github/milestones/progress/bennymxckz/wireyard/2?label=) | In progress |
-| [v0.3](https://github.com/bennymxckz/wireyard/milestone/3) | CLI and MCP |  | Planned |
+| [v0.2](https://github.com/bennymxckz/wireyard/milestone/2) | Engine breadth | ![v0.2 progress](https://img.shields.io/github/milestones/progress/bennymxckz/wireyard/2?label=) | Done |
+| [v0.3](https://github.com/bennymxckz/wireyard/milestone/3) | CLI and MCP | ![v0.3 progress](https://img.shields.io/github/milestones/progress/bennymxckz/wireyard/3?label=) | In progress |
 | [v0.4](https://github.com/bennymxckz/wireyard/milestone/4) | Web and sharing |  | Planned |
 | [v0.5](https://github.com/bennymxckz/wireyard/milestone/6) | Live MCP |  | Planned |
 | [v1.0](https://github.com/bennymxckz/wireyard/milestone/5) | Stable |  | Planned |
