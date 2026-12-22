@@ -77,7 +77,10 @@
             untrack(() => arrange(true, label));
         } else if (editor.unplaced.size) {
             untrack(() => arrange(false));
+        } else if (editor.opened) {
+            untrack(() => fitView());
         }
+        editor.opened = false;
     });
 
     function onkeydown(event: KeyboardEvent) {

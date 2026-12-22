@@ -48,6 +48,8 @@ class Editor {
     unplaced = $state.raw(new Set<string>());
     /** Set to lay out the whole circuit once it's drawn, as an undo step with this label. */
     rearrange = $state<string>();
+    /** Set when a circuit has been opened and the canvas should show all of it. */
+    opened = $state(false);
 
     circuit: CircuitData = $derived({
         parts: this.nodes.map((n) => ({ id: n.id, kind: n.data.kind, params: n.data.params })),
@@ -122,6 +124,7 @@ class Editor {
         });
         this.edges = circuit.wires.map(({ from, to }) => wire(from, to));
         this.checks = [...new Set(circuit.checks)];
+        this.opened = true;
         this.resetHistory();
     }
 

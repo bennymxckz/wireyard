@@ -9,7 +9,7 @@ use std::process::ExitCode;
 
 use tauri::webview::PageLoadEvent;
 use tauri::{Manager, RunEvent, State};
-use wireyard_core::Circuit;
+use wireyard_core::{Circuit, share};
 use wireyard_editor::{CatalogInfo, CircuitData, Document, GuideStep, Open, Snapshot};
 use wireyard_mcp::live::Session;
 
@@ -74,6 +74,17 @@ fn save_circuit(path: PathBuf, document: Document) -> Result<(), String> {
     files::save(&path, document)
 }
 
+#[tauri::command]
+fn share_circuit(document: Document) -> Result<String, String> {
+    Ok(share::encode(&document.into_file()?))
+}
+
+#[tauri::command]
+fn open_code(code: &str) -> Result<Document, String> {
+    let file = share::decode(code).map_err(|e| e.to_string())?;
+    Ok(Document::from(file))
+}
+
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
     if args.next().as_deref() == Some("--mcp") {
@@ -102,6 +113,8 @@ fn main() -> ExitCode {
             guide,
             open_circuit,
             save_circuit,
+            share_circuit,
+            open_code,
             live_mode::start_live,
             live_mode::stop_live,
             live_mode::live_program

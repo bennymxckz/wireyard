@@ -1,7 +1,16 @@
 import type { DocumentData } from '../lib/document.svelte';
 import type { Theme } from '../lib/settings.svelte';
 import type { OpenedFile } from './desktop';
-import init, { arrange, catalog, Engine, guide, readFile, writeFile } from './engine/wireyard_web';
+import init, {
+    arrange,
+    catalog,
+    Engine,
+    guide,
+    readCode,
+    readFile,
+    writeCode,
+    writeFile,
+} from './engine/wireyard_web';
 
 export const desktop = false;
 
@@ -27,6 +36,10 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
             return arrange(args.circuit, args.positions, args.sizes, args.all);
         case 'guide':
             return guide(args.circuit, args.size);
+        case 'share_circuit':
+            return writeCode(args.document) as T;
+        case 'open_code':
+            return readCode(args.code);
         default:
             throw new Error(`${command} only works in the desktop app`);
     }
