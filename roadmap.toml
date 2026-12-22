@@ -28,15 +28,15 @@ goal = "An MCP server for designing and testing circuits, which can also change 
 version = "0.4"
 name = "Web and sharing"
 milestone = 4
-status = "current"
+status = "done"
 goal = "Wireyard in a browser, with links that open a circuit there. On a phone you can run a circuit and follow its build guide."
 
 [[release]]
 version = "1.0"
 name = "Stable"
 milestone = 5
-status = "planned"
-goal = "A stable file format and MCP API, rules verified across two game patches, and signed Windows builds."
+status = "current"
+goal = "Rules tested against recordings of the real game, and tested again after two game updates. A stable file format and MCP API, and signed Windows builds."
 
 [[later]]
 name = "Industrial"
