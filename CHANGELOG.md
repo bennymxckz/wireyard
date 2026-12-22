@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/bennymxckz/wireyard/compare/v0.3.0...v0.4.0) (2026-12-22)
+
+
+### Features
+
+* **app:** add a tab icon and link preview ([#142](https://github.com/bennymxckz/wireyard/issues/142)) ([706c878](https://github.com/bennymxckz/wireyard/commit/706c878836c7568e1dfacf513f39aa82586f5c21))
+* **app:** add a view for phones ([#140](https://github.com/bennymxckz/wireyard/issues/140)) ([eacbe80](https://github.com/bennymxckz/wireyard/commit/eacbe80ed500b7ef74f0b7b7e4982f497d1b40a1))
+* **app:** run in a browser ([#137](https://github.com/bennymxckz/wireyard/issues/137)) ([8301fde](https://github.com/bennymxckz/wireyard/commit/8301fdedc66ae75e003b1dfbd3efc80b075d34cf))
+* **app:** share a circuit as a link ([#139](https://github.com/bennymxckz/wireyard/issues/139)) ([828350a](https://github.com/bennymxckz/wireyard/commit/828350a1d1b92ebb4e0d9b63a455813f26311480))
+* **core:** add share codes ([#132](https://github.com/bennymxckz/wireyard/issues/132)) ([aaa999c](https://github.com/bennymxckz/wireyard/commit/aaa999c2999e9a9e0790b9bb71aa4bc93816915b))
+* **core:** make share codes shorter ([#143](https://github.com/bennymxckz/wireyard/issues/143)) ([24c0093](https://github.com/bennymxckz/wireyard/commit/24c0093c175530ca203b53477e9a12132b5aa0aa))
+
 ## [0.3.0](https://github.com/bennymxckz/wireyard/compare/v0.2.0...v0.3.0) (2026-12-22)
 
 
