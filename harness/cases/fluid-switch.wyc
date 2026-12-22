@@ -1,0 +1,20 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "A fluid switch follows its toggle input, and lift calls use no power"
+wires = [
+    "pump.out1 -> valve.in",
+    "toggle.out1 -> valve.toggle",
+    "toggle.out2 -> open.toggle",
+    "p.out1 -> lift.in",
+    "call.out1 -> lift.call1",
+    "call.out2 -> lift.call2",
+]
+
+[parts]
+call = { type = "test_generator", output = 0 }
+lift = { type = "elevator" }
+open = { type = "fluid_switch", on = 1 }
+p = { type = "test_generator", output = 20 }
+pump = { type = "test_generator", output = 0 }
+toggle = { type = "test_generator", output = 0 }
+valve = { type = "fluid_switch" }

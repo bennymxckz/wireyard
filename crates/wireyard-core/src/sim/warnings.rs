@@ -122,11 +122,14 @@ impl SimPart {
     fn consumption(&self) -> Option<u32> {
         match self.logic {
             Logic::Consumer { consumption, .. }
+            | Logic::Appliance { consumption, .. }
+            | Logic::AnimatedSign { consumption, .. }
             | Logic::Door { consumption, .. }
             | Logic::Detector { consumption, .. }
             | Logic::StorageMonitor { consumption, .. }
             | Logic::Clock { consumption, .. }
             | Logic::Receiver { consumption, .. } => Some(consumption),
+            Logic::Conveyor(c) => Some(c.consumption),
             Logic::Turret(t) => Some(t.consumption),
             Logic::Seismic(s) => Some(s.consumption),
             Logic::Target(_) => Some(1),

@@ -1,0 +1,13 @@
+name = "Audio wires carry the power each part leaves"
+circuit = "audio.wyc"
+duration = 4.5
+actions = [
+    { at = 0.5, part = "toggle", action = "output", value = 5 },
+    { at = 1, part = "direct", action = "output", value = 1 },
+    { at = 1.5, part = "power", action = "output", value = 13 },
+    { at = 1.5, part = "direct", action = "output", value = 2 },
+    { at = 2, part = "power", action = "output", value = 11 },
+    { at = 2, part = "direct", action = "output", value = 20 },
+    { at = 2.5, part = "power", action = "output", value = 20 },
+    { at = 3.5, part = "toggle", action = "output", value = 0 },
+]

@@ -170,10 +170,47 @@ impl PartSpec {
             }
             Behavior::Combiner => ports(&["in1", "in2"], &["out"]),
             Behavior::Consumer => {
-                if self.inputs != ["in"] || !(self.outputs.is_empty() || self.outputs == ["out"]) {
-                    return Err("consumer needs input `in` and at most output `out`".into());
+                let controls = self.inputs.iter().skip(1);
+                if self.inputs.first().is_none_or(|i| i != "in")
+                    || !controls.into_iter().all(|i| self.controls.contains(i))
+                    || !(self.outputs.is_empty() || self.outputs == ["out"])
+                {
+                    return Err(
+                        "consumer needs input `in`, only controls after it, and at most output `out`"
+                            .into(),
+                    );
                 }
                 Ok(())
+            }
+            Behavior::Appliance => {
+                let switches = ["toggle", "on", "off"];
+                if self.inputs.first().is_none_or(|i| i != "in")
+                    || !self.inputs[1..]
+                        .iter()
+                        .all(|i| switches.contains(&i.as_str()))
+                    || !(self.outputs.is_empty() || self.outputs == ["out"])
+                {
+                    return Err(
+                        "appliance needs input `in`, only switches after it, and at most output `out`"
+                            .into(),
+                    );
+                }
+                param("running")
+            }
+            Behavior::Conveyor => {
+                ports(&["in", "on", "off"], &["out", "fail", "pass"])?;
+                param("running")?;
+                param("moving")
+            }
+            Behavior::AnimatedSign => {
+                if self.inputs.first().is_none_or(|i| i != "in") || self.outputs != ["out"] {
+                    return Err("animated sign needs input `in` and output `out`".into());
+                }
+                Ok(())
+            }
+            Behavior::Telephone => {
+                ports(&["in"], &["out"])?;
+                param("ringing")
             }
             Behavior::Switch => {
                 ports(&["in", "on", "off"], &["out"])?;
@@ -212,6 +249,10 @@ impl PartSpec {
             Behavior::StorageMonitor => ports(&["in"], &["out", "passthrough"]),
             Behavior::ReactiveTarget => ports(&["in", "reset", "lower"], &["out"]),
             Behavior::Toggled => ports(&["in", "on", "off"], &[]),
+            Behavior::FluidSwitch => {
+                ports(&["in", "toggle"], &[])?;
+                param("on")
+            }
             Behavior::Tunnel => ports(
                 &["in1", "in2", "in3", "in4"],
                 &["out1", "out2", "out3", "out4"],
@@ -270,6 +311,24 @@ pub enum Behavior {
     Combiner,
     /// Uses `consumption` rW and passes the rest to `out`, if it has one.
     Consumer,
+    /// Uses `consumption` rW and works while turned on, passing the rest to
+    /// `out`, if it has one. Power arriving at `on` or `off` switches it, and
+    /// `toggle` turns it on when it gets power and off when it loses it.
+    /// Losing power turns it off. `running` is whether it starts out working.
+    Appliance,
+    /// Uses `consumption` rW and passes the rest to `out`. `on` and `off`
+    /// switch it, and it stays switched when it loses power. After running
+    /// for 5 s, `pass` gives 1 rW if it is `moving` items, and `fail` if not.
+    Conveyor,
+    /// Uses `consumption` rW. The other inputs pick a frame. `out` gives what
+    /// is left of the input that changed last, whichever it is.
+    AnimatedSign,
+    /// Uses `consumption` rW and passes the rest to `out` while `ringing`.
+    Telephone,
+    /// Lets fluid through while on, without using power. `toggle` turns it on
+    /// when it gets power and off when it loses it, and `on` is how it starts.
+    /// `in` powers its pump.
+    FluidSwitch,
     /// Passes `in` to `out` while switched on. `on` sets the starting position;
     /// power arriving at the `on` and `off` inputs flips it.
     Switch,

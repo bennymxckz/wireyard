@@ -1,0 +1,4 @@
+name = "What machines, signs and audio parts drain from a battery"
+circuit = "usage-switched.wyc"
+duration = 9
+tolerance = 2.5

@@ -1,0 +1,25 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Machines turn on and off by input and by hand, and lose power"
+wires = [
+    "power.out1 -> conveyor.in",
+    "power.out2 -> crafter.in",
+    "power.out3 -> boom.in",
+    "on.out1 -> conveyor.on",
+    "on.out2 -> crafter.on",
+    "off.out1 -> conveyor.off",
+    "off.out2 -> crafter.off",
+    "toggle.out1 -> crafter.toggle",
+    "toggle.out2 -> boom.toggle",
+    "boom.out -> speaker.in",
+]
+
+[parts]
+boom = { type = "boom_box", running = 0 }
+conveyor = { type = "industrial_conveyor", running = 0 }
+crafter = { type = "industrial_crafter", running = 0 }
+off = { type = "test_generator", output = 0 }
+on = { type = "test_generator", output = 0 }
+power = { type = "test_generator", output = 20 }
+speaker = { type = "connected_speaker" }
+toggle = { type = "test_generator", output = 0 }

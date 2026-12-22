@@ -1,0 +1,16 @@
+name = "A fluid switch follows its toggle input, and lift calls use no power"
+circuit = "fluid-switch.wyc"
+duration = 5
+actions = [
+    { at = 0.5, part = "toggle", action = "output", value = 5 },
+    { at = 1, part = "toggle", action = "output", value = 0 },
+    { at = 1, part = "call", action = "output", value = 5 },
+    { at = 1.5, part = "valve", action = "switch", value = 1 },
+    { at = 2, part = "toggle", action = "output", value = 5 },
+    { at = 2, part = "call", action = "output", value = 0 },
+    { at = 2.5, part = "valve", action = "switch", value = 0 },
+    { at = 3, part = "toggle", action = "output", value = 7 },
+    { at = 3.5, part = "valve", action = "switch", value = 1 },
+    { at = 4, part = "toggle", action = "output", value = 0 },
+    { at = 4.5, part = "pump", action = "output", value = 1 },
+]

@@ -71,6 +71,19 @@ enum Logic {
         /// What it drains from a battery, which for parts like the conveyor is
         /// nothing until they work.
         usage: u32,
+        /// Whether `out` passes on what is left.
+        passes: bool,
+    },
+    Appliance {
+        consumption: u32,
+        start: bool,
+        on: bool,
+    },
+    Conveyor(Conveyor),
+    AnimatedSign {
+        consumption: u32,
+        /// The value of the input that changed last.
+        energy: u32,
     },
     Switch {
         start: bool,
@@ -124,6 +137,10 @@ enum Logic {
     Toggled {
         on: bool,
     },
+    FluidSwitch {
+        start: bool,
+        on: bool,
+    },
     Tunnel {
         consumption: u32,
     },
@@ -137,6 +154,17 @@ enum Logic {
         consumption: u32,
         signal: bool,
     },
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Conveyor {
+    consumption: u32,
+    start: bool,
+    on: bool,
+    /// Whether it finds items to move.
+    moving: bool,
+    /// Ticks until it first checks what it can move.
+    wait: u32,
 }
 
 /// Fuel use is counted in tenths of a second of running.
@@ -275,6 +303,9 @@ const GENERATOR_FUEL_TICK: u32 = 30;
 
 /// Ticks a digital clock rings for.
 const CLOCK_RING: u32 = 50;
+
+/// Ticks between a conveyor's checks for items to move.
+const CONVEYOR_CYCLE: u32 = 50;
 /// A reactive target can only go up or down again once more than this many
 /// ticks have passed since it last did, or more than `TARGET_QUICK_TOGGLE`
 /// (0.25 s) while `reset` has power.
@@ -340,6 +371,34 @@ impl Simulation {
                     } else {
                         spec.battery_usage.unwrap_or(spec.consumption)
                     },
+                    passes: true,
+                },
+                Behavior::Telephone => Logic::Consumer {
+                    consumption: spec.consumption,
+                    usage: spec.consumption,
+                    passes: param("ringing") > 0,
+                },
+                Behavior::Appliance => {
+                    let start = param("running") > 0;
+                    Logic::Appliance {
+                        consumption: spec.consumption,
+                        start,
+                        on: start,
+                    }
+                }
+                Behavior::Conveyor => {
+                    let start = param("running") > 0;
+                    Logic::Conveyor(Conveyor {
+                        consumption: spec.consumption,
+                        start,
+                        on: start,
+                        moving: param("moving") > 0,
+                        wait: CONVEYOR_CYCLE + 1,
+                    })
+                }
+                Behavior::AnimatedSign => Logic::AnimatedSign {
+                    consumption: spec.consumption,
+                    energy: 0,
                 },
                 Behavior::Switch => {
                     let start = param("on") > 0;
@@ -403,6 +462,10 @@ impl Simulation {
                     left: 0,
                 },
                 Behavior::Toggled => Logic::Toggled { on: false },
+                Behavior::FluidSwitch => {
+                    let start = param("on") > 0;
+                    Logic::FluidSwitch { start, on: start }
+                }
                 Behavior::Tunnel => Logic::Tunnel {
                     consumption: spec.consumption,
                 },
@@ -789,6 +852,23 @@ impl Simulation {
                 }
                 // An unpowered part passes nothing on, so nothing past it draws from here.
                 Logic::Consumer { .. } => continue,
+                Logic::Appliance { consumption, .. } if part.on => {
+                    usage = usage.saturating_add(consumption);
+                }
+                Logic::Appliance { .. } => continue,
+                Logic::Conveyor(c) if powered(part.inputs[0], c.consumption) => {
+                    if part.on {
+                        usage = usage.saturating_add(c.consumption);
+                    }
+                }
+                Logic::Conveyor(_) => continue,
+                // A frame input drains as much as the main one.
+                Logic::AnimatedSign { consumption, .. }
+                    if powered(part.inputs[input], consumption) =>
+                {
+                    usage = usage.saturating_add(consumption);
+                }
+                Logic::AnimatedSign { .. } => continue,
                 Logic::Door { consumption, .. } if powered(part.inputs[0], consumption) => {
                     usage = usage.saturating_add(consumption);
                 }
@@ -1009,15 +1089,30 @@ impl Simulation {
         true
     }
 
-    /// Flips a switch, as a player does in game, or starts or stops a
-    /// detector or pressure pad detecting. Returns false, and does nothing,
-    /// if `part` is none of those.
+    /// Flips a switch or turns a machine on or off, as a player does in game,
+    /// or starts or stops a detector or pressure pad detecting. Returns false,
+    /// and does nothing, if `part` is none of those or is a machine without
+    /// power.
     pub fn flip(&mut self, part: &str) -> bool {
         let Some(&i) = self.index.get(part) else {
             return false;
         };
+        let input = self.parts[i].inputs.first().copied().unwrap_or(0);
         match &mut self.parts[i].logic {
-            Logic::Switch { on, .. } | Logic::Detector { detecting: on, .. } => *on = !*on,
+            Logic::Switch { on, .. }
+            | Logic::FluidSwitch { on, .. }
+            | Logic::Detector { detecting: on, .. } => *on = !*on,
+            Logic::Appliance {
+                consumption, on, ..
+            }
+            | Logic::Conveyor(Conveyor {
+                consumption, on, ..
+            }) => {
+                if !powered(input, *consumption) {
+                    return false;
+                }
+                *on = !*on;
+            }
             Logic::Generator(generator) => {
                 if generator.running {
                     generator.running = false;
@@ -1064,6 +1159,28 @@ impl Logic {
             (Logic::Switch { start, .. }, Logic::Switch { start: was, on }) if start == was => {
                 Logic::Switch { start, on }
             }
+            (Logic::FluidSwitch { start, .. }, Logic::FluidSwitch { start: was, on })
+                if start == was =>
+            {
+                Logic::FluidSwitch { start, on }
+            }
+            (
+                Logic::Appliance {
+                    consumption, start, ..
+                },
+                Logic::Appliance { start: was, on, .. },
+            ) if start == was => Logic::Appliance {
+                consumption,
+                start,
+                on,
+            },
+            (Logic::Conveyor(new), Logic::Conveyor(old)) if new.start == old.start => {
+                Logic::Conveyor(Conveyor {
+                    moving: new.moving,
+                    ..old
+                })
+            }
+            (Logic::AnimatedSign { .. }, old @ Logic::AnimatedSign { .. }) => old,
             (Logic::MemoryCell { .. }, Logic::MemoryCell { set }) => Logic::MemoryCell { set },
             (Logic::Button(new), Logic::Button(old)) => Logic::Button(Button {
                 left: old.left.min(new.pulse),
@@ -1175,6 +1292,12 @@ impl Battery {
     }
 }
 
+impl Conveyor {
+    fn running(&self, input: u32) -> bool {
+        self.on && powered(input, self.consumption)
+    }
+}
+
 impl SimPart {
     /// A broadcaster's frequency and whether it is broadcasting.
     fn broadcast(&self) -> Option<(u32, bool)> {
@@ -1204,6 +1327,7 @@ impl SimPart {
             Logic::Button(b) => b.held > 0 || self.on,
             Logic::Turret(t) => t.boot.is_some(),
             Logic::Seismic(s) => s.hold > 0,
+            Logic::Conveyor(c) => c.wait > 0 && c.running(self.inputs[0]),
             Logic::Timer { left, .. } => left.is_some(),
             Logic::PressurePad { burst, .. } => burst > 0,
             Logic::StorageMonitor { left, .. } | Logic::Clock { left, .. } => left > 0,
@@ -1222,8 +1346,72 @@ impl SimPart {
         self.inputs[index] > 0 && self.inputs[index] != self.previous[index]
     }
 
+    /// Whether a part that was `on` still is, after what arrived at its
+    /// `toggle`, `on` and `off` inputs. It may have only some of them.
+    fn switched(&self, mut on: bool) -> bool {
+        let input = |name| self.input_names.iter().position(|n| n == name);
+        if let Some(i) = input("toggle").filter(|&i| self.inputs[i] != self.previous[i]) {
+            on = self.inputs[i] > 0;
+        }
+        if input("on").is_some_and(|i| self.changed_to_power(i)) {
+            on = true;
+        }
+        if input("off").is_some_and(|i| self.changed_to_power(i)) {
+            on = false;
+        }
+        on
+    }
+
     fn update(&mut self) {
         self.logic = match self.logic {
+            Logic::Appliance {
+                consumption,
+                start,
+                on,
+            } => {
+                let was = powered(self.previous[0], consumption);
+                let is = powered(self.inputs[0], consumption);
+                Logic::Appliance {
+                    consumption,
+                    start,
+                    on: match (was, is) {
+                        (true, true) => self.switched(on),
+                        (true, false) => false,
+                        (false, _) => on,
+                    },
+                }
+            }
+            Logic::Conveyor(mut conveyor) => {
+                if powered(self.previous[0], conveyor.consumption)
+                    && powered(self.inputs[0], conveyor.consumption)
+                {
+                    conveyor.on = self.switched(conveyor.on);
+                }
+                conveyor.wait = if conveyor.running(self.inputs[0]) {
+                    conveyor.wait.saturating_sub(1)
+                } else {
+                    CONVEYOR_CYCLE + 1
+                };
+                Logic::Conveyor(conveyor)
+            }
+            Logic::AnimatedSign {
+                consumption,
+                mut energy,
+            } => {
+                for (&now, &was) in self.inputs.iter().zip(&self.previous) {
+                    if now != was {
+                        energy = now;
+                    }
+                }
+                Logic::AnimatedSign {
+                    consumption,
+                    energy,
+                }
+            }
+            Logic::FluidSwitch { start, on } => Logic::FluidSwitch {
+                start,
+                on: self.switched(on),
+            },
             Logic::Switch { start, mut on } => {
                 if self.rose(1) {
                     on = true;
@@ -1466,12 +1654,43 @@ impl SimPart {
             Logic::Combiner => {
                 self.outputs[0] = self.inputs[0].saturating_add(self.inputs[1]);
             }
-            Logic::Consumer { consumption, .. } => {
+            Logic::Consumer {
+                consumption,
+                passes,
+                ..
+            } => {
                 let input = self.inputs[0];
                 self.on = powered(input, consumption);
                 if let Some(out) = self.outputs.first_mut() {
+                    *out = if self.on && passes {
+                        input - consumption
+                    } else {
+                        0
+                    };
+                }
+            }
+            Logic::Appliance {
+                consumption, on, ..
+            } => {
+                let input = self.inputs[0];
+                self.on = on && powered(input, consumption);
+                if let Some(out) = self.outputs.first_mut() {
                     *out = if self.on { input - consumption } else { 0 };
                 }
+            }
+            Logic::Conveyor(conveyor) => {
+                self.on = conveyor.running(self.inputs[0]);
+                let checked = self.on && conveyor.wait == 0;
+                self.outputs[0] = self.inputs[0].saturating_sub(conveyor.consumption);
+                self.outputs[1] = u32::from(checked && !conveyor.moving);
+                self.outputs[2] = u32::from(checked && conveyor.moving);
+            }
+            Logic::AnimatedSign {
+                consumption,
+                energy,
+            } => {
+                self.on = powered(self.inputs[0], consumption);
+                self.outputs[0] = energy.saturating_sub(consumption);
             }
             Logic::Switch { on, .. } => {
                 self.on = on;
@@ -1561,7 +1780,7 @@ impl SimPart {
                 self.outputs[1] = rest - self.outputs[0];
             }
             Logic::Broadcaster { broadcasting, .. } => self.on = broadcasting,
-            Logic::Toggled { on } => self.on = on,
+            Logic::Toggled { on } | Logic::FluidSwitch { on, .. } => self.on = on,
             Logic::Tunnel { .. } => self.outputs.clone_from(&self.inputs),
             Logic::Receiver {
                 consumption,
@@ -2604,6 +2823,142 @@ mod tests {
         run(&mut sim, 101);
         let drained = 400.0 * 60.0 - charge_seconds(&sim, "feed");
         assert_eq!(drained, 75.0, "15 rW·s every other second");
+    }
+
+    /// Sets a test generator's output, keeping everything else as it was.
+    fn set_output(c: &mut Circuit, sim: &mut Simulation, generator: &str, output: i64) {
+        c.part_mut(generator).unwrap().set_param("output", output);
+        let mut next = Simulation::new(c, Catalog::vanilla()).unwrap();
+        next.carry_over(sim);
+        *sim = next;
+        run(sim, 1);
+    }
+
+    #[test]
+    fn a_boom_box_plays_while_toggled_and_stops_when_it_loses_power() {
+        let mut c = circuit(
+            &[
+                ("gen", "test_generator"),
+                ("play", "test_generator"),
+                ("boom", "boom_box"),
+                ("speaker", "connected_speaker"),
+            ],
+            &[
+                "gen.out1 -> boom.in",
+                "play.out1 -> boom.toggle",
+                "boom.out -> speaker.in",
+            ],
+        );
+        for (part, param, value) in [
+            ("gen", "output", 20),
+            ("play", "output", 0),
+            ("boom", "running", 0),
+        ] {
+            c.part_mut(part).unwrap().set_param(param, value);
+        }
+        let mut sim = settled(&c);
+        let outputs = |sim: &Simulation| [out(sim, "boom.out"), out(sim, "speaker.out")];
+        assert_eq!(outputs(&sim), [0, 0]);
+        set_output(&mut c, &mut sim, "play", 5);
+        assert_eq!(outputs(&sim), [10, 9]);
+        set_output(&mut c, &mut sim, "gen", 9);
+        assert_eq!(outputs(&sim), [0, 0]);
+        set_output(&mut c, &mut sim, "gen", 20);
+        assert_eq!(outputs(&sim), [0, 0], "it stays stopped");
+        assert!(sim.flip("boom"));
+        run(&mut sim, 1);
+        assert_eq!(outputs(&sim), [10, 9]);
+        set_output(&mut c, &mut sim, "play", 0);
+        assert_eq!(outputs(&sim), [0, 0]);
+    }
+
+    #[test]
+    fn a_conveyor_checks_its_filter_5_s_after_it_starts() {
+        let mut c = circuit(
+            &[("gen", "test_generator"), ("con", "industrial_conveyor")],
+            &["gen.out1 -> con.in"],
+        );
+        c.part_mut("gen").unwrap().set_param("output", 20);
+        let mut sim = Simulation::new(&c, Catalog::vanilla()).unwrap();
+        let outputs = |sim: &Simulation| ["con.out", "con.fail", "con.pass"].map(|p| out(sim, p));
+        run(&mut sim, 50);
+        assert_eq!(outputs(&sim), [19, 0, 0]);
+        run(&mut sim, 1);
+        assert_eq!(outputs(&sim), [19, 1, 0]);
+        c.part_mut("con").unwrap().set_param("moving", 1);
+        set_output(&mut c, &mut sim, "gen", 20);
+        assert_eq!(outputs(&sim), [19, 0, 1]);
+        set_output(&mut c, &mut sim, "gen", 0);
+        assert_eq!(outputs(&sim), [0, 0, 0]);
+        set_output(&mut c, &mut sim, "gen", 20);
+        run(&mut sim, 50);
+        assert_eq!(outputs(&sim), [19, 0, 1], "it carries on by itself");
+        assert!(sim.flip("con"));
+        run(&mut sim, 1);
+        assert_eq!(outputs(&sim), [19, 0, 0]);
+    }
+
+    #[test]
+    fn a_machine_without_power_cant_be_turned_on() {
+        let c = circuit(&[("crafter", "industrial_crafter")], &[]);
+        let mut sim = settled(&c);
+        assert!(!sim.flip("crafter"));
+        assert_eq!(sim.is_on("crafter"), Some(false));
+    }
+
+    #[test]
+    fn an_animated_sign_passes_on_the_input_that_changed_last() {
+        let mut c = circuit(
+            &[
+                ("gen", "test_generator"),
+                ("frame", "test_generator"),
+                ("sign", "neon_sign_medium_animated"),
+            ],
+            &["gen.out1 -> sign.in", "frame.out1 -> sign.frame2"],
+        );
+        c.part_mut("gen").unwrap().set_param("output", 20);
+        c.part_mut("frame").unwrap().set_param("output", 0);
+        let mut sim = settled(&c);
+        assert_eq!(out(&sim, "sign.out"), 15);
+        set_output(&mut c, &mut sim, "frame", 30);
+        assert_eq!(out(&sim, "sign.out"), 25);
+        set_output(&mut c, &mut sim, "frame", 0);
+        assert_eq!(out(&sim, "sign.out"), 0);
+        assert_eq!(sim.is_on("sign"), Some(true));
+        set_output(&mut c, &mut sim, "gen", 10);
+        assert_eq!(out(&sim, "sign.out"), 5);
+    }
+
+    #[test]
+    fn a_telephone_passes_power_on_while_it_rings() {
+        let mut c = circuit(
+            &[("gen", "test_generator"), ("phone", "telephone")],
+            &["gen.out1 -> phone.in"],
+        );
+        c.part_mut("gen").unwrap().set_param("output", 20);
+        assert_eq!(out(&settled(&c), "phone.out"), 0);
+        c.part_mut("phone").unwrap().set_param("ringing", 1);
+        assert_eq!(out(&settled(&c), "phone.out"), 19);
+    }
+
+    #[test]
+    fn a_fluid_switch_follows_its_toggle_input() {
+        let mut c = circuit(
+            &[("toggle", "test_generator"), ("valve", "fluid_switch")],
+            &["toggle.out1 -> valve.toggle"],
+        );
+        c.part_mut("toggle").unwrap().set_param("output", 0);
+        let mut sim = settled(&c);
+        assert_eq!(sim.is_on("valve"), Some(false));
+        set_output(&mut c, &mut sim, "toggle", 1);
+        assert_eq!(sim.is_on("valve"), Some(true));
+        assert!(sim.flip("valve"));
+        run(&mut sim, 1);
+        assert_eq!(sim.is_on("valve"), Some(false));
+        set_output(&mut c, &mut sim, "toggle", 2);
+        assert_eq!(sim.is_on("valve"), Some(true));
+        set_output(&mut c, &mut sim, "toggle", 0);
+        assert_eq!(sim.is_on("valve"), Some(false));
     }
 
     /// What a medium battery called `bat` loses each second.

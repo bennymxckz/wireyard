@@ -1,0 +1,23 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "A sign passes on what is left of the input that changed last"
+wires = [
+    "p.out1 -> medium.in",
+    "p.out2 -> large.in",
+    "f1.out1 -> medium.frame1",
+    "f1.out2 -> large.frame1",
+    "f2.out1 -> medium.frame3",
+    "f5.out1 -> large.frame5",
+    "medium.out -> l1.in",
+    "large.out -> l2.in",
+]
+
+[parts]
+f1 = { type = "test_generator", output = 0 }
+f2 = { type = "test_generator", output = 0 }
+f5 = { type = "test_generator", output = 0 }
+l1 = { type = "simple_light" }
+l2 = { type = "simple_light" }
+large = { type = "neon_sign_large_animated" }
+medium = { type = "neon_sign_medium_animated" }
+p = { type = "test_generator", output = 0 }

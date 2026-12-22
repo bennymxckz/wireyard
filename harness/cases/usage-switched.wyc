@@ -1,0 +1,61 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "What machines, signs and audio parts drain from a battery"
+wires = [
+    "b1.out -> boom.in",
+    "boom.out -> s1.in",
+    "s1.out -> s2.in",
+    "b2.out -> boom2.in",
+    "boom2.out -> s3.in",
+    "b3.out -> mic.in",
+    "mic.out -> s4.in",
+    "b4.out -> phone.in",
+    "phone.out -> l1.in",
+    "b5.out -> phone2.in",
+    "phone2.out -> l2.in",
+    "b6.out -> con.in",
+    "con.fail -> l3.in",
+    "con.out -> l4.in",
+    "b7.out -> con2.in",
+    "con2.out -> l5.in",
+    "b8.out -> sign.frame1",
+    "sign.out -> l6.in",
+    "b9.out -> sp.in",
+    "sp.out1 -> sign2.in",
+    "sp.out2 -> sign2.frame2",
+    "sp.out3 -> sign2.frame4",
+    "b10.out -> fl.in",
+]
+
+[parts]
+b1 = { type = "medium_battery", charge = 100 }
+b10 = { type = "medium_battery", charge = 100 }
+b2 = { type = "medium_battery", charge = 100 }
+b3 = { type = "medium_battery", charge = 100 }
+b4 = { type = "medium_battery", charge = 100 }
+b5 = { type = "medium_battery", charge = 100 }
+b6 = { type = "medium_battery", charge = 100 }
+b7 = { type = "medium_battery", charge = 100 }
+b8 = { type = "medium_battery", charge = 100 }
+b9 = { type = "medium_battery", charge = 100 }
+boom = { type = "boom_box", running = 1 }
+boom2 = { type = "boom_box", running = 0 }
+con = { type = "industrial_conveyor", running = 1 }
+con2 = { type = "industrial_conveyor", running = 0 }
+fl = { type = "fluid_switch" }
+l1 = { type = "ceiling_light" }
+l2 = { type = "ceiling_light" }
+l3 = { type = "simple_light" }
+l4 = { type = "ceiling_light" }
+l5 = { type = "ceiling_light" }
+l6 = { type = "simple_light" }
+mic = { type = "microphone_stand" }
+phone = { type = "telephone", ringing = 1 }
+phone2 = { type = "telephone" }
+s1 = { type = "connected_speaker" }
+s2 = { type = "sound_light" }
+s3 = { type = "connected_speaker" }
+s4 = { type = "laser_light" }
+sign = { type = "neon_sign_medium_animated" }
+sign2 = { type = "neon_sign_large_animated" }
+sp = { type = "splitter" }

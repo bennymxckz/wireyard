@@ -2,633 +2,1188 @@
   "and_switch": {
     "consumption": 0,
     "inputs": [
-      "Input A",
-      "Input B"
+      {
+        "name": "Input A",
+        "kind": "Electric"
+      },
+      {
+        "name": "Input B",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "audio_alarm": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": []
   },
   "auto_turret": {
     "consumption": 10,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Has Target",
-      "Low Ammo",
-      "No Ammo"
+      {
+        "name": "Has Target",
+        "kind": "Electric"
+      },
+      {
+        "name": "Low Ammo",
+        "kind": "Electric"
+      },
+      {
+        "name": "No Ammo",
+        "kind": "Electric"
+      }
     ]
   },
   "blocker": {
     "consumption": 0,
     "inputs": [
-      "Power In",
-      "Block Passthrough"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Block Passthrough",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "boom_box": {
     "consumption": 10,
     "inputs": [
-      "Power In",
-      "Toggle Play"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Toggle Play",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Audio Out"
+      {
+        "name": "Audio Out",
+        "kind": "Electric"
+      }
     ]
   },
   "branch": {
     "consumption": 0,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out",
-      "Branch Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      },
+      {
+        "name": "Branch Out",
+        "kind": "Electric"
+      }
     ]
   },
   "bulb_string_lights": {
     "consumption": 5,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "button": {
     "consumption": 0,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "cable_tunnel": {
     "consumption": 1,
     "inputs": [
-      "Tunnel 1 In",
-      "Tunnel 2 In",
-      "Tunnel 3 In",
-      "Tunnel 4 In"
+      {
+        "name": "Tunnel 1 In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Tunnel 2 In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Tunnel 3 In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Tunnel 4 In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Tunnel 1 Out",
-      "Tunnel 2 Out",
-      "Tunnel 3 Out",
-      "Tunnel 4 Out"
+      {
+        "name": "Tunnel 1 Out",
+        "kind": "Electric"
+      },
+      {
+        "name": "Tunnel 2 Out",
+        "kind": "Electric"
+      },
+      {
+        "name": "Tunnel 3 Out",
+        "kind": "Electric"
+      },
+      {
+        "name": "Tunnel 4 Out",
+        "kind": "Electric"
+      }
     ]
   },
   "cctv_camera": {
     "consumption": 3,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": []
   },
   "ceiling_fluorescent": {
     "consumption": 2,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "ceiling_light": {
     "consumption": 2,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "chandelier": {
     "consumption": 4,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "computer_station": {
     "consumption": 5,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": []
   },
   "connected_speaker": {
     "consumption": 1,
     "inputs": [
-      "Power/Audio In"
+      {
+        "name": "Power/Audio In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Audio Passthrough"
+      {
+        "name": "Audio Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "counter": {
     "consumption": 0,
     "inputs": [
-      "Power In",
-      "Increment Counter",
-      "Decrement Counter",
-      "Reset Counter"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Increment Counter",
+        "kind": "Electric"
+      },
+      {
+        "name": "Decrement Counter",
+        "kind": "Electric"
+      },
+      {
+        "name": "Reset Counter",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "deluxe_christmas_lights": {
     "consumption": 5,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "digital_clock": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "door_controller": {
     "consumption": 1,
     "inputs": [
-      "Power In",
-      "Open",
-      "Close"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Open",
+        "kind": "Electric"
+      },
+      {
+        "name": "Close",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "electric_furnace": {
     "consumption": 3,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": []
   },
   "electric_heater": {
     "consumption": 3,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "elevator": {
     "consumption": 5,
     "inputs": [
-      "Call Elevator",
-      "Call Elevator",
-      "Power In"
+      {
+        "name": "Call Elevator",
+        "kind": "Electric"
+      },
+      {
+        "name": "Call Elevator",
+        "kind": "Electric"
+      },
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": []
   },
   "fairy_lights": {
     "consumption": 5,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "flasher_light": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "fluid_switch": {
     "consumption": 0,
     "inputs": [
-      "Fluid Input",
-      "Toggle",
-      "Pump Power"
+      {
+        "name": "Fluid Input",
+        "kind": "Fluidic"
+      },
+      {
+        "name": "Toggle",
+        "kind": "Electric"
+      },
+      {
+        "name": "Pump Power",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Fluid Output"
+      {
+        "name": "Fluid Output",
+        "kind": "Fluidic"
+      }
     ]
   },
   "fluorescent_light": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "fogger": {
     "consumption": 0,
     "inputs": [
-      "Toggle",
-      "Turn On",
-      "Turn Off"
+      {
+        "name": "Toggle",
+        "kind": "Electric"
+      },
+      {
+        "name": "Turn On",
+        "kind": "Electric"
+      },
+      {
+        "name": "Turn Off",
+        "kind": "Electric"
+      }
     ],
     "outputs": []
   },
   "fridge": {
     "consumption": 5,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": []
   },
   "hbhf_sensor": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "hopper": {
     "consumption": 8,
     "inputs": [
-      "Power In",
-      "Industrial In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Industrial In",
+        "kind": "Industrial"
+      }
     ],
     "outputs": [
-      "Industrial Out"
+      {
+        "name": "Industrial Out",
+        "kind": "Industrial"
+      }
     ]
   },
   "igniter": {
     "consumption": 2,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": []
   },
   "industrial_conveyor": {
     "consumption": 1,
     "inputs": [
-      "Industrial Input",
-      "Power In",
-      "Turn On",
-      "Turn Off"
+      {
+        "name": "Industrial Input",
+        "kind": "Industrial"
+      },
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Turn On",
+        "kind": "Electric"
+      },
+      {
+        "name": "Turn Off",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Industrial Output",
-      "Passthrough",
-      "Filter Fail",
-      "Filter Pass"
+      {
+        "name": "Industrial Output",
+        "kind": "Industrial"
+      },
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      },
+      {
+        "name": "Filter Fail",
+        "kind": "Electric"
+      },
+      {
+        "name": "Filter Pass",
+        "kind": "Electric"
+      }
     ]
   },
   "industrial_crafter": {
     "consumption": 1,
     "inputs": [
-      "Industrial In",
-      "Power In",
-      "Toggle",
-      "Blueprints In",
-      "Turn On",
-      "Turn Off"
+      {
+        "name": "Industrial In",
+        "kind": "Industrial"
+      },
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Toggle",
+        "kind": "Electric"
+      },
+      {
+        "name": "Blueprints In",
+        "kind": "Industrial"
+      },
+      {
+        "name": "Turn On",
+        "kind": "Electric"
+      },
+      {
+        "name": "Turn Off",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Industrial Out",
-      "Blueprint Out"
+      {
+        "name": "Industrial Out",
+        "kind": "Industrial"
+      },
+      {
+        "name": "Blueprint Out",
+        "kind": "Industrial"
+      }
     ]
   },
   "industrial_light": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "large_battery": {
     "consumption": 0,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Output",
-      "Fully Charged"
+      {
+        "name": "Power Output",
+        "kind": "Electric"
+      },
+      {
+        "name": "Fully Charged",
+        "kind": "Electric"
+      }
     ]
   },
   "laser_detector": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "laser_light": {
     "consumption": 1,
     "inputs": [
-      "Power/Audio In"
+      {
+        "name": "Power/Audio In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Audio Passthrough"
+      {
+        "name": "Audio Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "medium_battery": {
     "consumption": 0,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Output",
-      "Fully Charged"
+      {
+        "name": "Power Output",
+        "kind": "Electric"
+      },
+      {
+        "name": "Fully Charged",
+        "kind": "Electric"
+      }
     ]
   },
   "memory_cell": {
     "consumption": 0,
     "inputs": [
-      "Power In",
-      "Set",
-      "Reset",
-      "Toggle"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Set",
+        "kind": "Electric"
+      },
+      {
+        "name": "Reset",
+        "kind": "Electric"
+      },
+      {
+        "name": "Toggle",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Output",
-      "Inverted Output"
+      {
+        "name": "Output",
+        "kind": "Electric"
+      },
+      {
+        "name": "Inverted Output",
+        "kind": "Electric"
+      }
     ]
   },
   "microphone_stand": {
     "consumption": 5,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Audio Out"
+      {
+        "name": "Audio Out",
+        "kind": "Electric"
+      }
     ]
   },
   "mini_fridge": {
     "consumption": 2,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": []
   },
   "modular_car_lift": {
     "consumption": 5,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": []
   },
   "neon_sign_large": {
     "consumption": 6,
     "inputs": [
-      "Electric Input"
+      {
+        "name": "Electric Input",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "neon_sign_large_animated": {
     "consumption": 7,
     "inputs": [
-      "Power In",
-      "Frame 1",
-      "Frame 2",
-      "Frame 3",
-      "Frame 4",
-      "Frame 5"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Frame 1",
+        "kind": "Electric"
+      },
+      {
+        "name": "Frame 2",
+        "kind": "Electric"
+      },
+      {
+        "name": "Frame 3",
+        "kind": "Electric"
+      },
+      {
+        "name": "Frame 4",
+        "kind": "Electric"
+      },
+      {
+        "name": "Frame 5",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "neon_sign_medium": {
     "consumption": 4,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "neon_sign_medium_animated": {
     "consumption": 5,
     "inputs": [
-      "Power In",
-      "Frame 1",
-      "Frame 2",
-      "Frame 3"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Frame 1",
+        "kind": "Electric"
+      },
+      {
+        "name": "Frame 2",
+        "kind": "Electric"
+      },
+      {
+        "name": "Frame 3",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "neon_sign_small": {
     "consumption": 2,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "or_switch": {
     "consumption": 0,
     "inputs": [
-      "Input A",
-      "Input B"
+      {
+        "name": "Input A",
+        "kind": "Electric"
+      },
+      {
+        "name": "Input B",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "powered_water_purifier": {
     "consumption": 5,
     "inputs": [
-      "Water In",
-      "Power In"
+      {
+        "name": "Water In",
+        "kind": "Fluidic"
+      },
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": []
   },
   "pressure_pad": {
     "consumption": 0,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "ptz_cctv_camera": {
     "consumption": 3,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": []
   },
   "rand_switch": {
     "consumption": 0,
     "inputs": [
-      "Power In",
-      "Set",
-      "Reset"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Set",
+        "kind": "Electric"
+      },
+      {
+        "name": "Reset",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "reactive_target": {
     "consumption": 1,
     "inputs": [
-      "Power In",
-      "Reset",
-      "Lower"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Reset",
+        "kind": "Electric"
+      },
+      {
+        "name": "Lower",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "rf_broadcaster": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": []
   },
   "rf_receiver": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "root_combiner": {
     "consumption": 0,
     "inputs": [
-      "Root Power 1",
-      "Root Power 2"
+      {
+        "name": "Root Power 1",
+        "kind": "Electric"
+      },
+      {
+        "name": "Root Power 2",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Combined Power Out"
+      {
+        "name": "Combined Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "sam_site": {
     "consumption": 25,
     "inputs": [
-      "Power In",
-      "Invert Mode"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Invert Mode",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Has Target",
-      "Low Ammo",
-      "No Ammo",
-      "Passthrough"
+      {
+        "name": "Has Target",
+        "kind": "Electric"
+      },
+      {
+        "name": "Low Ammo",
+        "kind": "Electric"
+      },
+      {
+        "name": "No Ammo",
+        "kind": "Electric"
+      },
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "search_light": {
     "consumption": 10,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "seismic_sensor": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "simple_light": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "siren_light": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "small_battery": {
     "consumption": 0,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Output",
-      "Fully Charged"
+      {
+        "name": "Power Output",
+        "kind": "Electric"
+      },
+      {
+        "name": "Fully Charged",
+        "kind": "Electric"
+      }
     ]
   },
   "small_generator": {
     "consumption": 0,
     "inputs": [
-      "Force Start",
-      "Force Stop"
+      {
+        "name": "Force Start",
+        "kind": "Electric"
+      },
+      {
+        "name": "Force Stop",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "smart_alarm": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "smart_switch": {
     "consumption": 0,
     "inputs": [
-      "Power In",
-      "Switch On",
-      "Switch Off"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Switch On",
+        "kind": "Electric"
+      },
+      {
+        "name": "Switch Off",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "snow_machine": {
     "consumption": 0,
     "inputs": [
-      "Toggle",
-      "Turn On",
-      "Turn Off"
+      {
+        "name": "Toggle",
+        "kind": "Electric"
+      },
+      {
+        "name": "Turn On",
+        "kind": "Electric"
+      },
+      {
+        "name": "Turn Off",
+        "kind": "Electric"
+      }
     ],
     "outputs": []
   },
@@ -636,101 +1191,185 @@
     "consumption": 0,
     "inputs": [],
     "outputs": [
-      "Electric Output"
+      {
+        "name": "Electric Output",
+        "kind": "Electric"
+      }
     ]
   },
   "sound_light": {
     "consumption": 1,
     "inputs": [
-      "Power/Audio In"
+      {
+        "name": "Power/Audio In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Audio Passthrough"
+      {
+        "name": "Audio Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "splitter": {
     "consumption": 0,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out 1",
-      "Power Out 2",
-      "Power Out 3"
+      {
+        "name": "Power Out 1",
+        "kind": "Electric"
+      },
+      {
+        "name": "Power Out 2",
+        "kind": "Electric"
+      },
+      {
+        "name": "Power Out 3",
+        "kind": "Electric"
+      }
     ]
   },
   "spot_light": {
     "consumption": 5,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "storage_adaptor": {
     "consumption": 1,
     "inputs": [
-      "Industrial In",
-      "Power In"
+      {
+        "name": "Industrial In",
+        "kind": "Industrial"
+      },
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Industrial Out",
-      "Passthrough"
+      {
+        "name": "Industrial Out",
+        "kind": "Industrial"
+      },
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "storage_monitor": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out",
-      "Passthrough"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      },
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "strobe_light": {
     "consumption": 0,
     "inputs": [
-      "Toggle",
-      "Turn On",
-      "Turn Off"
+      {
+        "name": "Toggle",
+        "kind": "Electric"
+      },
+      {
+        "name": "Turn On",
+        "kind": "Electric"
+      },
+      {
+        "name": "Turn Off",
+        "kind": "Electric"
+      }
     ],
     "outputs": []
   },
   "switch": {
     "consumption": 0,
     "inputs": [
-      "Power In",
-      "Switch On",
-      "Switch Off"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Switch On",
+        "kind": "Electric"
+      },
+      {
+        "name": "Switch Off",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "table_lamp": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "telephone": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Call Passthrough"
+      {
+        "name": "Call Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "tesla_coil": {
     "consumption": 25,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": []
   },
@@ -738,95 +1377,161 @@
     "consumption": 0,
     "inputs": [],
     "outputs": [
-      "Power Output 1",
-      "Power Output 2",
-      "Power Output 3"
+      {
+        "name": "Power Output 1",
+        "kind": "Electric"
+      },
+      {
+        "name": "Power Output 2",
+        "kind": "Electric"
+      },
+      {
+        "name": "Power Output 3",
+        "kind": "Electric"
+      }
     ]
   },
   "timer": {
     "consumption": 0,
     "inputs": [
-      "Power In",
-      "Toggle On"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      },
+      {
+        "name": "Toggle On",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "tripod_spot_light": {
     "consumption": 5,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "twitch_neon_sign": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "vending_machine": {
     "consumption": 5,
     "inputs": [
-      "[Fridge] Power In"
+      {
+        "name": "[Fridge] Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": []
   },
   "wall_cabinet": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "water_pump": {
     "consumption": 5,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Water Output"
+      {
+        "name": "Water Output",
+        "kind": "Fluidic"
+      }
     ]
   },
   "water_wheel": {
     "consumption": 1,
     "inputs": [],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "weapon_rack": {
     "consumption": 1,
     "inputs": [
-      "Power In"
+      {
+        "name": "Power In",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Passthrough"
+      {
+        "name": "Passthrough",
+        "kind": "Electric"
+      }
     ]
   },
   "wind_turbine": {
     "consumption": 0,
     "inputs": [],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   },
   "xor_switch": {
     "consumption": 0,
     "inputs": [
-      "Input A",
-      "Input B"
+      {
+        "name": "Input A",
+        "kind": "Electric"
+      },
+      {
+        "name": "Input B",
+        "kind": "Electric"
+      }
     ],
     "outputs": [
-      "Power Out"
+      {
+        "name": "Power Out",
+        "kind": "Electric"
+      }
     ]
   }
 }
