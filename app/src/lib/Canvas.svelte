@@ -103,6 +103,7 @@
         defaultEdgeOptions={{ type: 'power' }}
         isValidConnection={(c) => editor.canConnect(c)}
         deleteKey={['Backspace', 'Delete']}
+        minZoom={0.05}
         snapGrid={[12, 12]}
         forceColorMode={settings.colours}
         onnodedragstop={() => editor.checkpoint()}
