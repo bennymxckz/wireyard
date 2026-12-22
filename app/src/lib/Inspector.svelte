@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { isToggle } from './catalog';
+    import { initialValue, isToggle } from './catalog';
     import { editor } from './editor.svelte';
     import PartIcon from './PartIcon.svelte';
     import { power } from './power.svelte';
@@ -41,7 +41,7 @@
             <section>
                 <h4>Settings</h4>
                 {#each Object.entries(spec.params) as [name, param] (name)}
-                    {@const value = node.data.params[name]}
+                    {@const value = node.data.params[name] ?? initialValue(param)}
                     <div class="field">
                         <span>{name}</span>
                         {#if param.choices?.length}
