@@ -12,8 +12,8 @@
 | [v0.1](https://github.com/bennymxckz/wireyard/milestone/1) | Desktop preview | ![v0.1 progress](https://img.shields.io/github/milestones/progress/bennymxckz/wireyard/1?label=) | Done |
 | [v0.2](https://github.com/bennymxckz/wireyard/milestone/2) | Engine breadth | ![v0.2 progress](https://img.shields.io/github/milestones/progress/bennymxckz/wireyard/2?label=) | Done |
 | [v0.3](https://github.com/bennymxckz/wireyard/milestone/3) | MCP and build guide | ![v0.3 progress](https://img.shields.io/github/milestones/progress/bennymxckz/wireyard/3?label=) | Done |
-| [v0.4](https://github.com/bennymxckz/wireyard/milestone/4) | Web and sharing | ![v0.4 progress](https://img.shields.io/github/milestones/progress/bennymxckz/wireyard/4?label=) | In progress |
-| [v1.0](https://github.com/bennymxckz/wireyard/milestone/5) | Stable |  | Planned |
+| [v0.4](https://github.com/bennymxckz/wireyard/milestone/4) | Web and sharing | ![v0.4 progress](https://img.shields.io/github/milestones/progress/bennymxckz/wireyard/4?label=) | Done |
+| [v1.0](https://github.com/bennymxckz/wireyard/milestone/5) | Stable | ![v1.0 progress](https://img.shields.io/github/milestones/progress/bennymxckz/wireyard/5?label=) | In progress |
 
 ## Releases
 
@@ -35,7 +35,7 @@ Wireyard in a browser, with links that open a circuit there. On a phone you can 
 
 ### v1.0: Stable
 
-A stable file format and MCP API, rules verified across two game patches, and signed Windows builds.
+Rules tested against recordings of the real game, and tested again after two game updates. A stable file format and MCP API, and signed Windows builds.
 
 ## Later
 
