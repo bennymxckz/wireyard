@@ -1,11 +1,9 @@
-<h1>
-  <picture>
-    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset=".github/images/header-dark-still.webp">
-    <source media="(prefers-reduced-motion: reduce)" srcset=".github/images/header-light-still.webp">
-    <source media="(prefers-color-scheme: dark)" srcset=".github/images/header-dark.webp">
-    <img alt="Wireyard: plan your Rust electricity before you spend the scrap" src=".github/images/header-light.webp">
-  </picture>
-</h1>
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset=".github/images/header-dark-still.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset=".github/images/header-light-still.webp">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/images/header-dark.webp">
+  <img alt="Wireyard: plan your Rust electricity before you spend the scrap" src=".github/images/header-light.webp">
+</picture>
 
 Build a circuit, watch where every rW goes, and find out whether it works before you build it in
 game. Wireyard follows the current rules of [Rust](https://rust.facepunch.com/), tick by tick.
