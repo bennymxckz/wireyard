@@ -1,0 +1,52 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Usage 2"
+wires = [
+    "b1.out -> flasher_light.in",
+    "b2.out -> siren_light.in",
+    "b3.out -> industrial_light.in",
+    "b4.out -> fluorescent_light.in",
+    "b5.out -> table_lamp.in",
+    "b6.out -> ceiling_light.in",
+    "b7.out -> ceiling_fluorescent.in",
+    "b8.out -> neon_sign_small.in",
+    "b9.out -> chandelier.in",
+    "b10.out -> neon_sign_medium.in",
+    "b11.out -> neon_sign_medium_animated.in",
+    "b12.out -> neon_sign_large.in",
+    "b13.out -> neon_sign_large_animated.in",
+    "b14.out -> deluxe_christmas_lights.in",
+    "b15.out -> fairy_lights.in",
+]
+
+[parts]
+b1 = { type = "medium_battery", charge = 100 }
+b10 = { type = "medium_battery", charge = 100 }
+b11 = { type = "medium_battery", charge = 100 }
+b12 = { type = "medium_battery", charge = 100 }
+b13 = { type = "medium_battery", charge = 100 }
+b14 = { type = "medium_battery", charge = 100 }
+b15 = { type = "medium_battery", charge = 100 }
+b2 = { type = "medium_battery", charge = 100 }
+b3 = { type = "medium_battery", charge = 100 }
+b4 = { type = "medium_battery", charge = 100 }
+b5 = { type = "medium_battery", charge = 100 }
+b6 = { type = "medium_battery", charge = 100 }
+b7 = { type = "medium_battery", charge = 100 }
+b8 = { type = "medium_battery", charge = 100 }
+b9 = { type = "medium_battery", charge = 100 }
+ceiling_fluorescent = { type = "ceiling_fluorescent" }
+ceiling_light = { type = "ceiling_light" }
+chandelier = { type = "chandelier" }
+deluxe_christmas_lights = { type = "deluxe_christmas_lights" }
+fairy_lights = { type = "fairy_lights" }
+flasher_light = { type = "flasher_light" }
+fluorescent_light = { type = "fluorescent_light" }
+industrial_light = { type = "industrial_light" }
+neon_sign_large = { type = "neon_sign_large" }
+neon_sign_large_animated = { type = "neon_sign_large_animated" }
+neon_sign_medium = { type = "neon_sign_medium" }
+neon_sign_medium_animated = { type = "neon_sign_medium_animated" }
+neon_sign_small = { type = "neon_sign_small" }
+siren_light = { type = "siren_light" }
+table_lamp = { type = "table_lamp" }

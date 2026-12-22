@@ -1,0 +1,25 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Machines at work"
+wires = [
+    "b1.out -> electric_furnace.in",
+    "b2.out -> industrial_conveyor.in",
+    "b3.out -> industrial_crafter.in",
+    "b4.out -> boom_box.in",
+    "b5.out -> computer_station.in",
+    "b6.out -> storage_adaptor.in",
+]
+
+[parts]
+b1 = { type = "medium_battery", charge = 100 }
+b2 = { type = "medium_battery", charge = 100 }
+b3 = { type = "medium_battery", charge = 100 }
+b4 = { type = "medium_battery", charge = 100 }
+b5 = { type = "medium_battery", charge = 100 }
+b6 = { type = "medium_battery", charge = 100 }
+boom_box = { type = "boom_box", running = 1 }
+computer_station = { type = "computer_station", running = 1 }
+electric_furnace = { type = "electric_furnace" }
+industrial_conveyor = { type = "industrial_conveyor", running = 1 }
+industrial_crafter = { type = "industrial_crafter", running = 1 }
+storage_adaptor = { type = "storage_adaptor" }

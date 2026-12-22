@@ -1,0 +1,4 @@
+name = "The Fully Charged output stays on until the battery drops well below full"
+circuit = "battery-full-output.wyc"
+duration = 20.0
+tolerance = 1.5

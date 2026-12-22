@@ -1,0 +1,13 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Large batteries"
+wires = [
+    "gen1.out1 -> medium.in",
+    "gen2.out1 -> large.in",
+]
+
+[parts]
+gen1 = { type = "test_generator", output = 60 }
+gen2 = { type = "test_generator", output = 500 }
+large = { type = "large_battery", charge = 100 }
+medium = { type = "medium_battery", charge = 100 }

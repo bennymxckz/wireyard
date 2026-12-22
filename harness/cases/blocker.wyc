@@ -1,0 +1,14 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Blocker"
+wires = [
+    "gen.out1 -> blk.in",
+    "block.out1 -> blk.block",
+    "blk.out -> light.in",
+]
+
+[parts]
+block = { type = "test_generator", output = 0 }
+blk = { type = "blocker" }
+gen = { type = "test_generator", output = 10 }
+light = { type = "simple_light" }

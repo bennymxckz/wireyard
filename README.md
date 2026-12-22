@@ -94,8 +94,8 @@ What each release covers: [ROADMAP.md](ROADMAP.md).
 
 ## If the game disagrees
 
-The rules come from Facepunch's patch notes, community references and tests on a real server. If a
-part behaves differently in game, please
+Nearly every part is tested against recordings from a real Rust server. If a part behaves
+differently in game, please
 [report the mismatch](https://github.com/bennymxckz/wireyard/issues/new?template=rule_mismatch.yml).
 
 ## Contributing

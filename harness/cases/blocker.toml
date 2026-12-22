@@ -1,0 +1,11 @@
+name = "A blocker passes power unless its block input is powered"
+circuit = "blocker.wyc"
+duration = 6.5
+actions = [
+    { at = 0.5, part = "block", action = "output", value = 1 },
+    { at = 1.5, part = "block", action = "output", value = 0 },
+    { at = 2.5, part = "block", action = "output", value = 20 },
+    { at = 3.5, part = "gen", action = "output", value = 0 },
+    { at = 4.5, part = "block", action = "output", value = 0 },
+    { at = 5.5, part = "gen", action = "output", value = 3 },
+]

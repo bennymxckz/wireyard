@@ -13,6 +13,8 @@ namespace Oxide.Plugins
     public class WireyardHarness : RustPlugin
     {
         private const float Spacing = 1.5f;
+        private const float LaneWidth = 10f;
+        private const float Height = 100f;
 
         private readonly Dictionary<int, Run> runs = new Dictionary<int, Run>();
         private int nextRun = 1;
@@ -25,7 +27,7 @@ namespace Oxide.Plugins
             public List<ActionSpec> actions = new List<ActionSpec>();
             public float settle = 2f;
             public float duration = 5f;
-            public float[] origin;
+            public int lane;
         }
 
         private class EntitySpec
@@ -46,6 +48,8 @@ namespace Oxide.Plugins
             public int? fuel;
             public int? frequency;
             public string door;
+            public bool running;
+            public string parent;
         }
 
         private class WireSpec
@@ -86,6 +90,7 @@ namespace Oxide.Plugins
             public string error;
             public float responsetime = IOEntity.responsetime;
             public int targetFrameRate = Application.targetFrameRate;
+            public string game = Rust.Protocol.printable;
             public List<Sample> samples = new List<Sample>();
             public List<Event> events = new List<Event>();
         }
@@ -152,6 +157,7 @@ namespace Oxide.Plugins
                 return;
             }
 
+            timer.Once(script.settle / 2f, () => StartMachines(run));
             timer.Once(script.settle, () => Begin(run));
             arg.ReplyWith(JsonConvert.SerializeObject(new { run = id, status = "running" }));
         }
@@ -247,15 +253,15 @@ namespace Oxide.Plugins
         private void Build(Run run)
         {
             var script = run.script;
-            var origin = script.origin != null
-                ? new Vector3(script.origin[0], script.origin[1], script.origin[2])
-                : new Vector3(0f, TerrainMeta.HeightMap.GetHeight(Vector3.zero), 0f);
+            var origin = new Vector3(0f, Height, script.lane * LaneWidth);
 
             for (var i = 0; i < script.entities.Count; i++)
             {
                 var spec = script.entities[i];
                 var position = origin + new Vector3(i * Spacing, 0f, 0f);
-                var io = Spawn(run, spec.prefab, position) as IOEntity;
+                var entity = Spawn(run, spec.prefab, position);
+                // The furnace and the computer station keep their wires on a child.
+                var io = entity as IOEntity ?? entity.children.OfType<IOEntity>().FirstOrDefault();
                 if (io == null)
                     throw new Exception($"{spec.id}: {spec.prefab} is not an IO entity");
                 run.parts[spec.id] = io;
@@ -312,7 +318,7 @@ namespace Oxide.Plugins
             if (spec.amount.HasValue && io is ElectricalBranch branch)
                 branch.branchAmount = spec.amount.Value;
             if (spec.charge.HasValue && io is ElectricBattery battery)
-                battery.rustWattSeconds = spec.charge.Value * 60f;
+                Call(battery, "SetCharge", spec.charge.Value * 60f);
             if (spec.on.HasValue && io is ElectricSwitch electricSwitch)
                 electricSwitch.SetSwitch(spec.on.Value);
             if (spec.frequency.HasValue && io is RFBroadcaster broadcaster)
@@ -328,6 +334,8 @@ namespace Oxide.Plugins
                     fuelGenerator.inventory.AddItem(ItemManager.FindItemDefinition("lowgradefuel"), spec.fuel.Value);
                 fuelGenerator.SetGeneratorState(spec.on == true);
             }
+            if (io is FogMachine fogMachine)
+                fogMachine.inventory.AddItem(ItemManager.FindItemDefinition("lowgradefuel"), 100);
             if (spec.length.HasValue && io is TimerSwitch timerSwitch)
                 timerSwitch.timerLength = spec.length.Value;
             if (io is PowerCounter counter)
@@ -341,12 +349,31 @@ namespace Oxide.Plugins
                 }
                 counter.SetFlag(BaseEntity.Flags.Reserved2, spec.passthrough == 1);
             }
+            if (spec.parent != null)
+                io.SetParent(Spawn(run, spec.parent, position), worldPositionStays: true);
             if (spec.door != null && io is DoorManipulator manipulator)
             {
                 var door = Spawn(run, spec.door, position + new Vector3(0f, 0f, 0.5f)) as Door;
                 if (door == null)
                     throw new Exception($"{spec.id}: {spec.door} is not a door");
                 manipulator.targetDoor = door;
+            }
+        }
+
+        /// Sets the machines that should be working to work, which takes power.
+        private static void StartMachines(Run run)
+        {
+            foreach (var spec in run.script.entities.Where(e => e.running))
+            {
+                var io = run.parts[spec.id];
+                if (io is IndustrialConveyor conveyor) conveyor.SetSwitch(true);
+                if (io is IndustrialCrafter crafter) crafter.SetSwitch(true);
+                if (io is DeployableBoomBox boomBox) boomBox.BoxController.ServerTogglePlay(true);
+                if (io.GetParentEntity() is ComputerStation station)
+                {
+                    var player = Spawn(run, "player", io.transform.position) as BasePlayer;
+                    station.MountPlayer(player);
+                }
             }
         }
 
@@ -431,11 +458,11 @@ namespace Oxide.Plugins
             detector.MarkDirty();
         }
 
-        private static void Call(object target, string method)
+        private static void Call(object target, string method, params object[] args)
         {
             var info = target.GetType().GetMethod(method, BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance)
                 ?? throw new Exception($"{target.GetType().Name} has no {method}");
-            info.Invoke(target, null);
+            info.Invoke(target, args);
         }
 
         private void Finish(Run run)

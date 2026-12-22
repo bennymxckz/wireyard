@@ -19,7 +19,7 @@ behavior = "source"
 outputs = ["out1", "out2", "out3"]
 labels = { out1 = "Power Output 1", out2 = "Power Output 2", out3 = "Power Output 3" }
 params.output = { default = 100, min = 0 }
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 notes = "Creative and admin only. Each output gives the full amount."
 
@@ -34,7 +34,7 @@ labels = { start = "Force Start", stop = "Force Stop" }
 params.output = { default = 40, min = 40, max = 40 }
 params.fuel = { default = 100, min = 0, max = 500 }
 params.on = { default = 1, min = 0, max = 1 }
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "Gives 40 rW while running and burns one low grade fuel every 14.4 s, checked every 3 s; it stops at the first check after the last unit is used. Power changing to a value above 0 at `start` starts it if it has fuel, and at `stop` stops it. `fuel` is how much low grade it starts with."
 
@@ -78,7 +78,7 @@ outputs = ["out", "full"]
 labels = { out = "Power Output", full = "Fully Charged" }
 battery = { output = 15, capacity = 400 }
 params.charge = { default = 0, min = 0, max = 400 }
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 notes = "Charge is in rW·min. Gives its full output while it holds charge and drains by what's in use downstream; charging keeps 80% of up to 60 rW in."
 
@@ -91,7 +91,7 @@ outputs = ["out", "full"]
 labels = { out = "Power Output", full = "Fully Charged" }
 battery = { output = 50, capacity = 9000 }
 params.charge = { default = 0, min = 0, max = 9000 }
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 notes = "Charge is in rW·min. Gives its full output while it holds charge and drains by what's in use downstream; charging keeps 80% of up to 200 rW in."
 
@@ -104,7 +104,7 @@ outputs = ["out", "full"]
 labels = { out = "Power Output", full = "Fully Charged" }
 battery = { output = 100, capacity = 24000 }
 params.charge = { default = 0, min = 0, max = 24000 }
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 notes = "Charge is in rW·min. Gives its full output while it holds charge and drains by what's in use downstream; charging keeps 80% of up to 400 rW in."
 
@@ -117,7 +117,7 @@ behavior = "splitter"
 inputs = ["in"]
 outputs = ["out1", "out2", "out3"]
 labels = { out1 = "Power Out 1", out2 = "Power Out 2", out3 = "Power Out 3" }
-confidence = "sourced"
+confidence = "verified"
 source = "https://rust.facepunch.com/news/waves-of-change"
 notes = "Splits evenly across connected outputs; the remainder goes to the earliest ones."
 
@@ -129,7 +129,7 @@ inputs = ["in"]
 outputs = ["out", "branch"]
 labels = { branch = "Branch Out" }
 params.amount = { default = 2, min = 1, max = 10000000, instruction = "Set to {}" }
-confidence = "sourced"
+confidence = "verified"
 source = "https://www.rustafied.com/updates/2024/4/11/fixes-and-forward-progress"
 notes = "Takes off `amount` even when nothing is wired to `branch`, and that power is lost. Measured on a local server."
 
@@ -140,7 +140,7 @@ behavior = "combiner"
 inputs = ["in1", "in2"]
 outputs = ["out"]
 labels = { in1 = "Root Power 1", in2 = "Root Power 2", out = "Combined Power Out" }
-confidence = "sourced"
+confidence = "verified"
 source = "https://rust.facepunch.com/news/waves-of-change"
 
 # Logic
@@ -154,7 +154,7 @@ controls = ["on", "off"]
 outputs = ["out"]
 labels = { on = "Switch On", off = "Switch Off" }
 params.on = { default = 0, min = 0, max = 1 }
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 notes = "Toggled by hand in game; `on` is the position it starts in. Power arriving at the on or off input flips it."
 
@@ -167,7 +167,7 @@ controls = ["on", "off"]
 outputs = ["out"]
 labels = { on = "Switch On", off = "Switch Off" }
 params.on = { default = 0, min = 0, max = 1 }
-confidence = "sourced"
+confidence = "verified"
 source = "https://wiki.facepunch.com/rust/item/smart.switch"
 notes = "Works like the switch, and can also be flipped from the Rust+ app. The 0.5 s it stays busy after a change is not modeled."
 
@@ -179,7 +179,7 @@ inputs = ["in", "block"]
 controls = ["block"]
 outputs = ["out"]
 labels = { block = "Block Passthrough" }
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 notes = "Rust has no NOT gate; a blocker with constant power into `in` does the same job."
 
@@ -192,7 +192,7 @@ controls = ["trigger"]
 outputs = ["out"]
 labels = { trigger = "Toggle On" }
 params.length = { default = 10, min = 1, max = 3600, instruction = "Set to {} seconds" }
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "While `in` has power, power changing to a value above 0 at `trigger` sends `in` to `out` for `length` seconds. Triggering it again while it runs does nothing, and losing power stops it."
 
@@ -206,7 +206,7 @@ outputs = ["out"]
 labels = { increment = "Increment Counter", decrement = "Decrement Counter", reset = "Clear Counter", out = "Passthrough" }
 params.target = { default = 10, min = 0, max = 999, instruction = "Set the target to {}" }
 params.passthrough = { default = 0, min = 0, max = 1, instruction = "Turn on passthrough" }
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "Counts up when power changes to a value above 0 at `increment`, down at `decrement`, and back to 0 at `reset`, between 0 and 999. Sends `in` to `out` once the count reaches `target`. With `passthrough` set, it always sends `in` on and stops counting."
 
@@ -218,7 +218,7 @@ inputs = ["in", "roll", "reset"]
 controls = ["roll", "reset"]
 outputs = ["out"]
 labels = { roll = "Set", reset = "Reset" }
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "Power changing to a value above 0 at `roll` turns it on or off at even odds; at `reset` it turns it off. While on it passes `in` to `out`. Wireyard seeds the rolls from the part id, so a circuit rolls the same way every run."
 
@@ -229,7 +229,7 @@ behavior = "and"
 inputs = ["a", "b"]
 outputs = ["out"]
 labels = { a = "Input A", b = "Input B" }
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 notes = "Outputs the larger input, not the sum, while both inputs have power."
 
@@ -240,7 +240,7 @@ behavior = "or"
 inputs = ["a", "b"]
 outputs = ["out"]
 labels = { a = "Input A", b = "Input B" }
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 notes = "Outputs the larger input, not the sum."
 
@@ -251,7 +251,7 @@ behavior = "xor"
 inputs = ["a", "b"]
 outputs = ["out"]
 labels = { a = "Input A", b = "Input B" }
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 notes = "Passes whichever input has power while exactly one does."
 
@@ -263,7 +263,7 @@ inputs = ["in", "set", "reset", "toggle"]
 controls = ["set", "reset", "toggle"]
 outputs = ["out", "inv"]
 labels = { set = "Set", reset = "Reset", toggle = "Toggle", out = "Output", inv = "Inverted Output" }
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 notes = "Starts reset. Sends `in` to `out` while set and to `inv` while reset. `reset` does nothing while `set` has power."
 
@@ -288,7 +288,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.flasher_light]
@@ -299,7 +299,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.siren_light]
@@ -310,7 +310,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.industrial_light]
@@ -321,7 +321,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.fluorescent_light]
@@ -332,7 +332,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.table_lamp]
@@ -343,7 +343,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.ceiling_light]
@@ -354,7 +354,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 2
-confidence = "sourced"
+confidence = "verified"
 source = "https://rust.facepunch.com/news/waves-of-change"
 
 [parts.ceiling_fluorescent]
@@ -365,7 +365,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 2
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.neon_sign_small]
@@ -376,7 +376,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 2
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.chandelier]
@@ -387,7 +387,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 4
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.neon_sign_medium]
@@ -398,7 +398,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 4
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.neon_sign_medium_animated]
@@ -409,7 +409,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 5
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.neon_sign_large]
@@ -420,7 +420,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { in = "Electric Input", out = "Passthrough" }
 consumption = 6
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.neon_sign_large_animated]
@@ -431,7 +431,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 7
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.deluxe_christmas_lights]
@@ -442,7 +442,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 5
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.fairy_lights]
@@ -453,7 +453,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 5
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.spot_light]
@@ -464,7 +464,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 5
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.search_light]
@@ -475,7 +475,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 10
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 notes = "Pulsing it faster than once a second damages it."
 
@@ -485,7 +485,7 @@ category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
 consumption = 2
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 notes = "It has no passthrough."
 
@@ -497,7 +497,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 3
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.electric_furnace]
@@ -506,7 +506,7 @@ category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
 consumption = 3
-confidence = "sourced"
+confidence = "verified"
 source = "https://wiki.facepunch.com/rust/item/electric.furnace"
 notes = "Drains a battery whether or not it is smelting."
 
@@ -516,7 +516,7 @@ category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
 consumption = 3
-confidence = "sourced"
+confidence = "verified"
 source = "https://wiki.facepunch.com/rust/item/cctv.camera"
 
 [parts.ptz_cctv_camera]
@@ -525,7 +525,7 @@ category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
 consumption = 3
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.computer_station]
@@ -535,7 +535,7 @@ behavior = "consumer"
 inputs = ["in"]
 consumption = 5
 params.running = { default = 1, min = 0, max = 1 }
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 notes = "Only drains a battery while someone sits at it, which `running` stands in for."
 
@@ -545,7 +545,7 @@ category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 notes = "It has no passthrough."
 
@@ -556,7 +556,7 @@ behavior = "consumer"
 inputs = ["in"]
 outputs = ["out"]
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.door_controller]
@@ -568,7 +568,7 @@ controls = ["open", "close"]
 outputs = ["out"]
 labels = { open = "Open", close = "Close", out = "Passthrough" }
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://wiki.facepunch.com/rust/item/electric.doorcontroller"
 notes = "Opens or closes when `open` or `close` changes to a value above 0, while powered. Power arriving opens the door unless `close` has power; losing power closes it unless `open` has power. Door travel time is not modeled."
 
@@ -578,7 +578,7 @@ category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
 consumption = 5
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 notes = "One powered floor runs the whole shaft."
 
@@ -588,7 +588,7 @@ category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
 consumption = 5
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.powered_water_purifier]
@@ -597,7 +597,7 @@ category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
 consumption = 5
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 
 [parts.industrial_conveyor]
@@ -609,7 +609,7 @@ outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 1
 params.running = { default = 1, min = 0, max = 1 }
-confidence = "sourced"
+confidence = "verified"
 source = "https://rustrician.io/handbook/"
 notes = "Only drains a battery while it is turned on, which `running` stands in for."
 
@@ -620,7 +620,7 @@ behavior = "consumer"
 inputs = ["in"]
 consumption = 1
 params.running = { default = 1, min = 0, max = 1 }
-confidence = "sourced"
+confidence = "verified"
 source = "https://rust.facepunch.com/news/waves-of-change"
 notes = "Only drains a battery while it is turned on, which `running` stands in for. It has no passthrough."
 
@@ -716,7 +716,7 @@ labels = { target = "Has Target", low_ammo = "Low Ammo", no_ammo = "No Ammo" }
 consumption = 10
 params.target = { default = 0, min = 0, max = 1 }
 params.ammo = { default = 100, min = 0, max = 10000 }
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "Comes online 2 s after it gets 10 rW and goes offline at once without it. Each output gives 1 rW, but only when `in` is above 10: `target` while online with a target, `low_ammo` at 50 rounds or fewer, including none, and `no_ammo` with none. `target` and `ammo` stand in for what happens in game. The startup and the empty-turret outputs were measured on a local server."
 
@@ -731,7 +731,7 @@ labels = { mode = "Invert Mode", target = "Has Target", low_ammo = "Low Ammo", n
 consumption = 25
 params.target = { default = 0, min = 0, max = 1 }
 params.ammo = { default = 100, min = 0, max = 10000 }
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "Like the auto turret, but uses 25 rW and needs no startup, `low_ammo` gives its signal only below 5 rounds and not when empty, and `out` passes on what is left of `in` after the 25 rW. Power at `mode` switches between targeting all aircraft and only hostile ones, which Wireyard doesn't model."
 
@@ -742,7 +742,7 @@ behavior = "seismic"
 inputs = ["in"]
 outputs = ["out"]
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "While powered, a vibration sends its level to `out`, not the input power, until 3 s after the last one; a stronger vibration raises the level. Losing power clears it. Shake it with a press; `level` sets what caused it. Levels were read from the prefabs on a local server; the 3 s hold was measured there."
 
@@ -763,7 +763,7 @@ behavior = "detector"
 inputs = ["in"]
 outputs = ["out"]
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "While it detects something in its beam and has at least 1 rW, sends all of `in` to `out`. Turn detection on and off by hand. Checked on a local server."
 
@@ -775,7 +775,7 @@ inputs = ["in"]
 outputs = ["out"]
 consumption = 1
 params.players = { default = 1, min = 1, max = 100 }
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "While it detects players, sends 1 rW per player to `out`, up to what is left of `in` after its 1 rW. `players` sets how many it sees. Which players count depends on its settings in game. Checked on a local server."
 
@@ -785,7 +785,7 @@ category = "logic"
 behavior = "pressure_pad"
 inputs = ["in"]
 outputs = ["out"]
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "While stood on, sends `in` to `out`, and at least 1 rW for the first 0.5 s even with nothing on `in`. Costs nothing. Checked on a local server."
 
@@ -797,7 +797,7 @@ inputs = ["in"]
 outputs = ["out", "passthrough"]
 labels = { passthrough = "Passthrough" }
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "Uses 1 rW and passes the rest to `passthrough`. When what is in the container it sits on changes, `out` gives 1 rW of that for 0.5 s. Checked on a local server."
 
@@ -810,7 +810,7 @@ controls = ["reset", "lower"]
 outputs = ["out"]
 labels = { reset = "Reset", lower = "Lower" }
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "While lowered, sends what is left of `in` after its 1 rW to `out`. Knocked down, it gives 1 rW for 0.5 s even without power and stands back up after 6 s. Power arriving at `reset` stands it up and at `lower` lowers it, but not within 1 s of its last move, or 0.25 s while `reset` has power. Knocking down and standing up were checked on a local server."
 
@@ -821,7 +821,7 @@ behavior = "clock"
 inputs = ["in"]
 outputs = ["out"]
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://wiki.rustclash.com/item/digital-clock"
 notes = "When one of its alarms goes off, rings for 5 s and passes on what is left of `in` after its 1 rW while it does. Set an alarm off by hand; game time isn't modeled. The ring was checked on a local server."
 
@@ -832,7 +832,7 @@ behavior = "broadcaster"
 inputs = ["in"]
 consumption = 1
 params.frequency = { default = 1, min = 1, max = 9999, instruction = "Set the frequency to {}" }
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "Broadcasts on `frequency` while `in` has any power. Every receiver on that frequency hears it, whatever the distance. Checked on a local server; the 1 s minimum broadcast in older game code no longer applies."
 
@@ -844,7 +844,7 @@ inputs = ["in"]
 outputs = ["out"]
 consumption = 1
 params.frequency = { default = 1, min = 1, max = 9999, instruction = "Set the frequency to {}" }
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "While something broadcasts on its `frequency`, passes on what is left of `in` after its 1 rW. Checked on a local server."
 
@@ -856,7 +856,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 5
-confidence = "sourced"
+confidence = "verified"
 source = "https://wiki.rustclash.com/item/bulb-string-lights"
 notes = "Draw and slots read from a local server."
 
@@ -868,7 +868,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 5
-confidence = "sourced"
+confidence = "verified"
 source = "https://wiki.rustclash.com/item/tripod-spot-light"
 notes = "Draw and slots read from a local server."
 
@@ -880,7 +880,7 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://wiki.rustclash.com/item/twitch-rivals-neon-sign"
 notes = "Draw and slots read from a local server."
 
@@ -891,7 +891,7 @@ behavior = "consumer"
 inputs = ["in"]
 labels = { in = "Power/Audio In" }
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://wiki.rustclash.com/item/laser-light"
 notes = "Draw and slots read from a local server. Its other output carries audio, not power."
 
@@ -902,7 +902,7 @@ behavior = "consumer"
 inputs = ["in"]
 labels = { in = "Power/Audio In" }
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://wiki.rustclash.com/item/sound-light"
 notes = "Draw and slots read from a local server. Its other output carries audio, not power."
 
@@ -913,7 +913,7 @@ behavior = "consumer"
 inputs = ["in"]
 consumption = 10
 params.running = { default = 1, min = 0, max = 1 }
-confidence = "sourced"
+confidence = "verified"
 source = "https://wiki.rustclash.com/item/boom-box"
 notes = "Only drains a battery while it plays, which `running` stands in for. Its Toggle Play input and audio output carry no power and are not modeled."
 
@@ -924,7 +924,7 @@ behavior = "consumer"
 inputs = ["in"]
 labels = { in = "Power/Audio In" }
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://wiki.rustclash.com/item/connected-speaker"
 notes = "Draw and slots read from a local server. Its other output carries audio, not power."
 
@@ -934,7 +934,7 @@ category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://wiki.rustclash.com/item/telephone"
 notes = "Draw and slots read from a local server. Its other output passes calls, not power."
 
@@ -944,7 +944,7 @@ category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
 consumption = 5
-confidence = "sourced"
+confidence = "verified"
 source = "https://wiki.rustclash.com/item/microphone-stand"
 notes = "Draw and slots read from a local server. Its other output carries audio, not power."
 
@@ -954,7 +954,7 @@ category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
 consumption = 25
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "Draws up to 25 rW, and does more damage the more it gets, up to 35 per second. In game it works with less than 25; Wireyard only turns it on at 25."
 
@@ -964,7 +964,7 @@ category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
 consumption = 8
-confidence = "sourced"
+confidence = "verified"
 source = "https://wiki.rustclash.com/item/hopper"
 notes = "Draw and slots read from a local server. Its industrial slots are not modeled."
 
@@ -975,7 +975,7 @@ behavior = "toggled"
 inputs = ["in", "on", "off"]
 controls = ["on", "off"]
 labels = { in = "Toggle", on = "Turn On", off = "Turn Off" }
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "Uses no power. On while `in` has power, and when power arrives at `on`; off when `in` loses power, and when power arrives at `off`. It wears out while on."
 
@@ -986,7 +986,7 @@ behavior = "toggled"
 inputs = ["in", "on", "off"]
 controls = ["on", "off"]
 labels = { in = "Toggle", on = "Turn On", off = "Turn Off" }
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "Uses no power. Switches like the strobe light, but only starts with fuel in it, which Wireyard doesn't check."
 
@@ -997,7 +997,7 @@ behavior = "toggled"
 inputs = ["in", "on", "off"]
 controls = ["on", "off"]
 labels = { in = "Toggle", on = "Turn On", off = "Turn Off" }
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "Uses no power. Switches like the strobe light, but only starts with fuel in it, which Wireyard doesn't check."
 
@@ -1009,6 +1009,6 @@ inputs = ["in1", "in2", "in3", "in4"]
 outputs = ["out1", "out2", "out3", "out4"]
 labels = { in1 = "Tunnel 1 In", in2 = "Tunnel 2 In", in3 = "Tunnel 3 In", in4 = "Tunnel 4 In", out1 = "Tunnel 1 Out", out2 = "Tunnel 2 Out", out3 = "Tunnel 3 Out", out4 = "Tunnel 4 Out" }
 consumption = 1
-confidence = "sourced"
+confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
 notes = "Takes four wires through a wall: each output carries what its input gets, with nothing taken off, though a battery sees it use 1 rW."

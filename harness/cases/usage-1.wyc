@@ -1,0 +1,52 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Usage 1"
+wires = [
+    "b1.out -> small_generator.start",
+    "b2.out -> splitter.in",
+    "b3.out -> branch.in",
+    "b4.out -> root_combiner.in1",
+    "b5.out -> switch.in",
+    "b6.out -> blocker.in",
+    "b7.out -> timer.in",
+    "b8.out -> counter.in",
+    "b9.out -> rand_switch.in",
+    "b10.out -> and_switch.a",
+    "b11.out -> or_switch.a",
+    "b12.out -> xor_switch.a",
+    "b13.out -> memory_cell.in",
+    "b14.out -> button.in",
+    "b15.out -> simple_light.in",
+]
+
+[parts]
+and_switch = { type = "and_switch" }
+b1 = { type = "medium_battery", charge = 100 }
+b10 = { type = "medium_battery", charge = 100 }
+b11 = { type = "medium_battery", charge = 100 }
+b12 = { type = "medium_battery", charge = 100 }
+b13 = { type = "medium_battery", charge = 100 }
+b14 = { type = "medium_battery", charge = 100 }
+b15 = { type = "medium_battery", charge = 100 }
+b2 = { type = "medium_battery", charge = 100 }
+b3 = { type = "medium_battery", charge = 100 }
+b4 = { type = "medium_battery", charge = 100 }
+b5 = { type = "medium_battery", charge = 100 }
+b6 = { type = "medium_battery", charge = 100 }
+b7 = { type = "medium_battery", charge = 100 }
+b8 = { type = "medium_battery", charge = 100 }
+b9 = { type = "medium_battery", charge = 100 }
+blocker = { type = "blocker" }
+branch = { type = "branch" }
+button = { type = "button" }
+counter = { type = "counter" }
+memory_cell = { type = "memory_cell" }
+or_switch = { type = "or_switch" }
+rand_switch = { type = "rand_switch" }
+root_combiner = { type = "root_combiner" }
+simple_light = { type = "simple_light" }
+small_generator = { type = "small_generator" }
+splitter = { type = "splitter" }
+switch = { type = "switch" }
+timer = { type = "timer" }
+xor_switch = { type = "xor_switch" }

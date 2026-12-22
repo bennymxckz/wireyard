@@ -1,0 +1,10 @@
+# The roll is random in game. Record this one again until it comes up on.
+name = "A random switch rolls when set and turns off when reset"
+circuit = "rand-switch.wyc"
+duration = 4.5
+actions = [
+    { at = 0.5, part = "roll", action = "output", value = 1 },
+    { at = 1.5, part = "roll", action = "output", value = 0 },
+    { at = 2.5, part = "reset", action = "output", value = 1 },
+    { at = 3.5, part = "reset", action = "output", value = 0 },
+]

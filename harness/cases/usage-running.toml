@@ -1,0 +1,4 @@
+name = "What a machine drains from a battery while it works"
+circuit = "usage-running.wyc"
+duration = 8.0
+tolerance = 2.5

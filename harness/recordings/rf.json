@@ -1,0 +1,14 @@
+{"status":"done","responsetime":0.1,"targetFrameRate":100,"game":"2638.291.1","samples":[
+{"t":0.0,"frame":198325,"values":{"b.out":0,"b:on":0,"b:powered":0,"gen.out1":10,"gen.out2":10,"gen.out3":10,"gen:on":0,"gen:powered":0,"near.in":10,"near.out":0,"near:on":0,"near:powered":1,"other.in":10,"other.out":0,"other:on":0,"other:powered":1,"sw.in":10,"sw.out":0,"sw:on":0,"sw:powered":1,"tx.in":0,"tx2.in":0,"tx2:on":0,"tx2:powered":0,"tx:on":0,"tx:powered":0}},
+{"t":0.5007324,"frame":198375,"values":{"sw.out":10,"sw:on":1,"tx.in":10}},
+{"t":0.5205078,"frame":198377,"values":{"near.out":9,"near:on":1,"tx:powered":1}},
+{"t":3.00195313,"frame":198624,"values":{"sw.out":0,"sw:on":0,"tx.in":0}},
+{"t":3.01367188,"frame":198625,"values":{"near.out":0,"near:on":0,"tx:powered":0}},
+{"t":4.00305176,"frame":198724,"values":{"b.out":2,"b:on":1,"tx2.in":2}},
+{"t":4.01782227,"frame":198725,"values":{"other.out":9,"other:on":1,"tx2:powered":1}},
+{"t":4.51477051,"frame":198775,"values":{"b.out":0,"tx2.in":0}},
+{"t":4.52502441,"frame":198776,"values":{"other.out":0,"other:on":0,"tx2:powered":0}},
+{"t":5.01647949,"frame":198825,"values":{"b:on":0}}],"events":[
+{"t":0.5007324,"frame":198375,"part":"sw","action":"switch","value":1},
+{"t":3.001831,"frame":198624,"part":"sw","action":"switch","value":0},
+{"t":4.00268555,"frame":198724,"part":"b","action":"press","value":0}]}

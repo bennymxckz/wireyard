@@ -1,0 +1,73 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Usage through other parts"
+wires = [
+    "b1.out -> tunnel.in1",
+    "tunnel.out1 -> l1.in",
+    "g.out1 -> tunnel.in2",
+    "tunnel.out2 -> l2.in",
+    "b2.out -> or.a",
+    "g2.out1 -> or.b",
+    "or.out -> l3.in",
+    "b3.out -> and.a",
+    "g.out2 -> and.b",
+    "and.out -> l4.in",
+    "b4.out -> xor.a",
+    "g.out3 -> xor.b",
+    "xor.out -> l5.in",
+    "b5.out -> blk.in",
+    "g2.out2 -> blk.block",
+    "blk.out -> l6.in",
+    "b6.out -> cell.in",
+    "cell.out -> l7.in",
+    "cell.inv -> l8.in",
+    "b7.out -> comb.in1",
+    "b8.out -> comb.in2",
+    "comb.out -> l9.in",
+    "b9.out -> turret.in",
+    "turret.no_ammo -> l10.in",
+    "b10.out -> split.in",
+    "split.out1 -> small.in",
+    "small.out -> l11.in",
+    "split.out2 -> sw.in",
+    "sw.out -> l12.in",
+    "split.out3 -> l13.in",
+]
+
+[parts]
+and = { type = "and_switch" }
+b1 = { type = "medium_battery", charge = 100 }
+b10 = { type = "medium_battery", charge = 100 }
+b2 = { type = "medium_battery", charge = 100 }
+b3 = { type = "medium_battery", charge = 100 }
+b4 = { type = "medium_battery", charge = 100 }
+b5 = { type = "medium_battery", charge = 100 }
+b6 = { type = "medium_battery", charge = 100 }
+b7 = { type = "medium_battery", charge = 100 }
+b8 = { type = "medium_battery", charge = 100 }
+b9 = { type = "medium_battery", charge = 100 }
+blk = { type = "blocker" }
+cell = { type = "memory_cell" }
+comb = { type = "root_combiner" }
+g = { type = "test_generator", output = 20 }
+g2 = { type = "test_generator", output = 60 }
+l1 = { type = "ceiling_light" }
+l10 = { type = "ceiling_light" }
+l11 = { type = "ceiling_light" }
+l12 = { type = "ceiling_light" }
+l13 = { type = "ceiling_light" }
+l2 = { type = "ceiling_light" }
+l3 = { type = "ceiling_light" }
+l4 = { type = "ceiling_light" }
+l5 = { type = "ceiling_light" }
+l6 = { type = "ceiling_light" }
+l7 = { type = "ceiling_light" }
+l8 = { type = "ceiling_light" }
+l9 = { type = "ceiling_light" }
+or = { type = "or_switch" }
+small = { type = "small_battery", charge = 10 }
+split = { type = "splitter" }
+sw = { type = "switch" }
+tunnel = { type = "cable_tunnel" }
+turret = { type = "auto_turret", ammo = 0 }
+xor = { type = "xor_switch" }

@@ -1,0 +1,52 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Usage 5"
+wires = [
+    "b1.out -> storage_monitor.in",
+    "b2.out -> reactive_target.in",
+    "b3.out -> digital_clock.in",
+    "b4.out -> rf_broadcaster.in",
+    "b5.out -> rf_receiver.in",
+    "b6.out -> bulb_string_lights.in",
+    "b7.out -> tripod_spot_light.in",
+    "b8.out -> twitch_neon_sign.in",
+    "b9.out -> laser_light.in",
+    "b10.out -> sound_light.in",
+    "b11.out -> boom_box.in",
+    "b12.out -> connected_speaker.in",
+    "b13.out -> telephone.in",
+    "b14.out -> microphone_stand.in",
+    "b15.out -> tesla_coil.in",
+]
+
+[parts]
+b1 = { type = "medium_battery", charge = 100 }
+b10 = { type = "medium_battery", charge = 100 }
+b11 = { type = "medium_battery", charge = 100 }
+b12 = { type = "medium_battery", charge = 100 }
+b13 = { type = "medium_battery", charge = 100 }
+b14 = { type = "medium_battery", charge = 100 }
+b15 = { type = "medium_battery", charge = 100 }
+b2 = { type = "medium_battery", charge = 100 }
+b3 = { type = "medium_battery", charge = 100 }
+b4 = { type = "medium_battery", charge = 100 }
+b5 = { type = "medium_battery", charge = 100 }
+b6 = { type = "medium_battery", charge = 100 }
+b7 = { type = "medium_battery", charge = 100 }
+b8 = { type = "medium_battery", charge = 100 }
+b9 = { type = "medium_battery", charge = 100 }
+boom_box = { type = "boom_box", running = 0 }
+bulb_string_lights = { type = "bulb_string_lights" }
+connected_speaker = { type = "connected_speaker" }
+digital_clock = { type = "digital_clock" }
+laser_light = { type = "laser_light" }
+microphone_stand = { type = "microphone_stand" }
+reactive_target = { type = "reactive_target" }
+rf_broadcaster = { type = "rf_broadcaster" }
+rf_receiver = { type = "rf_receiver" }
+sound_light = { type = "sound_light" }
+storage_monitor = { type = "storage_monitor" }
+telephone = { type = "telephone" }
+tesla_coil = { type = "tesla_coil" }
+tripod_spot_light = { type = "tripod_spot_light" }
+twitch_neon_sign = { type = "twitch_neon_sign" }

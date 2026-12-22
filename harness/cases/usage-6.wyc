@@ -1,0 +1,22 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Usage 6"
+wires = [
+    "b1.out -> hopper.in",
+    "b2.out -> strobe_light.in",
+    "b3.out -> snow_machine.in",
+    "b4.out -> fogger.in",
+    "b5.out -> cable_tunnel.in1",
+]
+
+[parts]
+b1 = { type = "medium_battery", charge = 100 }
+b2 = { type = "medium_battery", charge = 100 }
+b3 = { type = "medium_battery", charge = 100 }
+b4 = { type = "medium_battery", charge = 100 }
+b5 = { type = "medium_battery", charge = 100 }
+cable_tunnel = { type = "cable_tunnel" }
+fogger = { type = "fogger" }
+hopper = { type = "hopper" }
+snow_machine = { type = "snow_machine" }
+strobe_light = { type = "strobe_light" }
