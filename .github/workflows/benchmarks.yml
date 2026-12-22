@@ -35,5 +35,5 @@ jobs:
         env:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          git checkout --quiet "$HEAD"
+          git checkout --quiet --force "$HEAD"
           cargo bench -p wireyard-core --bench instructions -- --baseline=base --callgrind-limits='ir=10%'
