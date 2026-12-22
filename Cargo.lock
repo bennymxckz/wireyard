@@ -4520,8 +4520,10 @@ dependencies = [
 name = "wireyard-core"
 version = "0.2.0"
 dependencies = [
+ "base64 0.23.1",
  "divan",
  "gungraun",
+ "miniz_oxide 0.9.1",
  "schemars 1.2.3",
  "serde",
  "thiserror 2.0.21",
