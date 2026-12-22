@@ -1045,10 +1045,12 @@ dependencies = [
 name = "wireyard-fuzz"
 version = "0.0.0"
 dependencies = [
+ "base64",
  "bytes",
  "http",
  "http-body-util",
  "libfuzzer-sys",
+ "miniz_oxide",
  "tokio",
  "wireyard-core",
  "wireyard-mcp",
