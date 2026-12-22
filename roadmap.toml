@@ -3,8 +3,6 @@
 #
 # status is "done", "current" or "planned". note is optional and shows under the name.
 
-next = []
-
 [[release]]
 version = "0.1"
 name = "Desktop preview"
@@ -21,25 +19,17 @@ goal = "More parts (button, timer, counter, sensors, turrets, RF), auto-layout, 
 
 [[release]]
 version = "0.3"
-name = "MCP"
+name = "MCP and build guide"
 milestone = 3
-status = "current"
-note = "ready to release"
-goal = "An MCP server for designing and testing circuits. It can also change the circuit open in the desktop app while you watch."
+status = "done"
+goal = "An MCP server for designing and testing circuits, which can also change the circuit open in the app while you watch. A build guide with the steps for making a circuit in game. The app also tells you when a new version is out."
 
 [[release]]
 version = "0.4"
-name = "Build guide"
-milestone = 4
-status = "planned"
-goal = "Export a finished circuit as a guide for building it in game: the parts to bring, what to set on each one, and every wire. The app also tells you when a new version is out."
-
-[[release]]
-version = "0.5"
 name = "Web and sharing"
-milestone = 6
-status = "planned"
-goal = "A web version on GitHub Pages, with share links and codes."
+milestone = 4
+status = "current"
+goal = "Wireyard in a browser, with links that open a circuit there. On a phone you can run a circuit and follow its build guide."
 
 [[release]]
 version = "1.0"
@@ -47,3 +37,11 @@ name = "Stable"
 milestone = 5
 status = "planned"
 goal = "A stable file format and MCP API, rules verified across two game patches, and signed Windows builds."
+
+[[later]]
+name = "Industrial"
+goal = "Conveyors, storage and furnaces that move and smelt items, simulated together with the electricity that runs them."
+
+[[later]]
+name = "Fluids (maybe)"
+goal = "Pumps, pipes and tanks in the same simulation. This depends on how well water flow in the game can be predicted."
