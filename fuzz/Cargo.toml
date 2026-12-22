@@ -8,8 +8,13 @@ publish = false
 cargo-fuzz = true
 
 [dependencies]
+bytes = "1.12.2"
+http = "1.6.0"
+http-body-util = "0.1.5"
 libfuzzer-sys = "0.4.13"
+tokio = { version = "1.54.1", features = ["rt", "time"] }
 wireyard-core = { path = "../crates/wireyard-core" }
+wireyard-mcp = { path = "../crates/wireyard-mcp", features = ["live"] }
 
 [[bin]]
 name = "circuit_file"
@@ -28,6 +33,13 @@ bench = false
 [[bin]]
 name = "simulate"
 path = "fuzz_targets/simulate.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "live_request"
+path = "fuzz_targets/live_request.rs"
 test = false
 doc = false
 bench = false

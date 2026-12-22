@@ -71,7 +71,7 @@ app/               desktop editor: Svelte frontend
 crates/
   wireyard-core/   simulation engine: circuit model, rules, tick loop
 book/              user guide (mdBook)
-fuzz/              fuzz targets for the file and rules parsers and the engine
+fuzz/              fuzz targets for the file and rules parsers, the engine and live mode
 ```
 
 More crates (CLI, MCP server) will be added as they're built.

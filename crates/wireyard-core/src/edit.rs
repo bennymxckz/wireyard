@@ -3,17 +3,24 @@
 
 use std::collections::BTreeMap;
 
+use serde::{Deserialize, Serialize};
+
 use crate::catalog::Catalog;
 use crate::check::{Check, InvalidCheck};
 use crate::circuit::{Circuit, CircuitError, Port};
 
 /// One step. Ports are written `part.port`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+#[serde(tag = "do", rename_all = "snake_case")]
 pub enum Edit {
     Add {
+        /// A new id, without dots or spaces.
         id: String,
+        #[serde(rename = "type")]
         kind: String,
         /// Params left out use their defaults.
+        #[serde(default)]
         params: BTreeMap<String, i64>,
     },
     /// Removes a part with its wires and the checks on it.
