@@ -1,25 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="196" viewBox="0 0 840 196" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="112" viewBox="0 0 840 112" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" role="img">
 <title>Wireyard roadmap</title>
-<line x1="70" y1="36" x2="770" y2="36" stroke="#d1d9e0" stroke-width="2"/>
-<line x1="70" y1="36" x2="210" y2="36" stroke="#1a7f37" stroke-width="2"/>
-<circle cx="70" cy="36" r="10" fill="#1a7f37"/>
-<text x="70" y="74" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">v0.1</text>
-<text x="70" y="94" text-anchor="middle" font-size="13" fill="#1f2328">Desktop preview</text>
-<text x="70" y="112" text-anchor="middle" font-size="12" fill="#59636e">done</text>
-<circle cx="210" cy="36" r="9" fill="#ffffff" stroke="#9a6700" stroke-width="3"/>
-<text x="210" y="74" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">v0.2</text>
-<text x="210" y="94" text-anchor="middle" font-size="13" fill="#1f2328">Engine breadth</text>
-<text x="210" y="112" text-anchor="middle" font-size="12" fill="#59636e">in progress</text>
-<circle cx="350" cy="36" r="8" fill="#ffffff" stroke="#818b98" stroke-width="1.5"/>
-<text x="350" y="74" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">v0.3</text>
-<text x="350" y="94" text-anchor="middle" font-size="13" fill="#1f2328">CLI and MCP</text>
-<circle cx="490" cy="36" r="8" fill="#ffffff" stroke="#818b98" stroke-width="1.5"/>
-<text x="490" y="74" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">v0.4</text>
-<text x="490" y="94" text-anchor="middle" font-size="13" fill="#1f2328">Web and sharing</text>
-<circle cx="630" cy="36" r="8" fill="#ffffff" stroke="#818b98" stroke-width="1.5"/>
-<text x="630" y="74" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">v0.5</text>
-<text x="630" y="94" text-anchor="middle" font-size="13" fill="#1f2328">Live MCP</text>
-<circle cx="770" cy="36" r="8" fill="#ffffff" stroke="#818b98" stroke-width="1.5"/>
-<text x="770" y="74" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">v1.0</text>
-<text x="770" y="94" text-anchor="middle" font-size="13" fill="#1f2328">Stable</text>
+<line x1="350" y1="26" x2="770" y2="26" stroke="#a9a9b0" stroke-width="2.5" stroke-dasharray="5 6"/>
+<line x1="70" y1="26" x2="350" y2="26" stroke="#e39f1f" stroke-width="3"/>
+<circle cx="70" cy="26" r="9" fill="#e39f1f"/>
+<text x="70" y="64" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2328">v0.1</text>
+<text x="70" y="84" text-anchor="middle" font-size="13" fill="#59636e">Desktop preview</text>
+<text x="70" y="103" text-anchor="middle" font-size="12" fill="#9a5b00">done</text>
+<circle cx="210" cy="26" r="9" fill="#e39f1f"/>
+<text x="210" y="64" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2328">v0.2</text>
+<text x="210" y="84" text-anchor="middle" font-size="13" fill="#59636e">Engine breadth</text>
+<text x="210" y="103" text-anchor="middle" font-size="12" fill="#9a5b00">done</text>
+<circle cx="350" cy="26" r="7.5" fill="#ffffff" stroke="#e39f1f" stroke-width="4"/>
+<text x="350" y="64" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2328">v0.3</text>
+<text x="350" y="84" text-anchor="middle" font-size="13" fill="#59636e">CLI and MCP</text>
+<text x="350" y="103" text-anchor="middle" font-size="12" fill="#9a5b00">in progress</text>
+<circle cx="490" cy="26" r="7.5" fill="#ffffff" stroke="#a9a9b0" stroke-width="4"/>
+<text x="490" y="64" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2328">v0.4</text>
+<text x="490" y="84" text-anchor="middle" font-size="13" fill="#59636e">Web and sharing</text>
+<circle cx="630" cy="26" r="7.5" fill="#ffffff" stroke="#a9a9b0" stroke-width="4"/>
+<text x="630" y="64" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2328">v0.5</text>
+<text x="630" y="84" text-anchor="middle" font-size="13" fill="#59636e">Live MCP</text>
+<circle cx="770" cy="26" r="7.5" fill="#ffffff" stroke="#a9a9b0" stroke-width="4"/>
+<text x="770" y="64" text-anchor="middle" font-size="15" font-weight="600" fill="#1f2328">v1.0</text>
+<text x="770" y="84" text-anchor="middle" font-size="13" fill="#59636e">Stable</text>
 </svg>
