@@ -16,7 +16,7 @@ current rules, a node editor for desktop and the browser, and an
   plain-text `.wyc` files, with undo and redo.
 - **MCP server:** AI tools can look up parts, check circuits, simulate them over time and save
   them for the editor, or change the circuit you have open while you watch. See
-  [AI tools](book/src/mcp.md) to set it up.
+  [the guide](book/src/mcp.md) to set it up.
 
 There are no releases yet. To try it, build it from source as described in
 [CONTRIBUTING.md](CONTRIBUTING.md).

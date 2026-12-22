@@ -1,7 +1,9 @@
 <script lang="ts">
+    import AppearanceSettings from './AppearanceSettings.svelte';
     import Icon from './Icon.svelte';
-    import LiveSettings from './LiveSettings.svelte';
-    import { nodeStyles, settings, themes } from './settings.svelte';
+    import McpSettings from './McpSettings.svelte';
+    import { live } from './live.svelte';
+    import { settings, settingsPages } from './settings.svelte';
 
     let dialog: HTMLDialogElement;
 
@@ -13,68 +15,47 @@
 
 <dialog
     bind:this={dialog}
+    aria-labelledby="settings"
     onclose={() => (settings.open = false)}
     onclick={(e) => {
         if (e.target === dialog) settings.open = false;
     }}
 >
-    <header>
-        <h2>Settings</h2>
-        <button class="close" aria-label="Close" onclick={() => (settings.open = false)}>
-            <Icon name="close" />
-        </button>
-    </header>
-
-    <section>
-        <h3>Appearance</h3>
-        <fieldset>
-            <legend>Theme</legend>
-            <div class="options themes">
-                {#each themes as theme (theme.id)}
-                    <label class:chosen={settings.theme === theme.id}>
-                        <input
-                            type="radio"
-                            name="theme"
-                            value={theme.id}
-                            checked={settings.theme === theme.id}
-                            onchange={() => (settings.theme = theme.id)}
-                        />
-                        <b>{theme.name}</b>
-                    </label>
-                {/each}
-            </div>
-        </fieldset>
-    </section>
-    <section>
-        <h3>Canvas</h3>
-        <fieldset>
-            <legend>Node design</legend>
-            <div class="options">
-                {#each nodeStyles as style (style.id)}
-                    <label class:chosen={settings.nodeStyle === style.id}>
-                        <input
-                            type="radio"
-                            name="node-style"
-                            value={style.id}
-                            checked={settings.nodeStyle === style.id}
-                            onchange={() => (settings.nodeStyle = style.id)}
-                        />
-                        <b>{style.name}</b>
-                        <span>{style.note}</span>
-                    </label>
-                {/each}
-            </div>
-        </fieldset>
-    </section>
-    <section>
-        <h3>AI tools</h3>
-        <LiveSettings />
-    </section>
+    <div class="window">
+        <nav>
+            <h2 id="settings">Settings</h2>
+            {#each settingsPages as page (page.id)}
+                <button
+                    aria-current={settings.page === page.id ? 'page' : undefined}
+                    onclick={() => (settings.page = page.id)}
+                >
+                    <Icon name={page.icon} />
+                    {page.name}
+                    {#if page.id === 'mcp' && live.status !== 'off'}
+                        <span class="dot {live.status}"></span>
+                    {/if}
+                </button>
+            {/each}
+        </nav>
+        <section>
+            <header>
+                <h3>{settingsPages.find((page) => page.id === settings.page)?.name}</h3>
+                <button class="close" aria-label="Close" onclick={() => (settings.open = false)}>
+                    <Icon name="close" />
+                </button>
+            </header>
+            {#if settings.page === 'appearance'}
+                <AppearanceSettings />
+            {:else}
+                <McpSettings />
+            {/if}
+        </section>
+    </div>
 </dialog>
 
 <style>
     dialog {
-        width: 448px;
+        width: 760px;
         margin: auto;
         padding: 0;
         color: var(--text);
@@ -82,6 +63,7 @@
         border: 1px solid var(--line-2);
         border-radius: 16px;
         box-shadow: 0 24px 64px var(--shadow);
+        overflow: hidden;
     }
     dialog[open] {
         animation: open 220ms var(--ease);
@@ -95,16 +77,77 @@
     dialog::backdrop {
         background: #0009;
     }
+    .window {
+        display: grid;
+        grid-template-columns: 184px 1fr;
+        height: min(544px, 100vh - 48px);
+    }
+    nav {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 20px 12px;
+        background: var(--app);
+        border-right: 1px solid var(--line);
+    }
+    h2,
+    h3 {
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 20px;
+    }
+    h2 {
+        padding: 0 8px 12px;
+    }
+    button {
+        border: none;
+        border-radius: var(--radius);
+        background: none;
+        cursor: pointer;
+        transition:
+            background-color 120ms var(--ease),
+            color 120ms var(--ease);
+    }
+    nav button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        padding: 0 8px;
+        color: var(--dim);
+    }
+    nav button:hover {
+        color: var(--text);
+    }
+    nav button[aria-current] {
+        background: var(--panel-2);
+        color: var(--text);
+    }
+    .dot {
+        width: 6px;
+        height: 6px;
+        margin-left: auto;
+        border-radius: 50%;
+        background: var(--warn);
+    }
+    .dot.connected {
+        background: var(--good);
+    }
+    section {
+        min-width: 0;
+        padding: 0 24px 24px;
+        overflow-y: auto;
+    }
     header {
+        position: sticky;
+        z-index: 1;
+        top: 0;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 12px 12px 12px 20px;
-        border-bottom: 1px solid var(--line);
-    }
-    h2 {
-        font-size: 14px;
-        font-weight: 500;
+        margin-right: -12px;
+        padding: 12px 0;
+        background: var(--panel);
     }
     .close {
         display: grid;
@@ -112,79 +155,9 @@
         width: 32px;
         height: 32px;
         color: var(--faint);
-        background: none;
-        border: none;
-        border-radius: var(--radius);
-        cursor: pointer;
-        transition:
-            background-color 120ms var(--ease),
-            color 120ms var(--ease);
     }
     .close:hover {
         color: var(--text);
         background: var(--panel-2);
-    }
-    section {
-        padding: 20px;
-    }
-    section + section {
-        border-top: 1px solid var(--line);
-    }
-    h3 {
-        margin-bottom: 12px;
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--faint);
-    }
-    fieldset {
-        border: none;
-    }
-    legend {
-        margin-bottom: 8px;
-        color: var(--dim);
-    }
-    .options {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-    }
-    .themes {
-        grid-template-columns: repeat(3, 1fr);
-    }
-    label {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        padding: 12px;
-        background: var(--input);
-        border: 1px solid var(--line);
-        border-radius: var(--radius);
-        cursor: pointer;
-        transition:
-            border-color 120ms var(--ease),
-            background-color 120ms var(--ease);
-    }
-    label:hover {
-        border-color: var(--line-2);
-    }
-    label.chosen {
-        background: var(--panel-2);
-        border-color: var(--selected);
-    }
-    label:has(input:focus-visible) {
-        outline: 2px solid var(--accent);
-        outline-offset: 2px;
-    }
-    input {
-        position: absolute;
-        opacity: 0;
-        pointer-events: none;
-    }
-    label b {
-        font-weight: 500;
-    }
-    label span {
-        font-size: 12px;
-        color: var(--faint);
     }
 </style>

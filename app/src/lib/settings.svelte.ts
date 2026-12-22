@@ -1,4 +1,5 @@
 import { MediaQuery } from 'svelte/reactivity';
+import type { IconName } from './icons';
 
 export const themes = [
     { id: 'system', name: 'System' },
@@ -9,13 +10,18 @@ export const themes = [
 export type Theme = (typeof themes)[number]['id'];
 
 export const nodeStyles = [
-    { id: 'badge', name: 'Badge', note: 'Picture raised above the node' },
-    { id: 'card', name: 'Card', note: 'Picture across the top, tallest' },
-    { id: 'tile', name: 'Tile', note: 'Picture on the left, compact' },
-    { id: 'backdrop', name: 'Backdrop', note: 'Picture faded behind the text' },
+    { id: 'badge', name: 'Badge', note: 'Picture on top' },
+    { id: 'card', name: 'Card', note: 'Tallest' },
+    { id: 'tile', name: 'Tile', note: 'Shortest' },
+    { id: 'backdrop', name: 'Backdrop', note: 'Picture behind' },
 ] as const;
 
 export type NodeStyle = (typeof nodeStyles)[number]['id'];
+
+export const settingsPages: { id: 'appearance' | 'mcp'; name: string; icon: IconName }[] = [
+    { id: 'appearance', name: 'Appearance', icon: 'theme' },
+    { id: 'mcp', name: 'MCP server', icon: 'plug' },
+];
 
 interface Stored {
     theme: Theme;
@@ -42,6 +48,7 @@ class Settings {
     #stored = $state(load());
     #systemLight = new MediaQuery('(prefers-color-scheme: light)');
     open = $state(false);
+    page = $state<(typeof settingsPages)[number]['id']>('appearance');
 
     get theme() {
         return this.#stored.theme;

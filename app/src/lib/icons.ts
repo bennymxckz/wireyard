@@ -29,6 +29,7 @@ const paths = {
         '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     arrange:
         '<rect x="3" y="4" width="6" height="5" rx="1"/><rect x="15" y="4" width="6" height="5" rx="1"/><rect x="15" y="15" width="6" height="5" rx="1"/><path d="M9 6.5h6M12 6.5v11h3"/>',
+    theme: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
     close: '<path d="M6 6l12 12M18 6L6 18"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     logo: '<path d="M4 8v5.5a4 4 0 0 0 8 0V11M12 13.5a4 4 0 0 0 8 0V9.5"/><circle cx="20" cy="7.5" r="2"/><circle cx="4" cy="7" r="2.25" fill="var(--generated)" stroke="none"/>',
