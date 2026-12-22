@@ -3,10 +3,7 @@
 #
 # status is "done", "current" or "planned". note is optional and shows under the name.
 
-next = [
-    { title = "App logo", issue = 43 },
-    { title = "Steady-state solver", issue = 41 },
-]
+next = []
 
 [[release]]
 version = "0.1"
@@ -20,14 +17,14 @@ version = "0.2"
 name = "Engine breadth"
 milestone = 2
 status = "current"
-goal = "More parts (button, timer, counter, sensors, turrets, RF), auto-layout, item icons, a warnings panel, pass/fail checks, a light theme, timing that matches the game, and a harness that checks the rules against a real server. Still to do: an app logo and a steady-state solver."
+goal = "More parts (button, timer, counter, sensors, turrets, RF), auto-layout, item icons, a warnings panel, pass/fail checks, a light theme, timing that matches the game, an app logo, and a harness that checks the rules against a real server."
 
 [[release]]
 version = "0.3"
 name = "CLI and MCP"
 milestone = 3
 status = "planned"
-goal = "A `wireyard` command-line tool, a headless MCP server, and build guide export."
+goal = "A headless MCP server for designing and testing circuits. Still to do: a `wireyard` command-line tool and build guide export."
 
 [[release]]
 version = "0.4"
@@ -41,7 +38,7 @@ version = "0.5"
 name = "Live MCP"
 milestone = 6
 status = "planned"
-goal = "The MCP server inside the desktop app, optimisers, and badges on values that haven't been checked in game."
+goal = "AI tools can change the circuit open in the desktop app while you watch. Still to do: optimisers, and badges on values that haven't been checked in game."
 
 [[release]]
 version = "1.0"
