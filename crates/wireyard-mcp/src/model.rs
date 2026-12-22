@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use rmcp::schemars::{self, JsonSchema};
 use serde::{Deserialize, Serialize};
-use wireyard_core::{Catalog, Circuit, CircuitFile, Port, Simulation};
+use wireyard_core::{Catalog, Check, Circuit, CircuitFile, Port, Simulation};
 
 pub const MAX_CIRCUIT_BYTES: usize = 256 * 1024;
 pub const MAX_PARTS: usize = 2_000;
@@ -13,7 +13,7 @@ pub const MAX_ACTIONS: usize = 1_000;
 pub const MAX_CHANGES: usize = 20_000;
 /// Ticks a circuit gets to stop changing before it counts as oscillating.
 const SETTLE_TICKS: u64 = 1_000;
-const TICKS_PER_SECOND: f64 = 10.0;
+pub const TICKS_PER_SECOND: f64 = 10.0;
 
 /// Reads a `.wyc` circuit and checks it against the catalog.
 pub fn parse(source: &str, catalog: &Catalog) -> Result<CircuitFile, String> {
@@ -31,7 +31,7 @@ pub fn parse(source: &str, catalog: &Catalog) -> Result<CircuitFile, String> {
     Ok(file)
 }
 
-fn join(problems: Vec<wireyard_core::circuit::CircuitError>) -> String {
+pub fn join(problems: Vec<wireyard_core::circuit::CircuitError>) -> String {
     let problems: Vec<String> = problems.iter().map(ToString::to_string).collect();
     problems.join("\n")
 }
@@ -95,7 +95,7 @@ pub fn settle(file: &CircuitFile, catalog: &Catalog) -> Result<State, String> {
         settled,
         seconds: sim.ticks() as f64 / TICKS_PER_SECOND,
         warnings: warnings(&sim),
-        checks: checks(&sim, file),
+        checks: checks(&sim, &file.checks),
         parts: snapshot(&sim, &file.circuit, catalog),
     })
 }
@@ -141,8 +141,8 @@ pub fn warnings(sim: &Simulation) -> Vec<String> {
     sim.warnings().iter().map(ToString::to_string).collect()
 }
 
-pub fn checks(sim: &Simulation, file: &CircuitFile) -> Vec<CheckResult> {
-    file.checks
+pub fn checks(sim: &Simulation, checks: &[Check]) -> Vec<CheckResult> {
+    checks
         .iter()
         .map(|check| CheckResult {
             check: check.to_string(),
@@ -278,7 +278,7 @@ pub fn run(
         ));
     }
     run.warnings = warnings(sim);
-    run.checks = checks(sim, file);
+    run.checks = checks(sim, &file.checks);
     run.end = snapshot(sim, &circuit, catalog);
     Ok(run)
 }
