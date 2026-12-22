@@ -1,0 +1,19 @@
+[package]
+name = "wireyard-editor"
+description = "What Wireyard's editor sends and shows, for the desktop app and the web"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+wireyard-core = { path = "../wireyard-core" }
+
+[dev-dependencies]
+serde_json.workspace = true

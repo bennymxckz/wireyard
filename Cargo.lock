@@ -4810,13 +4810,13 @@ name = "wireyard-app"
 version = "0.3.0"
 dependencies = [
  "dirs",
- "serde",
  "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
  "tauri-plugin-opener",
  "wireyard-core",
+ "wireyard-editor",
  "wireyard-mcp",
 ]
 
@@ -4830,6 +4830,15 @@ dependencies = [
  "serde",
  "thiserror 2.0.21",
  "toml",
+]
+
+[[package]]
+name = "wireyard-editor"
+version = "0.2.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "wireyard-core",
 ]
 
 [[package]]
@@ -4860,6 +4869,7 @@ dependencies = [
  "serde_json",
  "tokio",
  "wireyard-core",
+ "wireyard-editor",
 ]
 
 [[package]]

@@ -1,13 +1,15 @@
-//! What the editor shows of the running circuit.
+//! Running the circuit, and what the editor shows of it.
 
 use std::collections::BTreeMap;
 
 use serde::Serialize;
 use wireyard_core::sim::{Cut, Warning};
 use wireyard_core::{Catalog, Port};
-use wireyard_mcp::live::Open;
 
-use crate::document::CircuitData;
+use crate::{CircuitData, Open};
+
+/// Settling gives up after this many ticks (100 s in game).
+const SETTLE_LIMIT: u64 = 1_000;
 
 /// Every port value after the latest tick.
 #[derive(Debug, Serialize)]
@@ -76,16 +78,43 @@ impl From<&Open> for Snapshot {
     }
 }
 
-/// Replaces the open circuit with the editor's. Does nothing if the editor
-/// hasn't caught up with the latest AI edit; it loads again once it has.
-pub fn load(open: &mut Open, data: CircuitData, revision: u64) -> Result<(), Vec<String>> {
-    if revision < open.revision {
-        return Ok(());
+/// Replaces the open circuit with the editor's. Power carries over from the
+/// previous version, so only the parts affected by the edit change. `revision`
+/// is the last AI edit the circuit includes. If the editor hasn't caught up with
+/// the latest one, nothing is replaced; it loads again once it has.
+pub fn load(open: &mut Open, data: CircuitData, revision: u64) -> Result<Snapshot, Vec<String>> {
+    if revision >= open.revision {
+        let checks = data.checks().map_err(|e| vec![e.to_string()])?;
+        let circuit = data.build().map_err(|e| vec![e.to_string()])?;
+        open.replace(circuit, checks)
+            .map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>())?;
     }
-    let checks = data.checks().map_err(|e| vec![e.to_string()])?;
-    let circuit = data.build().map_err(|e| vec![e.to_string()])?;
-    open.replace(circuit, checks)
-        .map_err(|errors| errors.iter().map(ToString::to_string).collect())
+    Ok(Snapshot::from(&*open))
+}
+
+pub fn step(open: &mut Open, ticks: u32) -> Snapshot {
+    for _ in 0..ticks {
+        open.sim.tick();
+    }
+    Snapshot::from(&*open)
+}
+
+pub fn settle(open: &mut Open) -> Snapshot {
+    // A circuit that never settles still gets a snapshot; `settled` says which.
+    let _ = open.sim.settle(SETTLE_LIMIT);
+    Snapshot::from(&*open)
+}
+
+/// Presses a button. A press while it's still down from the last one does nothing.
+pub fn press(open: &mut Open, part: &str) -> Snapshot {
+    open.sim.press(part);
+    Snapshot::from(&*open)
+}
+
+/// Flips a switch, as a player does in game.
+pub fn flip(open: &mut Open, part: &str) -> Snapshot {
+    open.sim.flip(part);
+    Snapshot::from(&*open)
 }
 
 #[cfg(test)]
