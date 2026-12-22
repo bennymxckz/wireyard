@@ -1,5 +1,6 @@
 <script lang="ts">
     import { BaseEdge, EdgeLabel, getBezierPath, type EdgeProps } from '@xyflow/svelte';
+    import { live as ai } from './live.svelte';
     import { power } from './power.svelte';
     import { cutReasons, sim } from './sim.svelte';
     import { traces } from './traces.svelte';
@@ -28,16 +29,28 @@
     let origin = $derived(power.origins.get(source));
     let flow = $derived(origin ? `var(--${origin})` : undefined);
     let trace = $derived(traces.colours.get(id));
+    let change = $derived(ai.changes.get(id));
+    let delay = $derived(change && `${change.delay}ms`);
 </script>
 
 <BaseEdge
     {id}
     path={geometry[0]}
-    class="wire {live ? 'live' : ''} {cut ? 'cut' : ''} {trace ? 'traced' : ''}"
-    style="{flow ? `--flow: ${flow};` : ''}{trace ? `--trace: ${trace};` : ''}"
+    class="wire {live ? 'live' : ''} {cut ? 'cut' : ''} {trace ? 'traced' : ''} {change
+        ? 'added'
+        : ''}"
+    style="{flow ? `--flow: ${flow};` : ''}{trace ? `--trace: ${trace};` : ''}{delay
+        ? `--delay: ${delay};`
+        : ''}"
 />
 {#if live}
-    <path class="flow" d={geometry[0]} style:--flow={flow} />
+    <path
+        class="flow"
+        class:added={change}
+        d={geometry[0]}
+        style:--flow={flow}
+        style:--delay={delay}
+    />
 {/if}
 <EdgeLabel x={geometry[1]} y={geometry[2]} selectEdgeOnClick>
     <span
@@ -45,7 +58,9 @@
         class:live
         class:cut
         class:selected
+        class:added={change}
         style:--flow={flow}
+        style:--delay={delay}
         title={cut ? cutReasons[cut] : undefined}
     >
         {cut ? 'cut' : `${value} rW`}
@@ -95,8 +110,21 @@
             stroke-dashoffset: -16;
         }
     }
+    /* An AI tool just added the wire. */
+    :global(.svelte-flow__edge-path.wire.added),
+    .reading.added {
+        animation: appear 240ms var(--ease) var(--delay) backwards;
+    }
+    .flow.added {
+        animation:
+            flow 1s linear infinite,
+            appear 240ms var(--ease) var(--delay) backwards;
+    }
     @media (prefers-reduced-motion: reduce) {
-        .flow {
+        :global(.svelte-flow__edge-path.wire.added),
+        .reading.added,
+        .flow,
+        .flow.added {
             animation: none;
         }
     }

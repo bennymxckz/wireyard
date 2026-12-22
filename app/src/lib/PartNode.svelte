@@ -3,6 +3,7 @@
     import PartIcon from './PartIcon.svelte';
     import { choiceName, isToggle } from './catalog';
     import { editor, type PartNode } from './editor.svelte';
+    import { live as ai } from './live.svelte';
     import { power } from './power.svelte';
     import { settings } from './settings.svelte';
     import { cutReasons, sim } from './sim.svelte';
@@ -13,6 +14,7 @@
     let spec = $derived(editor.spec(data.kind));
     let live = $derived(sim.snapshot.parts[id]);
     let origin = $derived(power.origins.get(id));
+    let change = $derived(ai.changes.get(id));
 
     /** Gives a port the colour of its wire, if that wire has one. */
     function trace(port: string): string | undefined {
@@ -152,6 +154,9 @@
         class:traced={traces.parts.has(id)}
         class:on={live?.on}
         class:off={live?.on === false}
+        class:changed={change}
+        class:added={change?.added}
+        style:--delay={change && `${change.delay}ms`}
     >
         {#if settings.nodeStyle === 'card'}
             <div class="pic">{@render picture(64)}{@render dot()}</div>
@@ -231,8 +236,25 @@
             --spin: 1turn;
         }
     }
+    /* An AI tool just added or changed the part. */
+    .node.changed {
+        outline: 2px solid transparent;
+        outline-offset: 4px;
+        animation: highlight 1.2s var(--ease) var(--delay);
+    }
+    .node.added {
+        animation:
+            appear 240ms var(--ease) var(--delay) backwards,
+            highlight 1.2s var(--ease) var(--delay);
+    }
+    @keyframes highlight {
+        from {
+            outline-color: var(--accent);
+        }
+    }
     @media (prefers-reduced-motion: reduce) {
-        .node.powered::after {
+        .node.powered::after,
+        .node.changed {
             animation: none;
         }
     }

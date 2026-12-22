@@ -86,6 +86,13 @@
     color-scheme: light;
 }
 
+/* Used by parts and wires that an AI tool adds. */
+@keyframes appear {
+    from {
+        opacity: 0;
+    }
+}
+
 /* Turns the light running around a powered part. */
 @property --spin {
     syntax: '<angle>';
