@@ -10,7 +10,7 @@ const BADGE: &str = "https://img.shields.io/github/milestones/progress/bennymxck
 
 const WIDTH: u32 = 840;
 const HEIGHT: u32 = 112;
-const NEXT_HEIGHT: u32 = 64;
+const LATER_HEIGHT: u32 = 64;
 const MARGIN: u32 = 70;
 const TRACK_Y: u32 = 26;
 const FONT: &str =
@@ -18,14 +18,15 @@ const FONT: &str =
 
 #[derive(Debug, Deserialize)]
 pub struct Roadmap {
-    next: Vec<Item>,
     release: Vec<Release>,
+    later: Vec<Idea>,
 }
 
+/// Something planned for after the last release.
 #[derive(Debug, Deserialize)]
-struct Item {
-    title: String,
-    issue: u32,
+struct Idea {
+    name: String,
+    goal: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -138,14 +139,15 @@ impl Roadmap {
             );
         }
 
-        md.push_str("\n## Next up\n\n");
-        for item in &self.next {
-            let _ = writeln!(md, "- [{}]({REPO}/issues/{})", item.title, item.issue);
-        }
-
         md.push_str("\n## Releases\n");
         for r in &self.release {
             let _ = write!(md, "\n### v{}: {}\n\n{}\n", r.version, r.name, r.goal);
+        }
+        if !self.later.is_empty() {
+            md.push_str("\n## Later\n");
+        }
+        for idea in &self.later {
+            let _ = write!(md, "\n### {}\n\n{}\n", idea.name, idea.goal);
         }
         md
     }
@@ -163,10 +165,10 @@ impl Roadmap {
             .rposition(|r| r.status != Status::Planned)
             .unwrap_or(0);
 
-        let height = if self.next.is_empty() {
+        let height = if self.later.is_empty() {
             HEIGHT
         } else {
-            HEIGHT + NEXT_HEIGHT
+            HEIGHT + LATER_HEIGHT
         };
         let mut svg = format!(
             "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{WIDTH}\" height=\"{height}\" \
@@ -230,20 +232,20 @@ impl Roadmap {
             }
         }
 
-        if !self.next.is_empty() {
-            let items: Vec<_> = self.next.iter().map(|i| escape(&i.title)).collect();
+        if !self.later.is_empty() {
+            let ideas: Vec<_> = self.later.iter().map(|i| escape(&i.name)).collect();
             let _ = write!(
                 svg,
                 "<rect x=\"40\" y=\"124\" width=\"{}\" height=\"40\" rx=\"8\" fill=\"{}\" \
                  stroke=\"{}\"/>\n\
-                 <text x=\"58\" y=\"149\" font-size=\"12\" fill=\"{}\">Next up</text>\n\
+                 <text x=\"58\" y=\"149\" font-size=\"12\" fill=\"{}\">Later</text>\n\
                  <text x=\"130\" y=\"149\" font-size=\"13\" fill=\"{}\">{}</text>\n",
                 WIDTH - 80,
                 p.panel,
                 p.border,
                 p.muted,
                 p.text,
-                items.join(" · ")
+                ideas.join(" · ")
             );
         }
         svg.push_str("</svg>\n");
@@ -298,7 +300,7 @@ mod tests {
     fn the_track_is_filled_up_to_the_current_release() {
         let roadmap = Roadmap::parse(
             r#"
-            next = []
+            later = []
             [[release]]
             version = "0.1"
             name = "One"
@@ -323,6 +325,6 @@ mod tests {
         let svg = roadmap.svg(Theme::Light);
         assert!(svg.contains("x1=\"70\" y1=\"26\" x2=\"420\""), "{svg}");
         assert!(svg.contains(">in progress<"));
-        assert!(!svg.contains("Next up"));
+        assert!(!svg.contains("Later"));
     }
 }
