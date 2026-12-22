@@ -24,6 +24,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "share_code"
+path = "fuzz_targets/share_code.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "catalog"
 path = "fuzz_targets/catalog.rs"
 test = false

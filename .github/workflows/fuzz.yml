@@ -27,6 +27,8 @@ jobs:
             seeds: fuzz/seeds/circuit
           - target: simulate
             seeds: fuzz/seeds/circuit
+          - target: share_code
+            seeds: fuzz/seeds/share
           - target: catalog
             seeds: crates/wireyard-core/rules
           - target: live_request
