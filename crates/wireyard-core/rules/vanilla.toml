@@ -484,10 +484,10 @@ name = "Igniter"
 category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
-outputs = ["out"]
 consumption = 2
 confidence = "sourced"
 source = "https://rustrician.io/handbook/"
+notes = "It has no passthrough."
 
 [parts.electric_heater]
 name = "Electric Heater"
@@ -508,6 +508,7 @@ inputs = ["in"]
 consumption = 3
 confidence = "sourced"
 source = "https://wiki.facepunch.com/rust/item/electric.furnace"
+notes = "Drains a battery whether or not it is smelting."
 
 [parts.cctv_camera]
 name = "CCTV Camera"
@@ -532,19 +533,21 @@ name = "Computer Station"
 category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
-consumption = 0
+consumption = 5
+params.running = { default = 1, min = 0, max = 1 }
 confidence = "sourced"
 source = "https://rustrician.io/handbook/"
+notes = "Only drains a battery while someone sits at it, which `running` stands in for."
 
 [parts.audio_alarm]
 name = "Audio Alarm"
 category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
-outputs = ["out"]
 consumption = 1
 confidence = "sourced"
 source = "https://rustrician.io/handbook/"
+notes = "It has no passthrough."
 
 [parts.smart_alarm]
 name = "Smart Alarm"
@@ -605,18 +608,21 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 1
+params.running = { default = 1, min = 0, max = 1 }
 confidence = "sourced"
 source = "https://rustrician.io/handbook/"
+notes = "Only drains a battery while it is turned on, which `running` stands in for."
 
 [parts.industrial_crafter]
 name = "Industrial Crafter"
 category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
-outputs = ["out"]
 consumption = 1
+params.running = { default = 1, min = 0, max = 1 }
 confidence = "sourced"
 source = "https://rust.facepunch.com/news/waves-of-change"
+notes = "Only drains a battery while it is turned on, which `running` stands in for. It has no passthrough."
 
 [parts.water_pump]
 name = "Water Pump"
@@ -647,8 +653,10 @@ inputs = ["in"]
 outputs = ["out"]
 labels = { out = "Passthrough" }
 consumption = 1
+battery_usage = 0
 confidence = "verified"
 source = "https://rustrician.io/handbook/"
+notes = "Takes 1 rW off what it passes on, but adds nothing to what a battery sees it use."
 
 [parts.wall_cabinet]
 name = "Wall Cabinet"
@@ -710,7 +718,7 @@ params.target = { default = 0, min = 0, max = 1 }
 params.ammo = { default = 100, min = 0, max = 10000 }
 confidence = "sourced"
 source = "https://github.com/MillionthOdin16/RustChangelog"
-notes = "Comes online 2 s after it gets 10 rW and goes offline at once without it. Each output gives 1 rW, but only when `in` is above 10: `target` while online with a target, `low_ammo` at 50 rounds or fewer, including none, and `no_ammo` with none. Each output giving its signal adds 1 rW to what a battery sees it use. `target` and `ammo` stand in for what happens in game. The startup and the empty-turret outputs were measured on a local server."
+notes = "Comes online 2 s after it gets 10 rW and goes offline at once without it. Each output gives 1 rW, but only when `in` is above 10: `target` while online with a target, `low_ammo` at 50 rounds or fewer, including none, and `no_ammo` with none. `target` and `ammo` stand in for what happens in game. The startup and the empty-turret outputs were measured on a local server."
 
 [parts.sam_site]
 name = "SAM Site"
@@ -904,9 +912,10 @@ category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
 consumption = 10
+params.running = { default = 1, min = 0, max = 1 }
 confidence = "sourced"
 source = "https://wiki.rustclash.com/item/boom-box"
-notes = "Draw and slots read from a local server. Its Toggle Play input and audio output carry no power and are not modeled."
+notes = "Only drains a battery while it plays, which `running` stands in for. Its Toggle Play input and audio output carry no power and are not modeled."
 
 [parts.connected_speaker]
 name = "Connected Speaker"
@@ -999,6 +1008,7 @@ behavior = "tunnel"
 inputs = ["in1", "in2", "in3", "in4"]
 outputs = ["out1", "out2", "out3", "out4"]
 labels = { in1 = "Tunnel 1 In", in2 = "Tunnel 2 In", in3 = "Tunnel 3 In", in4 = "Tunnel 4 In", out1 = "Tunnel 1 Out", out2 = "Tunnel 2 Out", out3 = "Tunnel 3 Out", out4 = "Tunnel 4 Out" }
+consumption = 1
 confidence = "sourced"
 source = "https://github.com/MillionthOdin16/RustChangelog"
-notes = "Takes four wires through a wall: each output carries what its input gets, with nothing taken off."
+notes = "Takes four wires through a wall: each output carries what its input gets, with nothing taken off, though a battery sees it use 1 rW."

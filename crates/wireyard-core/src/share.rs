@@ -315,7 +315,7 @@ sun = [40, -40]
         assert_eq!(decode(CODE), Ok(furnace()));
     }
 
-    /// Holds a part for each word, with the word as both its id, which is written
+    /// Holds a part for each word of the first list, with the word as both its id, which is written
     /// out, and its type, which isn't.
     #[test]
     fn words_keep_their_places() {

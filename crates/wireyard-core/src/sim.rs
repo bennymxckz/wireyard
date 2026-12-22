@@ -68,6 +68,9 @@ enum Logic {
     Combiner,
     Consumer {
         consumption: u32,
+        /// What it drains from a battery, which for parts like the conveyor is
+        /// nothing until they work.
+        usage: u32,
     },
     Switch {
         start: bool,
@@ -121,8 +124,11 @@ enum Logic {
     Toggled {
         on: bool,
     },
-    Tunnel,
+    Tunnel {
+        consumption: u32,
+    },
     Broadcaster {
+        consumption: u32,
         frequency: u32,
         broadcasting: bool,
     },
@@ -329,6 +335,11 @@ impl Simulation {
                 Behavior::Combiner => Logic::Combiner,
                 Behavior::Consumer => Logic::Consumer {
                     consumption: spec.consumption,
+                    usage: if spec.params.contains_key("running") && param("running") == 0 {
+                        0
+                    } else {
+                        spec.battery_usage.unwrap_or(spec.consumption)
+                    },
                 },
                 Behavior::Switch => {
                     let start = param("on") > 0;
@@ -392,8 +403,11 @@ impl Simulation {
                     left: 0,
                 },
                 Behavior::Toggled => Logic::Toggled { on: false },
-                Behavior::Tunnel => Logic::Tunnel,
+                Behavior::Tunnel => Logic::Tunnel {
+                    consumption: spec.consumption,
+                },
                 Behavior::Broadcaster => Logic::Broadcaster {
+                    consumption: spec.consumption,
                     frequency: param("frequency"),
                     broadcasting: false,
                 },
@@ -705,7 +719,9 @@ impl Simulation {
                     battery.cooldown = BATTERY_COOLDOWN;
                 }
             }
-            if battery.output_now() != part.outputs[0] || battery.full_signal() != part.outputs[1] {
+            if battery.output_now(part.targets.iter().any(Option::is_some)) != part.outputs[0]
+                || battery.full_signal() != part.outputs[1]
+            {
                 self.enqueue(i);
             }
         }
@@ -741,7 +757,7 @@ impl Simulation {
         let Logic::Battery(b) = part.logic else {
             return (0, 0);
         };
-        let taken = part.inputs[0].min(b.output * CHARGE_RATE_FACTOR);
+        let taken = part.inputs[0].min(b.max_input());
         let usage = if part.outputs[0] > 0 {
             self.active_usage(battery)
         } else {
@@ -753,22 +769,23 @@ impl Simulation {
         )
     }
 
-    /// The battery's Active Usage: what the powered parts downstream of `out` use,
-    /// up to its output. Control inputs, gate inputs that aren't winning and
-    /// anything past another battery add nothing; a battery downstream that is
-    /// charging counts as 4× its output.
+    /// The battery's Active Usage: what the powered parts downstream use, up to
+    /// its output. Control inputs and gate inputs that aren't winning add nothing.
+    /// A battery downstream counts as what it takes in, along with everything it
+    /// powers in turn, unless it is full.
     fn active_usage(&self, battery: usize) -> u32 {
         let mut usage = 0u32;
         let mut seen = vec![false; self.parts.len()];
-        let mut stack: Vec<(usize, usize)> = self.parts[battery].targets[0].into_iter().collect();
+        let outputs = &self.parts[battery].targets;
+        let mut stack: Vec<(usize, usize)> = outputs.iter().flatten().copied().collect();
         while let Some((i, input)) = stack.pop() {
             let part = &self.parts[i];
             if seen[i] || part.controls[input] || part.cuts[input].is_some() {
                 continue;
             }
             match part.logic {
-                Logic::Consumer { consumption } if part.on => {
-                    usage = usage.saturating_add(consumption);
+                Logic::Consumer { usage: used, .. } if part.on => {
+                    usage = usage.saturating_add(used);
                 }
                 // An unpowered part passes nothing on, so nothing past it draws from here.
                 Logic::Consumer { .. } => continue,
@@ -776,11 +793,8 @@ impl Simulation {
                     usage = usage.saturating_add(consumption);
                 }
                 Logic::Door { .. } => continue,
-                // Each status output that is giving its signal adds 1.
                 Logic::Turret(t) if powered(part.inputs[0], t.consumption) => {
-                    let signals = part.outputs[..3].iter().filter(|&&o| o > 0).count();
-                    let signals = u32::try_from(signals).unwrap_or(0);
-                    usage = usage.saturating_add(t.consumption + signals);
+                    usage = usage.saturating_add(t.consumption);
                 }
                 Logic::Turret(_) => continue,
                 Logic::Seismic(s) => {
@@ -807,16 +821,23 @@ impl Simulation {
                     }
                 }
                 Logic::Target(_) => continue,
+                Logic::Broadcaster { consumption, .. }
+                | Logic::Receiver { consumption, .. }
+                | Logic::Tunnel { consumption } => {
+                    if powered(part.inputs[input], consumption) {
+                        usage = usage.saturating_add(consumption);
+                    }
+                }
                 Logic::Counter {
                     count,
                     target,
                     passthrough,
                 } if !passthrough && count < target => continue,
                 Logic::Battery(b) => {
-                    if part.inputs[0] > 0 && b.charge < b.capacity {
-                        usage = usage.saturating_add(b.output * CHARGE_RATE_FACTOR);
+                    if b.charge >= b.capacity {
+                        continue;
                     }
-                    continue;
+                    usage = usage.saturating_add(part.inputs[0].min(b.max_input()));
                 }
                 Logic::Gate(_) => {
                     let winning = usize::from(part.inputs[1] > part.inputs[0]);
@@ -909,7 +930,7 @@ impl Simulation {
             | Logic::Branch { .. }
             | Logic::Combiner
             | Logic::Blocker
-            | Logic::Tunnel => None,
+            | Logic::Tunnel { .. } => None,
             _ => Some(part.on),
         }
     }
@@ -1136,12 +1157,17 @@ impl Generator {
 }
 
 impl Battery {
-    fn full_signal(&self) -> u32 {
-        u32::from(self.charge >= self.capacity)
+    fn max_input(&self) -> u32 {
+        self.output * CHARGE_RATE_FACTOR
     }
 
-    fn output_now(&self) -> u32 {
-        if self.cooldown == 0 && self.charge >= BATTERY_EMPTY {
+    /// The game compares charge and capacity in whole rW·min, rounded.
+    fn full_signal(&self) -> u32 {
+        u32::from(self.charge + MILLI_PER_RW_MIN / 2 >= self.capacity)
+    }
+
+    fn output_now(&self, connected: bool) -> u32 {
+        if connected && self.cooldown == 0 && self.charge >= BATTERY_EMPTY {
             self.output
         } else {
             0
@@ -1316,7 +1342,12 @@ impl SimPart {
                 }
                 Logic::Toggled { on }
             }
-            Logic::Broadcaster { frequency, .. } => Logic::Broadcaster {
+            Logic::Broadcaster {
+                consumption,
+                frequency,
+                ..
+            } => Logic::Broadcaster {
+                consumption,
                 frequency,
                 broadcasting: self.inputs[0] > 0,
             },
@@ -1435,7 +1466,7 @@ impl SimPart {
             Logic::Combiner => {
                 self.outputs[0] = self.inputs[0].saturating_add(self.inputs[1]);
             }
-            Logic::Consumer { consumption } => {
+            Logic::Consumer { consumption, .. } => {
                 let input = self.inputs[0];
                 self.on = powered(input, consumption);
                 if let Some(out) = self.outputs.first_mut() {
@@ -1464,7 +1495,7 @@ impl SimPart {
                 self.on = self.outputs[0] > 0;
             }
             Logic::Battery(battery) => {
-                self.outputs[0] = battery.output_now();
+                self.outputs[0] = battery.output_now(self.targets.iter().any(Option::is_some));
                 self.outputs[1] = battery.full_signal();
                 self.on = self.outputs[0] > 0;
             }
@@ -1531,7 +1562,7 @@ impl SimPart {
             }
             Logic::Broadcaster { broadcasting, .. } => self.on = broadcasting,
             Logic::Toggled { on } => self.on = on,
-            Logic::Tunnel => self.outputs.clone_from(&self.inputs),
+            Logic::Tunnel { .. } => self.outputs.clone_from(&self.inputs),
             Logic::Receiver {
                 consumption,
                 signal,
@@ -2454,7 +2485,14 @@ mod tests {
         let mut c = Circuit::new();
         battery(&mut c, "bat", "small_battery", 400);
         let sim = settled(&c);
-        assert_eq!([out(&sim, "bat.out"), out(&sim, "bat.full")], [15, 1]);
+        assert_eq!(out(&sim, "bat.full"), 1);
+    }
+
+    #[test]
+    fn a_battery_with_nothing_connected_gives_nothing() {
+        let mut c = Circuit::new();
+        battery(&mut c, "bat", "small_battery", 400);
+        assert_eq!(out(&settled(&c), "bat.out"), 0);
     }
 
     #[test]
@@ -2566,6 +2604,90 @@ mod tests {
         run(&mut sim, 101);
         let drained = 400.0 * 60.0 - charge_seconds(&sim, "feed");
         assert_eq!(drained, 75.0, "15 rW·s every other second");
+    }
+
+    /// What a medium battery called `bat` loses each second.
+    fn drained(parts: &[(&str, &str)], wires: &[&str], set: &[(&str, &str, i64)]) -> f64 {
+        let mut c = circuit(parts, &[]);
+        battery(&mut c, "bat", "medium_battery", 100);
+        for wire in wires {
+            let (from, to) = wire.split_once(" -> ").unwrap();
+            c.connect(from.parse().unwrap(), to.parse().unwrap())
+                .unwrap();
+        }
+        for (part, param, value) in set {
+            c.part_mut(part).unwrap().set_param(*param, *value);
+        }
+        let mut sim = Simulation::new(&c, Catalog::vanilla()).unwrap();
+        run(&mut sim, 20);
+        let before = charge_seconds(&sim, "bat");
+        run(&mut sim, 10);
+        before - charge_seconds(&sim, "bat")
+    }
+
+    #[test]
+    fn some_machines_only_drain_a_battery_while_they_run() {
+        for (kind, usage) in [
+            ("industrial_conveyor", 1.0),
+            ("industrial_crafter", 1.0),
+            ("boom_box", 10.0),
+            ("computer_station", 5.0),
+        ] {
+            let parts = [("m", kind)];
+            let wires = ["bat.out -> m.in"];
+            assert_eq!(drained(&parts, &wires, &[]), usage, "{kind}");
+            assert_eq!(drained(&parts, &wires, &[("m", "running", 0)]), 0.0);
+        }
+    }
+
+    #[test]
+    fn a_battery_sees_other_parts_use_what_the_game_counts() {
+        for (kind, input, usage) in [
+            ("electric_furnace", "in", 3.0),
+            ("storage_adaptor", "in", 0.0),
+            ("rf_broadcaster", "in", 1.0),
+            ("rf_receiver", "in", 1.0),
+            ("cable_tunnel", "in1", 1.0),
+        ] {
+            let wire = format!("bat.out -> p.{input}");
+            assert_eq!(drained(&[("p", kind)], &[&wire], &[]), usage, "{kind}");
+        }
+        let turret = [("t", "auto_turret")];
+        let empty = [("t", "ammo", 0)];
+        assert_eq!(drained(&turret, &["bat.out -> t.in"], &empty), 10.0);
+    }
+
+    #[test]
+    fn a_battery_sees_a_charging_one_use_its_input_and_what_it_powers() {
+        let parts = [
+            ("br", "branch"),
+            ("store", "small_battery"),
+            ("lamp", "ceiling_light"),
+        ];
+        let wires = [
+            "bat.out -> br.in",
+            "br.branch -> store.in",
+            "store.out -> lamp.in",
+        ];
+        let set = [("br", "amount", 20), ("store", "charge", 10)];
+        assert_eq!(drained(&parts, &wires, &set), 22.0);
+    }
+
+    #[test]
+    fn a_battery_powers_what_is_on_its_full_output() {
+        let mut c = circuit(&[("lamp", "simple_light")], &[]);
+        battery(&mut c, "bat", "small_battery", 400);
+        c.connect("bat.full".parse().unwrap(), "lamp.in".parse().unwrap())
+            .unwrap();
+        let mut sim = Simulation::new(&c, Catalog::vanilla()).unwrap();
+        run(&mut sim, 301);
+        assert_eq!(
+            out(&sim, "bat.full"),
+            1,
+            "399.5 rW·min still rounds to full"
+        );
+        run(&mut sim, 10);
+        assert_eq!(out(&sim, "bat.full"), 0);
     }
 
     #[test]
