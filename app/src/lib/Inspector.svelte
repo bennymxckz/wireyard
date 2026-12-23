@@ -161,7 +161,13 @@
         <section>
             <h4>Rules</h4>
             <span class="confidence {spec.confidence}">{confidenceLabel[spec.confidence]}</span>
-            {#if spec.notes}<p class="notes">{spec.notes}</p>{/if}
+            {#if spec.notes}
+                <p class="notes">
+                    {#each spec.notes.split('`') as text, i (i)}
+                        {#if i % 2}<code>{text}</code>{:else}{text}{/if}
+                    {/each}
+                </p>
+            {/if}
             {#if spec.source}<p class="source">{spec.source}</p>{/if}
         </section>
     {:else}
@@ -402,6 +408,9 @@
         margin-top: 12px;
         line-height: 1.5;
         color: var(--dim);
+    }
+    code {
+        color: var(--text);
     }
     .source {
         font-size: 12px;

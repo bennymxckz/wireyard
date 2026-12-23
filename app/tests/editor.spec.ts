@@ -108,6 +108,14 @@ test('shows every part', async ({ page }) => {
     expect(missing).toEqual([]);
 });
 
+test('shows port names in part notes', async ({ page }) => {
+    await open(page, lamp);
+    await part(page, 'Switch').getByText('Switch', { exact: true }).click();
+    const notes = page.locator('.notes');
+    await expect(notes).toContainText('Toggled by hand in game; on is the position it starts in.');
+    await expect(notes.locator('code')).toHaveText('on');
+});
+
 test('keeps the settings after a reload', async ({ page }) => {
     await page.getByTitle('Settings (Ctrl+,)').click();
     await page.getByText('Light', { exact: true }).click();
