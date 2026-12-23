@@ -30,7 +30,7 @@ sun = [40, 40]
 
 | Key | Required | Meaning |
 |---|---|---|
-| `format` | yes | The file format version. This is `1`. |
+| `format` | yes | The file format version. This is `1`. See [Versions](#versions). |
 | `rules` | yes | The ruleset the circuit was built under. |
 | `name` | no | A name for the circuit. |
 | `wires` | no | Wires, each written `part.output -> part.input`. |
@@ -59,6 +59,19 @@ simulation runs. There are two kinds:
 To add one in the editor, select a part and click the plus next to a live reading. You can then
 edit it in the list of checks.
 
+## Versions
+
+A circuit saved or shared from any release opens in every later one. It always runs under the rules
+of the version that opens it, and `rules` changes to match when it's saved.
+
+Sometimes a part turns out not to have a port in game. Wires and checks on that port are then left
+out when an older circuit is opened, and the editor lists them. The file only changes if you save
+it.
+
+The other way around, an older version opens a newer circuit if it knows everything in it. New
+kinds of content, such as pipes, will come with a higher `format`, but only in the files that use
+them. A circuit with only wires stays on format 1.
+
 ## What gets refused
 
 Wireyard won't open a file that
@@ -67,6 +80,7 @@ Wireyard won't open a file that
 - has a key it doesn't know, so a typo doesn't go unnoticed,
 - has a wire that isn't written `part.port -> part.port`, joins a part to itself, names a part
   that doesn't exist, or uses a port that already has a wire,
+- has a part, port or setting it doesn't know, or a setting outside its range,
 - has a check that isn't written like the ones above, or a check or layout position for a part
   that doesn't exist.
 

@@ -83,6 +83,8 @@ export async function showError(_title: string, text: string) {
     alert(text);
 }
 
+export const showNotice = showError;
+
 export function setTitle(title: string) {
     document.title = title;
 }

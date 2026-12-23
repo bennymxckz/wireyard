@@ -3,13 +3,11 @@
 use std::fs;
 use std::path::Path;
 
-use wireyard_core::CircuitFile;
-use wireyard_editor::Document;
+use wireyard_editor::{Document, Opened};
 
-pub fn open(path: &Path) -> Result<Document, String> {
+pub fn open(path: &Path) -> Result<Opened, String> {
     let text = fs::read_to_string(path).map_err(|e| e.to_string())?;
-    let file = CircuitFile::from_toml(&text).map_err(|e| e.to_string())?;
-    Ok(Document::from(file))
+    wireyard_editor::open_file(&text)
 }
 
 /// Writes to a temporary file first so a failed save never leaves half a circuit.
@@ -53,10 +51,9 @@ mod tests {
         let opened = open(&path).unwrap();
         fs::remove_dir_all(&dir).unwrap();
 
-        assert_eq!(
-            serde_json::to_value(opened).unwrap(),
-            serde_json::to_value(document()).unwrap()
-        );
+        let mut expected = serde_json::to_value(document()).unwrap();
+        expected["dropped"] = serde_json::json!([]);
+        assert_eq!(serde_json::to_value(opened).unwrap(), expected);
     }
 
     #[test]

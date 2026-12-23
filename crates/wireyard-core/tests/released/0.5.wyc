@@ -1,0 +1,278 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Every part in 0.5"
+wires = [
+    "auto_turret.target -> and_switch.a",
+    "auto_turret.low_ammo -> and_switch.b",
+    "and_switch.out -> audio_alarm.in",
+    "biofuel_generator.stir -> auto_turret.in",
+    "auto_turret.no_ammo -> biofuel_generator.in",
+    "boom_box.out -> blocker.in",
+    "branch.out -> blocker.block",
+    "blocker.out -> boom_box.in",
+    "branch.branch -> boom_box.toggle",
+    "bulb_string_lights.out -> branch.in",
+    "button.out -> bulb_string_lights.in",
+    "cable_tunnel.out1 -> button.in",
+    "ceiling_fluorescent.out -> cable_tunnel.in1",
+    "ceiling_light.out -> cable_tunnel.in2",
+    "chandelier.out -> cable_tunnel.in3",
+    "connected_speaker.out -> cable_tunnel.in4",
+    "cable_tunnel.out2 -> cctv_camera.in",
+    "cable_tunnel.out3 -> ceiling_fluorescent.in",
+    "cable_tunnel.out4 -> ceiling_light.in",
+    "counter.out -> chandelier.in",
+    "deluxe_christmas_lights.out -> computer_station.in",
+    "digital_clock.out -> connected_speaker.in",
+    "disco_ball.out -> counter.in",
+    "disco_floor.out -> counter.increment",
+    "door_controller.out -> counter.decrement",
+    "electric_heater.out -> counter.reset",
+    "fairy_lights.out -> deluxe_christmas_lights.in",
+    "flasher_light.out -> digital_clock.in",
+    "fluorescent_light.out -> disco_ball.in",
+    "hbhf_sensor.out -> disco_floor.in",
+    "ice_sculpture.out -> door_controller.in",
+    "industrial_conveyor.out -> door_controller.open",
+    "industrial_conveyor.fail -> door_controller.close",
+    "industrial_conveyor.pass -> electric_furnace.in",
+    "industrial_light.out -> electric_heater.in",
+    "jukebox.out -> elevator.in",
+    "large_battery.out -> elevator.call1",
+    "large_battery.full -> elevator.call2",
+    "laser_detector.out -> fairy_lights.in",
+    "laser_light.out -> flasher_light.in",
+    "light_up_frame.out -> fluid_switch.in",
+    "medium_battery.out -> fluid_switch.toggle",
+    "medium_battery.full -> fluorescent_light.in",
+    "memory_cell.out -> fogger.in",
+    "memory_cell.inv -> fogger.on",
+    "microphone_stand.out -> fogger.off",
+    "neon_sign_large.out -> fridge.in",
+    "neon_sign_large_animated.out -> hbhf_sensor.in",
+    "neon_sign_medium.out -> hopper.in",
+    "neon_sign_medium_animated.out -> ice_sculpture.in",
+    "neon_sign_small.out -> igniter.in",
+    "or_switch.out -> industrial_conveyor.in",
+    "paintable_reactive_target.out -> industrial_conveyor.on",
+    "pressure_pad.out -> industrial_conveyor.off",
+    "rand_switch.out -> industrial_crafter.in",
+    "reactive_target.out -> industrial_crafter.toggle",
+    "rf_receiver.out -> industrial_crafter.on",
+    "root_combiner.out -> industrial_crafter.off",
+    "sam_site.target -> industrial_light.in",
+    "sam_site.low_ammo -> jukebox.in",
+    "sam_site.no_ammo -> jukebox.toggle",
+    "sam_site.out -> large_battery.in",
+    "search_light.out -> laser_detector.in",
+    "seismic_sensor.out -> laser_light.in",
+    "shutter_frame.out -> light_up_frame.in",
+    "simple_light.out -> medium_battery.in",
+    "siren_light.out -> memory_cell.in",
+    "small_battery.out -> memory_cell.set",
+    "small_battery.full -> memory_cell.reset",
+    "small_generator.out -> memory_cell.toggle",
+    "smart_alarm.out -> microphone_stand.in",
+    "smart_switch.out -> mini_fridge.in",
+    "solar_panel.out -> modular_car_lift.in",
+    "sound_light.out -> neon_sign_large.in",
+    "splitter.out1 -> neon_sign_large_animated.in",
+    "splitter.out2 -> neon_sign_large_animated.frame1",
+    "splitter.out3 -> neon_sign_large_animated.frame2",
+    "spot_light.out -> neon_sign_large_animated.frame3",
+    "storage_adaptor.out -> neon_sign_large_animated.frame4",
+    "storage_monitor.out -> neon_sign_large_animated.frame5",
+    "storage_monitor.passthrough -> neon_sign_medium.in",
+    "switch.out -> neon_sign_medium_animated.in",
+    "table_lamp.out -> neon_sign_medium_animated.frame1",
+    "telephone.out -> neon_sign_medium_animated.frame2",
+    "test_generator.out1 -> neon_sign_medium_animated.frame3",
+    "test_generator.out2 -> neon_sign_small.in",
+    "test_generator.out3 -> or_switch.a",
+    "timer.out -> or_switch.b",
+    "tripod_spot_light.out -> paintable_reactive_target.in",
+    "twitch_neon_sign.out -> paintable_reactive_target.reset",
+    "wall_cabinet.out -> paintable_reactive_target.lower",
+    "water_wheel.out -> powered_water_purifier.in",
+    "weapon_rack.out -> pressure_pad.in",
+    "wind_turbine.out -> ptz_cctv_camera.in",
+    "xor_switch.out -> rand_switch.in",
+    "extra1.out1 -> rand_switch.roll",
+    "extra1.out2 -> rand_switch.reset",
+    "extra1.out3 -> reactive_target.in",
+    "extra2.out1 -> reactive_target.reset",
+    "extra2.out2 -> reactive_target.lower",
+    "extra2.out3 -> rf_broadcaster.in",
+    "extra3.out1 -> rf_receiver.in",
+    "extra3.out2 -> root_combiner.in1",
+    "extra3.out3 -> root_combiner.in2",
+    "extra4.out1 -> sam_site.in",
+    "extra4.out2 -> sam_site.mode",
+    "extra4.out3 -> search_light.in",
+    "extra5.out1 -> seismic_sensor.in",
+    "extra5.out2 -> shutter_frame.in",
+    "extra5.out3 -> simple_light.in",
+    "extra6.out1 -> siren_light.in",
+    "extra6.out2 -> small_battery.in",
+    "extra6.out3 -> small_generator.start",
+    "extra7.out1 -> small_generator.stop",
+    "extra7.out2 -> smart_alarm.in",
+    "extra7.out3 -> smart_switch.in",
+    "extra8.out1 -> smart_switch.on",
+    "extra8.out2 -> smart_switch.off",
+    "extra8.out3 -> snow_machine.in",
+    "extra9.out1 -> snow_machine.on",
+    "extra9.out2 -> snow_machine.off",
+    "extra9.out3 -> sound_light.in",
+    "extra10.out1 -> splitter.in",
+    "extra10.out2 -> spooky_speaker.on",
+    "extra10.out3 -> spooky_speaker.off",
+    "extra11.out1 -> spot_light.in",
+    "extra11.out2 -> storage_adaptor.in",
+    "extra11.out3 -> storage_monitor.in",
+    "extra12.out1 -> strobe_light.in",
+    "extra12.out2 -> strobe_light.on",
+    "extra12.out3 -> strobe_light.off",
+    "extra13.out1 -> switch.in",
+    "extra13.out2 -> switch.on",
+    "extra13.out3 -> switch.off",
+    "extra14.out1 -> table_lamp.in",
+    "extra14.out2 -> telephone.in",
+    "extra14.out3 -> tesla_coil.in",
+    "extra15.out1 -> timer.in",
+    "extra15.out2 -> timer.trigger",
+    "extra15.out3 -> tripod_spot_light.in",
+    "extra16.out1 -> twitch_neon_sign.in",
+    "extra16.out2 -> vending_machine.in",
+    "extra16.out3 -> wall_cabinet.in",
+    "extra17.out1 -> water_pump.in",
+    "extra17.out2 -> weapon_rack.in",
+    "extra17.out3 -> xor_switch.a",
+    "extra18.out1 -> xor_switch.b",
+]
+checks = [
+    "simple_light on",
+    "medium_battery charging",
+    "splitter.out1 >= 10",
+]
+
+[parts]
+and_switch = { type = "and_switch" }
+audio_alarm = { type = "audio_alarm" }
+auto_turret = { type = "auto_turret", ammo = 10000, target = 1 }
+biofuel_generator = { type = "biofuel_generator", food = 2 }
+blocker = { type = "blocker" }
+boom_box = { type = "boom_box", running = 1 }
+branch = { type = "branch", amount = 10000000 }
+bulb_string_lights = { type = "bulb_string_lights" }
+button = { type = "button", duration = 10000 }
+cable_tunnel = { type = "cable_tunnel" }
+cctv_camera = { type = "cctv_camera" }
+ceiling_fluorescent = { type = "ceiling_fluorescent" }
+ceiling_light = { type = "ceiling_light" }
+chandelier = { type = "chandelier" }
+computer_station = { type = "computer_station", running = 1 }
+connected_speaker = { type = "connected_speaker" }
+counter = { type = "counter", passthrough = 1, target = 999 }
+deluxe_christmas_lights = { type = "deluxe_christmas_lights" }
+digital_clock = { type = "digital_clock" }
+disco_ball = { type = "disco_ball" }
+disco_floor = { type = "disco_floor" }
+door_controller = { type = "door_controller" }
+electric_furnace = { type = "electric_furnace" }
+electric_heater = { type = "electric_heater" }
+elevator = { type = "elevator" }
+extra1 = { type = "test_generator" }
+extra10 = { type = "test_generator" }
+extra11 = { type = "test_generator" }
+extra12 = { type = "test_generator" }
+extra13 = { type = "test_generator" }
+extra14 = { type = "test_generator" }
+extra15 = { type = "test_generator" }
+extra16 = { type = "test_generator" }
+extra17 = { type = "test_generator" }
+extra18 = { type = "test_generator" }
+extra2 = { type = "test_generator" }
+extra3 = { type = "test_generator" }
+extra4 = { type = "test_generator" }
+extra5 = { type = "test_generator" }
+extra6 = { type = "test_generator" }
+extra7 = { type = "test_generator" }
+extra8 = { type = "test_generator" }
+extra9 = { type = "test_generator" }
+fairy_lights = { type = "fairy_lights" }
+flasher_light = { type = "flasher_light" }
+fluid_switch = { type = "fluid_switch", on = 1 }
+fluorescent_light = { type = "fluorescent_light" }
+fogger = { type = "fogger" }
+fridge = { type = "fridge" }
+hbhf_sensor = { type = "hbhf_sensor", players = 100 }
+hopper = { type = "hopper" }
+ice_sculpture = { type = "ice_sculpture" }
+igniter = { type = "igniter" }
+industrial_conveyor = { type = "industrial_conveyor", moving = 1, running = 1 }
+industrial_crafter = { type = "industrial_crafter", running = 1 }
+industrial_light = { type = "industrial_light" }
+jukebox = { type = "jukebox", running = 1 }
+large_battery = { type = "large_battery", charge = 24000 }
+laser_detector = { type = "laser_detector" }
+laser_light = { type = "laser_light" }
+light_up_frame = { type = "light_up_frame" }
+medium_battery = { type = "medium_battery", charge = 9000 }
+memory_cell = { type = "memory_cell" }
+microphone_stand = { type = "microphone_stand" }
+mini_fridge = { type = "mini_fridge" }
+modular_car_lift = { type = "modular_car_lift" }
+neon_sign_large = { type = "neon_sign_large" }
+neon_sign_large_animated = { type = "neon_sign_large_animated" }
+neon_sign_medium = { type = "neon_sign_medium" }
+neon_sign_medium_animated = { type = "neon_sign_medium_animated" }
+neon_sign_small = { type = "neon_sign_small" }
+or_switch = { type = "or_switch" }
+paintable_reactive_target = { type = "paintable_reactive_target" }
+powered_water_purifier = { type = "powered_water_purifier" }
+pressure_pad = { type = "pressure_pad" }
+ptz_cctv_camera = { type = "ptz_cctv_camera" }
+rand_switch = { type = "rand_switch" }
+reactive_target = { type = "reactive_target" }
+rf_broadcaster = { type = "rf_broadcaster", frequency = 9999 }
+rf_receiver = { type = "rf_receiver", frequency = 9999 }
+root_combiner = { type = "root_combiner" }
+sam_site = { type = "sam_site", ammo = 10000, target = 1 }
+search_light = { type = "search_light" }
+seismic_sensor = { type = "seismic_sensor", level = 3 }
+shutter_frame = { type = "shutter_frame" }
+simple_light = { type = "simple_light" }
+siren_light = { type = "siren_light" }
+small_battery = { type = "small_battery", charge = 400 }
+small_generator = { type = "small_generator", fuel = 500, on = 1, output = 40 }
+smart_alarm = { type = "smart_alarm" }
+smart_switch = { type = "smart_switch", on = 1 }
+snow_machine = { type = "snow_machine" }
+solar_panel = { type = "solar_panel", output = 20 }
+sound_light = { type = "sound_light" }
+splitter = { type = "splitter" }
+spooky_speaker = { type = "spooky_speaker" }
+spot_light = { type = "spot_light" }
+storage_adaptor = { type = "storage_adaptor" }
+storage_monitor = { type = "storage_monitor" }
+strobe_light = { type = "strobe_light" }
+switch = { type = "switch", on = 1 }
+table_lamp = { type = "table_lamp" }
+telephone = { type = "telephone", ringing = 1 }
+tesla_coil = { type = "tesla_coil" }
+test_generator = { type = "test_generator", output = 100 }
+timer = { type = "timer", length = 3600 }
+tripod_spot_light = { type = "tripod_spot_light" }
+twitch_neon_sign = { type = "twitch_neon_sign" }
+vending_machine = { type = "vending_machine" }
+wall_cabinet = { type = "wall_cabinet" }
+water_pump = { type = "water_pump" }
+water_wheel = { type = "water_wheel", output = 60 }
+weapon_rack = { type = "weapon_rack" }
+wind_turbine = { type = "wind_turbine", output = 150 }
+xor_switch = { type = "xor_switch" }
+
+[layout]
+simple_light = [-120, 40]
+splitter = [200, 0]

@@ -70,6 +70,10 @@ pub struct PartSpec {
     pub controls: Vec<String>,
     #[serde(default)]
     pub outputs: Vec<String>,
+    /// Ports it had in earlier versions of the rules, which older circuits may
+    /// have wired.
+    #[serde(default)]
+    pub removed: Vec<String>,
     #[serde(default)]
     labels: BTreeMap<String, String>,
     /// Power the part uses to run, in rW. It also needs at least this much input
@@ -118,6 +122,13 @@ impl PartSpec {
             if count > 1 {
                 return Err(format!("port `{port}` is listed more than once"));
             }
+        }
+        if let Some(port) = self
+            .removed
+            .iter()
+            .find(|p| self.has_input(p) || self.has_output(p))
+        {
+            return Err(format!("removed port `{port}` is still listed"));
         }
         if let Some(control) = self.controls.iter().find(|c| !self.has_input(c)) {
             return Err(format!("control `{control}` is not one of the inputs"));

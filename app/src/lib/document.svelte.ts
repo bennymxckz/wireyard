@@ -10,6 +10,11 @@ export interface DocumentData {
     layout: Record<string, [number, number]>;
 }
 
+export interface OpenedDocument extends DocumentData {
+    /** Wires and checks left out because their ports are no longer in the rules. */
+    dropped: string[];
+}
+
 class CircuitDocument {
     path = $state<string | null>(null);
     private name = $state<string | null>(null);
@@ -52,8 +57,8 @@ class CircuitDocument {
         try {
             const file = await platform.openFile();
             if (!file) return;
-            this.show(file.data, file.path);
             showInAddress();
+            await this.show(file.data, file.path);
         } catch (e) {
             await platform.showError('Open circuit', `Couldn't open the circuit.\n\n${e}`);
         }
@@ -77,8 +82,9 @@ class CircuitDocument {
     async openShared(code: string) {
         if (!(await this.discardChanges())) return;
         try {
-            this.show(await platform.invoke<DocumentData>('open_code', { code }), null);
+            const opened = await platform.invoke<OpenedDocument>('open_code', { code });
             showInAddress(code);
+            await this.show(opened, null);
         } catch (e) {
             await platform.showError('Open circuit', `Couldn't open the circuit.\n\n${e}`);
         }
@@ -106,11 +112,18 @@ class CircuitDocument {
         return platform.confirmDiscard(`${this.title} has unsaved changes. Discard them?`);
     }
 
-    private show(data: DocumentData, path: string | null) {
+    private async show(data: OpenedDocument, path: string | null) {
         editor.replace(data.circuit, data.layout);
         this.path = path;
         this.name = data.name;
         this.markSaved();
+        if (data.dropped.length) {
+            this.saved = '';
+            await platform.showNotice(
+                'Open circuit',
+                `This circuit uses ports that its parts don't have in game, so these were removed:\n\n${data.dropped.join('\n')}`,
+            );
+        }
     }
 
     private markSaved() {

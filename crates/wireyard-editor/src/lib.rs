@@ -9,7 +9,7 @@ mod open;
 pub mod snapshot;
 
 pub use catalog::{CatalogInfo, catalog};
-pub use document::{CircuitData, Document};
+pub use document::{CircuitData, Document, Opened, open_code, open_file};
 pub use guide::{GuideStep, guide};
 pub use layout::arrange;
 pub use open::Open;
