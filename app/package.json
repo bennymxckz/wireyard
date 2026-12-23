@@ -12,7 +12,8 @@
     "tauri": "tauri",
     "format": "prettier --write .",
     "lint": "prettier --check .",
-    "icons": "node scripts/icons.mjs"
+    "icons": "node scripts/icons.mjs",
+    "test": "playwright test"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.2",
@@ -24,9 +25,11 @@
     "svelte": "^5.62.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tauri-apps/cli": "^2.13.1",
     "@tsconfig/svelte": "^5.0.9",
+    "@types/node": "^24.19.5",
     "prettier": "^3.10.3",
     "prettier-plugin-svelte": "^4.2.0",
     "sharp": "^0.35.6",

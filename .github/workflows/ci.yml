@@ -74,6 +74,10 @@ jobs:
         working-directory: app
       - run: npm run build:web
         working-directory: app
+      - run: npx playwright install --with-deps --only-shell chromium firefox webkit
+        working-directory: app
+      - run: npm test
+        working-directory: app
 
   frontend:
     name: Frontend

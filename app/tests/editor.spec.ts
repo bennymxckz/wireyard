@@ -1,0 +1,126 @@
+import { readFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
+import { everyPart, everyPartCode, expect, test } from './page';
+
+const lamp = 'tests/lamp.wyc';
+
+function part(page: Page, name: string) {
+    return page.locator('.svelte-flow__node').filter({ hasText: name });
+}
+
+async function open(page: Page, file: string) {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByTitle('Open (Ctrl+O)').click();
+    await (await chooser).setFiles(file);
+}
+
+/** Drags with the mouse, in steps, as the canvas follows the pointer. */
+async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await page.mouse.up();
+}
+
+async function middle(locator: ReturnType<Page['locator']>) {
+    const box = (await locator.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+test.beforeEach(async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByText('Test Generator')).toBeVisible();
+});
+
+test('builds a circuit with the mouse', async ({ page }) => {
+    const canvas = (await page.locator('.svelte-flow').boundingBox())!;
+    const place = async (name: string, x: number) => {
+        const from = await middle(page.locator('aside .item').filter({ hasText: name }));
+        await drag(page, from, { x: canvas.x + x, y: canvas.y + 200 });
+    };
+    await page.getByPlaceholder('Search parts').fill('test gen');
+    await place('Test Generator', 150);
+    await page.getByPlaceholder('Search parts').fill('simple');
+    await place('Simple Light', 450);
+
+    await drag(
+        page,
+        await middle(part(page, 'Test Generator').locator('.source').first()),
+        await middle(part(page, 'Simple Light').locator('.target')),
+    );
+    await expect(page.getByText('2 parts · 1 wires')).toBeVisible();
+    await expect(part(page, 'Simple Light').getByTitle('On')).toBeVisible();
+
+    await page.keyboard.press('Control+z');
+    await expect(page.getByText('2 parts · 0 wires')).toBeVisible();
+});
+
+test('opens a file and runs it', async ({ page }) => {
+    await open(page, lamp);
+    await expect(page).toHaveTitle('lamp - Wireyard');
+    await expect(part(page, 'Ceiling Light').getByTitle('Off')).toBeVisible();
+
+    await part(page, 'Switch').getByRole('button', { name: 'Turn on' }).click();
+    await expect(part(page, 'Ceiling Light').getByTitle('On')).toBeVisible();
+});
+
+test('saves the file it opened', async ({ page }) => {
+    await open(page, lamp);
+    await expect(page.getByText('3 parts · 2 wires')).toBeVisible();
+    const download = page.waitForEvent('download');
+    await page.getByTitle('Save (Ctrl+S)').click();
+    const saved = await download;
+    expect(saved.suggestedFilename()).toBe('lamp.wyc');
+    expect(readFileSync(await saved.path(), 'utf8')).toBe(
+        readFileSync(lamp, 'utf8').replaceAll('\r\n', '\n'),
+    );
+});
+
+test('copies a link that opens the circuit', async ({ page }) => {
+    await page.evaluate(() => {
+        const { clipboard } = navigator;
+        const write = clipboard.writeText.bind(clipboard);
+        clipboard.writeText = (text) => {
+            document.body.dataset.copied = text;
+            return write(text);
+        };
+    });
+    await open(page, lamp);
+    await expect(page.getByText('3 parts · 2 wires')).toBeVisible();
+    await page.getByRole('button', { name: 'Share' }).click();
+    await expect(page.getByText('Link copied')).toBeVisible();
+
+    const link = await page.evaluate(() => document.body.dataset.copied!);
+    await page.goto('about:blank');
+    await page.goto(`/${new URL(link).hash}`);
+    await expect(page).toHaveTitle('lamp - Wireyard');
+    await expect(page.getByText('3 parts · 2 wires')).toBeVisible();
+});
+
+test('shows every part', async ({ page }) => {
+    await open(page, everyPart);
+    await expect(page.getByText('115 parts · 147 wires')).toBeVisible();
+    await expect(page.locator('.svelte-flow__node')).toHaveCount(115);
+    await expect(page.locator('.svelte-flow__edge')).toHaveCount(147);
+    const missing = await page.evaluate(() =>
+        [...document.images].filter((i) => i.complete && !i.naturalWidth).map((i) => i.src),
+    );
+    expect(missing).toEqual([]);
+});
+
+test('keeps the settings after a reload', async ({ page }) => {
+    await page.getByTitle('Settings (Ctrl+,)').click();
+    await page.getByText('Light', { exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
+test('says why a link does not open', async ({ page }) => {
+    const dialog = page.waitForEvent('dialog');
+    const goto = page.goto(`/#c=${everyPartCode.slice(0, -5)}`);
+    const alert = await dialog;
+    expect(alert.message()).toContain('damaged or incomplete');
+    await alert.accept();
+    await goto;
+});

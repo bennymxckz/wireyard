@@ -9,9 +9,15 @@
     "checkJs": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["svelte", "vite/client"],
+    "types": ["svelte", "vite/client", "node"],
     "paths": { "$platform": ["./src/platform/desktop.ts"] }
   },
-  "include": ["src/**/*.ts", "src/**/*.svelte", "vite.config.ts"],
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.svelte",
+    "tests/**/*.ts",
+    "playwright.config.ts",
+    "vite.config.ts"
+  ],
   "exclude": ["src/platform/web.ts", "src/platform/engine"]
 }
