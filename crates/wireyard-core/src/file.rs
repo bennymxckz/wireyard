@@ -27,11 +27,13 @@ use std::fmt::Write;
 
 use serde::Deserialize;
 
+use crate::catalog::Catalog;
 use crate::check::{Check, InvalidCheck};
 use crate::circuit::{Circuit, CircuitError, Port};
 
 /// The format version this crate writes. Files with a newer one are refused
-/// rather than misread.
+/// rather than misread. Anything an older version would refuse, like a new key,
+/// needs a new number, but only in the files that use it.
 pub const FORMAT: i64 = 1;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -159,6 +161,39 @@ impl CircuitFile {
     }
 }
 
+impl CircuitFile {
+    /// Takes out the wires and checks on ports that the rules no longer have.
+    /// Returns what it took out, as written in the file.
+    pub fn drop_removed_ports(&mut self, catalog: &Catalog) -> Vec<String> {
+        let removed = |circuit: &Circuit, port: &Port| {
+            circuit
+                .part(&port.part)
+                .and_then(|part| catalog.get(&part.kind))
+                .is_some_and(|spec| spec.removed.contains(&port.port))
+        };
+        let mut dropped = Vec::new();
+        self.checks.retain(|check| match check {
+            Check::Power { port, .. } if removed(&self.circuit, port) => {
+                dropped.push(check.to_string());
+                false
+            }
+            _ => true,
+        });
+        let wires: Vec<_> = self
+            .circuit
+            .wires()
+            .iter()
+            .filter(|wire| removed(&self.circuit, &wire.from) || removed(&self.circuit, &wire.to))
+            .cloned()
+            .collect();
+        for wire in wires {
+            self.circuit.disconnect(&wire.from);
+            dropped.push(wire.to_string());
+        }
+        dropped
+    }
+}
+
 fn quote(s: &str) -> String {
     toml::Value::String(s.to_owned()).to_string()
 }
@@ -176,7 +211,7 @@ pub enum FileError {
     Parse(#[from] toml::de::Error),
     #[error("the file has no `format` number")]
     MissingFormat,
-    #[error("the file uses format {0}, but this version of Wireyard reads format {FORMAT}")]
+    #[error("the file uses format {0}, which may need a newer version of Wireyard")]
     UnsupportedFormat(i64),
     #[error("`{0}` is not a wire; write it as `part.port -> part.port`")]
     InvalidWire(String),

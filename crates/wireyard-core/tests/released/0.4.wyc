@@ -1,0 +1,19 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Passthroughs that 0.4.1 took out"
+wires = [
+    "gen.out1 -> igniter.in",
+    "igniter.out -> alarm.in",
+    "alarm.out -> crafter.in",
+    "crafter.out -> lamp.in",
+]
+checks = [
+    "igniter.out >= 98",
+]
+
+[parts]
+alarm = { type = "audio_alarm" }
+crafter = { type = "industrial_crafter" }
+gen = { type = "test_generator", output = 100 }
+igniter = { type = "igniter" }
+lamp = { type = "simple_light" }

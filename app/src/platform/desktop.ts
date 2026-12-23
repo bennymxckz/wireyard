@@ -1,7 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { ask, open, save } from '@tauri-apps/plugin-dialog';
-import type { DocumentData } from '../lib/document.svelte';
+import type { DocumentData, OpenedDocument } from '../lib/document.svelte';
 import type { Theme } from '../lib/settings.svelte';
 
 export { invoke };
@@ -13,14 +13,14 @@ const filters = [{ name: 'Wireyard circuit', extensions: ['wyc'] }];
 
 export interface OpenedFile {
     path: string;
-    data: DocumentData;
+    data: OpenedDocument;
 }
 
 /** Lets the user pick a circuit. Returns nothing if they don't. */
 export async function openFile(): Promise<OpenedFile | undefined> {
     const path = await open({ filters });
     if (typeof path !== 'string') return;
-    return { path, data: await invoke<DocumentData>('open_circuit', { path }) };
+    return { path, data: await invoke<OpenedDocument>('open_circuit', { path }) };
 }
 
 /**
@@ -52,6 +52,10 @@ export function confirmDiscard(question: string): Promise<boolean> {
 
 export async function showError(title: string, text: string) {
     await ask(text, { title, kind: 'error', okLabel: 'OK', cancelLabel: 'Close' });
+}
+
+export async function showNotice(title: string, text: string) {
+    await ask(text, { title, kind: 'info', okLabel: 'OK', cancelLabel: 'Close' });
 }
 
 export function setTitle(title: string) {

@@ -10,7 +10,7 @@ use std::process::ExitCode;
 use tauri::webview::PageLoadEvent;
 use tauri::{Manager, RunEvent, State};
 use wireyard_core::{Circuit, share};
-use wireyard_editor::{CatalogInfo, CircuitData, Document, GuideStep, Open, Snapshot};
+use wireyard_editor::{CatalogInfo, CircuitData, Document, GuideStep, Open, Opened, Snapshot};
 use wireyard_mcp::live::Session;
 
 use live_mode::LiveMode;
@@ -65,7 +65,7 @@ fn guide(circuit: CircuitData, size: i32) -> Result<Vec<GuideStep>, String> {
 }
 
 #[tauri::command]
-fn open_circuit(path: PathBuf) -> Result<Document, String> {
+fn open_circuit(path: PathBuf) -> Result<Opened, String> {
     files::open(&path)
 }
 
@@ -80,9 +80,8 @@ fn share_circuit(document: Document) -> Result<String, String> {
 }
 
 #[tauri::command]
-fn open_code(code: &str) -> Result<Document, String> {
-    let file = share::decode(code).map_err(|e| e.to_string())?;
-    Ok(Document::from(file))
+fn open_code(code: &str) -> Result<Opened, String> {
+    wireyard_editor::open_code(code)
 }
 
 fn main() -> ExitCode {

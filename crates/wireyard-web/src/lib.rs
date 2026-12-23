@@ -4,7 +4,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_wasm_bindgen::Serializer;
 use wasm_bindgen::prelude::*;
-use wireyard_core::{Circuit, CircuitFile, share};
+use wireyard_core::{Circuit, share};
 use wireyard_editor::{Document, Open};
 
 type Result<T = JsValue> = std::result::Result<T, JsValue>;
@@ -71,8 +71,7 @@ pub fn guide(circuit: JsValue, size: i32) -> Result {
 /// Reads the text of a `.wyc` file.
 #[wasm_bindgen(js_name = readFile)]
 pub fn read_file(text: &str) -> Result {
-    let file = CircuitFile::from_toml(text).map_err(|e| e.to_string())?;
-    write(&Document::from(file))
+    write(&wireyard_editor::open_file(text)?)
 }
 
 /// Writes the text of a `.wyc` file.
@@ -88,8 +87,7 @@ pub fn write_code(document: JsValue) -> Result<String> {
 
 #[wasm_bindgen(js_name = readCode)]
 pub fn read_code(code: &str) -> Result {
-    let file = share::decode(code).map_err(|e| e.to_string())?;
-    write(&Document::from(file))
+    write(&wireyard_editor::open_code(code)?)
 }
 
 fn read<T: DeserializeOwned>(value: JsValue) -> Result<T> {

@@ -56,6 +56,10 @@ The user guide in `book/` is built with [mdBook](https://rust-lang.github.io/mdB
 can't go stale. The parts page is generated from the rules; after changing
 `rules/vanilla.toml`, run `UPDATE_BOOK=1 cargo test --test book` to update it.
 
+Circuits people have saved or shared must keep opening. `crates/wireyard-core/tests/released` has
+circuits written by past releases, and a new part, port or setting has to be added to one there. If
+a part loses a port, list it under `removed` in the rules.
+
 Benchmarks run the engine on generated circuits of about 10,000 parts:
 
 ```sh

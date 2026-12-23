@@ -6,7 +6,9 @@
 # sources disagree or only one secondary source exists.
 
 # `labels` holds the names of ports as shown in game, for ports that aren't just
-# "Power In" or "Power Out".
+# "Power In" or "Power Out". `removed` holds ports a part turned out not to have.
+# Circuits saved before then may still use them, so never drop a port, part or
+# setting without a way to open those.
 
 ruleset = "vanilla-2026-12"
 
@@ -486,6 +488,7 @@ name = "Igniter"
 category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
+removed = ["out"]
 consumption = 2
 confidence = "verified"
 source = "https://rustrician.io/handbook/"
@@ -546,6 +549,7 @@ name = "Audio Alarm"
 category = "consumer"
 behavior = "consumer"
 inputs = ["in"]
+removed = ["out"]
 consumption = 1
 confidence = "verified"
 source = "https://rustrician.io/handbook/"
@@ -626,6 +630,7 @@ behavior = "appliance"
 inputs = ["in", "toggle", "on", "off"]
 controls = ["toggle", "on", "off"]
 labels = { toggle = "Toggle", on = "Turn On", off = "Turn Off" }
+removed = ["out"]
 consumption = 1
 params.running = { default = 1, min = 0, max = 1 }
 confidence = "verified"
