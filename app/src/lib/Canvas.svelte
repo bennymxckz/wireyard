@@ -7,6 +7,7 @@
         SvelteFlow,
         useSvelteFlow,
         useUpdateNodeInternals,
+        useViewport,
         type NodeTypes,
         type EdgeTypes,
     } from '@xyflow/svelte';
@@ -24,6 +25,7 @@
     const edgeTypes: EdgeTypes = { power: PowerEdge };
     const { deleteElements, fitView } = useSvelteFlow();
     const updateNodeInternals = useUpdateNodeInternals();
+    const viewport = useViewport();
 
     // Each node design puts the ports in a different place.
     $effect(() => {
@@ -112,7 +114,7 @@
 
 <svelte:window {onkeydown} />
 
-<main bind:clientWidth={width}>
+<main bind:clientWidth={width} class={{ far: viewport.current.zoom < 0.2 }}>
     <SvelteFlow
         bind:nodes={editor.nodes}
         bind:edges={editor.edges}
@@ -164,6 +166,12 @@
 </main>
 
 <style>
+    /* Too small to see, and slow with a hundred parts on a phone. */
+    .far :global(:is(.node, .svelte-flow__edge) *),
+    .far :global(.node::after) {
+        animation: none !important;
+    }
+
     main {
         grid-area: canvas;
         position: relative;
