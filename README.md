@@ -29,12 +29,12 @@ The builds aren't signed yet, so Windows and macOS warn you the first time you o
 
 <!-- %2D because release-please would take "-1" for part of the version. -->
 <!-- x-release-please-start-version -->
-[exe]: https://github.com/bennymxckz/wireyard/releases/latest/download/Wireyard_0.5.0_x64-setup.exe
-[msi]: https://github.com/bennymxckz/wireyard/releases/latest/download/Wireyard_0.5.0_x64_en-US.msi
-[dmg]: https://github.com/bennymxckz/wireyard/releases/latest/download/Wireyard_0.5.0_universal.dmg
-[appimage]: https://github.com/bennymxckz/wireyard/releases/latest/download/Wireyard_0.5.0_amd64.AppImage
-[deb]: https://github.com/bennymxckz/wireyard/releases/latest/download/Wireyard_0.5.0_amd64.deb
-[rpm]: https://github.com/bennymxckz/wireyard/releases/latest/download/Wireyard-0.5.0%2D1.x86_64.rpm
+[exe]: https://github.com/bennymxckz/wireyard/releases/latest/download/Wireyard_0.5.1_x64-setup.exe
+[msi]: https://github.com/bennymxckz/wireyard/releases/latest/download/Wireyard_0.5.1_x64_en-US.msi
+[dmg]: https://github.com/bennymxckz/wireyard/releases/latest/download/Wireyard_0.5.1_universal.dmg
+[appimage]: https://github.com/bennymxckz/wireyard/releases/latest/download/Wireyard_0.5.1_amd64.AppImage
+[deb]: https://github.com/bennymxckz/wireyard/releases/latest/download/Wireyard_0.5.1_amd64.deb
+[rpm]: https://github.com/bennymxckz/wireyard/releases/latest/download/Wireyard-0.5.1%2D1.x86_64.rpm
 <!-- x-release-please-end -->
 
 ## What it does
