@@ -1,5 +1,6 @@
 dist/
 dist-web/
+test-results/
 src/platform/engine/
 node_modules/
 src-tauri/

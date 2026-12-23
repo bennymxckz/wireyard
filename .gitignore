@@ -3,6 +3,7 @@
 node_modules/
 /app/dist/
 /app/dist-web/
+/app/test-results/
 /app/src/platform/engine/
 /app/src-tauri/gen/
 

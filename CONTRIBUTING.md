@@ -42,6 +42,14 @@ npm run engine
 npm run dev -- --mode web
 ```
 
+To test it in Chrome, Firefox and Safari's engine, with the engine built as above:
+
+```sh
+npx playwright install chromium firefox webkit
+npm run build:web
+npm test
+```
+
 Run the same checks as CI before opening a pull request:
 
 ```sh

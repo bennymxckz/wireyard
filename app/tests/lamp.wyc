@@ -1,0 +1,17 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Lamp"
+wires = [
+    "gen.out1 -> switch.in",
+    "switch.out -> lamp.in",
+]
+
+[parts]
+gen = { type = "test_generator", output = 10 }
+lamp = { type = "ceiling_light" }
+switch = { type = "switch" }
+
+[layout]
+gen = [0, 0]
+lamp = [520, 0]
+switch = [260, 0]
