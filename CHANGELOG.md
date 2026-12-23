@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.1](https://github.com/bennymxckz/wireyard/compare/v0.5.0...v0.5.1) (2026-12-23)
+
+
+### Bug fixes
+
+* **app:** show port names in part notes without backticks ([#155](https://github.com/bennymxckz/wireyard/issues/155)) ([1dd2d63](https://github.com/bennymxckz/wireyard/commit/1dd2d6311d93298e35fec759c0f49702d4dea46a))
+* **app:** stop animating circuits that are zoomed far out ([#154](https://github.com/bennymxckz/wireyard/issues/154)) ([ca496ac](https://github.com/bennymxckz/wireyard/commit/ca496ac572d2e65fd2ac598e12a8ef8d9971e50a))
+* **core:** open circuits with ports that were removed ([#151](https://github.com/bennymxckz/wireyard/issues/151)) ([6850014](https://github.com/bennymxckz/wireyard/commit/6850014a89126f8326c4cf66082b206cbdcef0c6))
+
 ## [0.5.0](https://github.com/bennymxckz/wireyard/compare/v0.4.1...v0.5.0) (2026-12-22)
 
 
