@@ -36,7 +36,7 @@ const HISTORY_LIMIT = 200;
 
 const CHECK = /^([^. ]+) (on|off|charging)$|^([^. ]+)\.[^ ]+ (=|<|<=|>|>=) \d{1,9}$/;
 
-class Editor {
+export class Editor {
     catalog = $state.raw<CatalogInfo>();
     nodes = $state.raw<PartNode[]>([]);
     edges = $state.raw<Edge[]>([]);
@@ -50,6 +50,8 @@ class Editor {
     rearrange = $state<string>();
     /** Set when a circuit has been opened and the canvas should show all of it. */
     opened = $state(false);
+    /** Counts the circuits opened, so opening the same one again starts it over. */
+    openings = $state(0);
 
     circuit: CircuitData = $derived({
         parts: this.nodes.map((n) => ({ id: n.id, kind: n.data.kind, params: n.data.params })),
@@ -107,6 +109,7 @@ class Editor {
         this.nodes = [];
         this.edges = [];
         this.checks = [];
+        this.openings++;
         this.resetHistory();
     }
 
@@ -125,6 +128,7 @@ class Editor {
         this.edges = circuit.wires.map(({ from, to }) => wire(from, to));
         this.checks = [...new Set(circuit.checks)];
         this.opened = true;
+        this.openings++;
         this.resetHistory();
     }
 
@@ -231,7 +235,7 @@ class Editor {
                 break;
             }
             case 'disconnect': {
-                const [source, handle] = split(edit.from.trim());
+                const [source, handle] = splitPort(edit.from.trim());
                 this.edges = this.edges.filter(
                     (e) => e.source !== source || e.sourceHandle !== handle,
                 );
@@ -317,14 +321,14 @@ function checkedPart(check: string): string | undefined {
 }
 
 /** Splits `part.port` at the first dot; part ids can't contain one. */
-function split(port: string): [string, string] {
+export function splitPort(port: string): [string, string] {
     const dot = port.indexOf('.');
     return [port.slice(0, dot), port.slice(dot + 1)];
 }
 
 function wire(from: string, to: string): Edge {
-    const [source, sourceHandle] = split(from);
-    const [target, targetHandle] = split(to);
+    const [source, sourceHandle] = splitPort(from);
+    const [target, targetHandle] = splitPort(to);
     return { id: `${from}->${to}`, type: 'power', source, sourceHandle, target, targetHandle };
 }
 

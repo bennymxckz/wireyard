@@ -1,0 +1,30 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Night lights"
+wires = [
+    "solar_panel.out -> branch.in",
+    "branch.branch -> blocker.block",
+    "branch.out -> small_battery.in",
+    "small_battery.out -> blocker.in",
+    "blocker.out -> ceiling_light.in",
+    "ceiling_light.out -> ceiling_light2.in",
+    "ceiling_light2.out -> table_lamp.in",
+]
+
+[parts]
+blocker = { type = "blocker" }
+branch = { type = "branch", amount = 1 }
+ceiling_light = { type = "ceiling_light" }
+ceiling_light2 = { type = "ceiling_light" }
+small_battery = { type = "small_battery", charge = 150 }
+solar_panel = { type = "solar_panel" }
+table_lamp = { type = "table_lamp" }
+
+[layout]
+blocker = [804, 17]
+branch = [268, 0]
+ceiling_light = [1072, 0]
+ceiling_light2 = [1340, 0]
+small_battery = [536, 0]
+solar_panel = [0, 17]
+table_lamp = [1608, 0]

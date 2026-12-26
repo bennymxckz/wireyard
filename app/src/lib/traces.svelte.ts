@@ -1,4 +1,4 @@
-import { editor } from './editor.svelte';
+import { editor, type Editor } from './editor.svelte';
 
 /** Colours for parts with wires that are hard to follow, kept apart from the power colours. */
 const COLOURS = ['--trace-1', '--trace-2', '--trace-3', '--trace-4', '--trace-5'];
@@ -30,12 +30,18 @@ function size(box: Box): number {
     return box.right - box.left + box.bottom - box.top;
 }
 
-class Traces {
+export class Traces {
+    private editor: Editor;
+
+    constructor(editor: Editor) {
+        this.editor = editor;
+    }
+
     /** Wires that are long or run backwards, keyed by wire id, with the part they leave. */
     private long = $derived.by(() => {
-        const nodes = new Map(editor.nodes.map((n) => [n.id, n]));
+        const nodes = new Map(this.editor.nodes.map((n) => [n.id, n]));
         const long = new Map<string, { source: string; box: Box }>();
-        for (const edge of editor.edges) {
+        for (const edge of this.editor.edges) {
             const from = nodes.get(edge.source);
             const to = nodes.get(edge.target);
             if (!from || !to) continue;
@@ -103,7 +109,7 @@ class Traces {
     /** The colour of the wire at each end, keyed by `part.port`, so its ports match. */
     ports = $derived.by(() => {
         const ports = new Map<string, string>();
-        for (const edge of editor.edges) {
+        for (const edge of this.editor.edges) {
             const colour = this.colours.get(edge.id);
             if (!colour) continue;
             ports.set(`${edge.source}.${edge.sourceHandle}`, colour);
@@ -113,4 +119,4 @@ class Traces {
     });
 }
 
-export const traces = new Traces();
+export const traces = new Traces(editor);

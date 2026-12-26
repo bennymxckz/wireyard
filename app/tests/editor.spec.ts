@@ -64,6 +64,14 @@ test('opens a file and runs it', async ({ page }) => {
     await expect(part(page, 'Ceiling Light').getByTitle('On')).toBeVisible();
 });
 
+test('starts a circuit over when it is opened again', async ({ page }) => {
+    await open(page, lamp);
+    await part(page, 'Switch').getByRole('button', { name: 'Turn on' }).click();
+    await expect(part(page, 'Ceiling Light').getByTitle('On')).toBeVisible();
+    await open(page, lamp);
+    await expect(part(page, 'Ceiling Light').getByTitle('Off')).toBeVisible();
+});
+
 test('saves the file it opened', async ({ page }) => {
     await open(page, lamp);
     await expect(page.getByText('3 parts · 2 wires')).toBeVisible();
@@ -108,6 +116,14 @@ test('shows every part', async ({ page }) => {
     expect(missing).toEqual([]);
 });
 
+test('shows port names in part notes', async ({ page }) => {
+    await open(page, lamp);
+    await part(page, 'Switch').getByText('Switch', { exact: true }).click();
+    const notes = page.locator('.notes');
+    await expect(notes).toContainText('Toggled by hand in game; on is the position it starts in.');
+    await expect(notes.locator('code')).toHaveText('on');
+});
+
 test('keeps the settings after a reload', async ({ page }) => {
     await page.getByTitle('Settings (Ctrl+,)').click();
     await page.getByText('Light', { exact: true }).click();
@@ -123,4 +139,48 @@ test('says why a link does not open', async ({ page }) => {
     expect(alert.message()).toContain('damaged or incomplete');
     await alert.accept();
     await goto;
+});
+
+test('opens an example', async ({ page }) => {
+    await page.getByRole('button', { name: 'Examples' }).click();
+    await expect(page.getByRole('dialog').locator('.card')).toHaveCount(6);
+    await page.getByRole('button', { name: 'Airlock' }).click();
+    await expect(page.getByText('One switch for two doors')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Open a copy' }).click();
+    await expect(page.getByText('8 parts · 8 wires')).toBeVisible();
+    await expect(page).toHaveTitle('Airlock - Wireyard');
+    await expect(part(page, 'Door Controller 2').getByTitle('Off')).toBeVisible();
+    await part(page, 'Switch').getByRole('button', { name: 'Turn off' }).click();
+    await expect(part(page, 'Door Controller 2').getByTitle('On')).toBeVisible();
+});
+
+test('runs an example without changing the open circuit', async ({ page }) => {
+    await open(page, lamp);
+    await expect(page.getByText('3 parts · 2 wires')).toBeVisible();
+    await page.getByRole('button', { name: 'Examples' }).click();
+    await page.getByRole('button', { name: 'Turret backup' }).click();
+
+    const example = page.getByRole('dialog');
+    const siren = example.locator('.svelte-flow__node').filter({ hasText: 'Siren Light' });
+    await expect(siren.getByTitle('Off')).toBeVisible();
+    await example.getByRole('button', { name: 'Spot target' }).first().click();
+    await expect(siren.getByTitle('On')).toBeVisible();
+
+    await example.getByRole('button', { name: 'Examples' }).click();
+    await example.getByRole('button', { name: 'Turret backup' }).click();
+    await expect(siren.getByTitle('Off')).toBeVisible();
+
+    await example.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByText('3 parts · 2 wires')).toBeVisible();
+    await expect(page).toHaveTitle('lamp - Wireyard');
+    await expect(part(page, 'Ceiling Light').getByTitle('Off')).toBeVisible();
+});
+
+test('starts the build guide for an example', async ({ page }) => {
+    await page.getByRole('button', { name: 'Examples' }).click();
+    await page.getByRole('button', { name: 'Raid alarm' }).click();
+    await page.getByRole('button', { name: 'Build guide' }).last().click();
+    await expect(page.getByRole('heading', { name: 'Build Raid alarm' })).toBeVisible();
+    await expect(page.locator('.bring').getByText('Seismic Sensor')).toBeVisible();
 });

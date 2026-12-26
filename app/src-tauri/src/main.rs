@@ -6,14 +6,24 @@ mod live_mode;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::sync::MutexGuard;
 
 use tauri::webview::PageLoadEvent;
 use tauri::{Manager, RunEvent, State};
 use wireyard_core::{Circuit, share};
-use wireyard_editor::{CatalogInfo, CircuitData, Document, GuideStep, Open, Opened, Snapshot};
+use wireyard_editor::{
+    CatalogInfo, CircuitData, Document, Example, GuideStep, Open, Opened, Snapshot,
+};
 use wireyard_mcp::live::Session;
 
 use live_mode::LiveMode;
+
+/// The example being looked at, which runs apart from the open circuit.
+struct Viewed(Session);
+
+fn running<'a>(example: bool, open: &'a Session, viewed: &'a Viewed) -> MutexGuard<'a, Open> {
+    if example { &viewed.0 } else { open }.lock()
+}
 
 #[tauri::command]
 fn catalog() -> CatalogInfo {
@@ -24,29 +34,48 @@ fn catalog() -> CatalogInfo {
 fn load(
     circuit: CircuitData,
     revision: u64,
+    fresh: bool,
+    example: bool,
     session: State<'_, Session>,
+    viewed: State<'_, Viewed>,
 ) -> Result<Snapshot, Vec<String>> {
-    wireyard_editor::load(&mut session.lock(), circuit, revision)
+    let mut open = running(example, &session, &viewed);
+    wireyard_editor::load(&mut open, circuit, revision, fresh)
 }
 
 #[tauri::command]
-fn step(ticks: u32, session: State<'_, Session>) -> Snapshot {
-    wireyard_editor::step(&mut session.lock(), ticks)
+fn step(
+    ticks: u32,
+    example: bool,
+    session: State<'_, Session>,
+    viewed: State<'_, Viewed>,
+) -> Snapshot {
+    wireyard_editor::step(&mut running(example, &session, &viewed), ticks)
 }
 
 #[tauri::command]
-fn settle(session: State<'_, Session>) -> Snapshot {
-    wireyard_editor::settle(&mut session.lock())
+fn settle(example: bool, session: State<'_, Session>, viewed: State<'_, Viewed>) -> Snapshot {
+    wireyard_editor::settle(&mut running(example, &session, &viewed))
 }
 
 #[tauri::command]
-fn press(part: String, session: State<'_, Session>) -> Snapshot {
-    wireyard_editor::press(&mut session.lock(), &part)
+fn press(
+    part: String,
+    example: bool,
+    session: State<'_, Session>,
+    viewed: State<'_, Viewed>,
+) -> Snapshot {
+    wireyard_editor::press(&mut running(example, &session, &viewed), &part)
 }
 
 #[tauri::command]
-fn flip(part: String, session: State<'_, Session>) -> Snapshot {
-    wireyard_editor::flip(&mut session.lock(), &part)
+fn flip(
+    part: String,
+    example: bool,
+    session: State<'_, Session>,
+    viewed: State<'_, Viewed>,
+) -> Snapshot {
+    wireyard_editor::flip(&mut running(example, &session, &viewed), &part)
 }
 
 #[tauri::command]
@@ -62,6 +91,11 @@ fn arrange(
 #[tauri::command]
 fn guide(circuit: CircuitData, size: i32) -> Result<Vec<GuideStep>, String> {
     wireyard_editor::guide(circuit, size)
+}
+
+#[tauri::command]
+fn examples(size: i32) -> Result<Vec<Example>, String> {
+    wireyard_editor::examples(size)
 }
 
 #[tauri::command]
@@ -89,11 +123,15 @@ fn main() -> ExitCode {
     if args.next().as_deref() == Some("--mcp") {
         return live_mode::serve(args);
     }
-    let open = Open::new(Circuit::new(), Vec::new()).expect("an empty circuit is valid");
+    let empty = || {
+        let open = Open::new(Circuit::new(), Vec::new()).expect("an empty circuit is valid");
+        Session::new(open)
+    };
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .manage(Session::new(open))
+        .manage(empty())
+        .manage(Viewed(empty()))
         .manage(LiveMode::default())
         .on_page_load(|webview, payload| {
             // Reloading the page empties the canvas and forgets that live mode was on.
@@ -110,6 +148,7 @@ fn main() -> ExitCode {
             flip,
             arrange,
             guide,
+            examples,
             open_circuit,
             save_circuit,
             share_circuit,

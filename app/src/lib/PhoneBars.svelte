@@ -2,6 +2,7 @@
     import Icon from './Icon.svelte';
     import { circuitDocument } from './document.svelte';
     import { editor } from './editor.svelte';
+    import { examples } from './examples.svelte';
     import { guide } from './guide.svelte';
     import { sim } from './sim.svelte';
 </script>
@@ -9,6 +10,7 @@
 <header>
     <Icon name="logo" size={20} />
     <h1>{editor.nodes.length ? circuitDocument.title : 'Wireyard'}</h1>
+    <button class="examples" onclick={() => examples.start()}>Examples</button>
 </header>
 
 <footer>
@@ -61,6 +63,14 @@
     }
     button:disabled {
         opacity: 0.4;
+    }
+    .examples {
+        flex: none;
+        height: 44px;
+        margin: 0 -12px 0 auto;
+        padding: 0 12px;
+        border: 0;
+        color: var(--dim);
     }
     .play {
         width: 56px;

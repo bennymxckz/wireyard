@@ -31,3 +31,12 @@ test('fits the screen without scrolling sideways', async ({ page }) => {
         expect(overflow).toBe(0);
     }
 });
+
+test('opens an example', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Examples' }).tap();
+    await page.getByRole('button', { name: 'Night lights' }).tap();
+    await page.getByRole('button', { name: 'Open a copy' }).tap();
+    await expect(page.getByRole('heading', { name: 'Night lights' })).toBeVisible();
+    await expect(page.locator('.svelte-flow__node')).toHaveCount(7);
+});

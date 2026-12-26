@@ -1,0 +1,39 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Battery bank"
+wires = [
+    "wind_turbine.out -> root_combiner.in1",
+    "solar_panel.out -> root_combiner.in2",
+    "root_combiner.out -> branch.in",
+    "branch.branch -> medium_battery.in",
+    "branch.out -> medium_battery2.in",
+    "medium_battery.out -> root_combiner2.in1",
+    "medium_battery2.out -> root_combiner2.in2",
+    "root_combiner2.out -> branch2.in",
+    "branch2.branch -> spot_light.in",
+    "branch2.out -> electric_heater.in",
+]
+
+[parts]
+branch = { type = "branch", amount = 50 }
+branch2 = { type = "branch", amount = 5 }
+electric_heater = { type = "electric_heater" }
+medium_battery = { type = "medium_battery", charge = 5000 }
+medium_battery2 = { type = "medium_battery", charge = 5000 }
+root_combiner = { type = "root_combiner" }
+root_combiner2 = { type = "root_combiner" }
+solar_panel = { type = "solar_panel" }
+spot_light = { type = "spot_light" }
+wind_turbine = { type = "wind_turbine", output = 80 }
+
+[layout]
+branch = [536, 0]
+branch2 = [1340, 206]
+electric_heater = [1608, 206]
+medium_battery = [804, 206]
+medium_battery2 = [804, 0]
+root_combiner = [268, 17]
+root_combiner2 = [1072, 223]
+solar_panel = [0, 182]
+spot_light = [1608, 388]
+wind_turbine = [0, 0]

@@ -5,6 +5,7 @@
     import BuildGuide from './lib/BuildGuide.svelte';
     import Canvas from './lib/Canvas.svelte';
     import Checks from './lib/Checks.svelte';
+    import Gallery from './lib/Gallery.svelte';
     import Inspector from './lib/Inspector.svelte';
     import PhoneBars from './lib/PhoneBars.svelte';
     import PartsPanel from './lib/PartsPanel.svelte';
@@ -44,11 +45,14 @@
     });
 
     // Rebuild the simulation whenever the circuit changes, and make it an undo step.
+    let running = 0;
     $effect(() => {
         const circuit = JSON.parse(editor.circuitKey);
         const revision = live.revision;
+        const fresh = editor.openings !== running;
+        running = editor.openings;
         untrack(() => {
-            sim.load(circuit, revision);
+            sim.load(circuit, revision, fresh);
             editor.checkpoint();
         });
     });
@@ -96,6 +100,7 @@
             <StatusBar />
         {/if}
     </div>
+    <Gallery />
     <BuildGuide />
     <SettingsDialog />
 </SvelteFlowProvider>

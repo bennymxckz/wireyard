@@ -1,27 +1,7 @@
 import { invoke } from '$platform';
-import { isToggle } from './catalog';
+import { countKinds, isToggle } from './catalog';
 import { editor } from './editor.svelte';
-
-/** Width and height of a part on the map. */
-export const TILE = 44;
-
-interface Port {
-    part: string;
-    /** As shown in game. */
-    name: string;
-}
-
-export interface GuideWire {
-    from: Port;
-    to: Port;
-}
-
-export interface GuideStep {
-    part: string;
-    column: number;
-    y: number;
-    wires: GuideWire[];
-}
+import { TILE, type GuideStep } from './map';
 
 class Guide {
     open = $state(false);
@@ -38,13 +18,7 @@ class Guide {
     numbers = $derived(new Map(this.steps.map((step, i) => [step.part, i + 1])));
 
     /** How many of each kind of part the circuit takes, most first. */
-    kinds = $derived.by(() => {
-        const counts = new Map<string, number>();
-        for (const node of editor.nodes) {
-            counts.set(node.data.kind, (counts.get(node.data.kind) ?? 0) + 1);
-        }
-        return [...counts].sort((a, b) => b[1] - a[1]);
-    });
+    kinds = $derived(countKinds(editor.circuit.parts));
 
     /** Opens the guide where it was left, or at the start if the circuit has changed. */
     async start() {

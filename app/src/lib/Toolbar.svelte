@@ -2,6 +2,7 @@
     import Icon from './Icon.svelte';
     import { circuitDocument } from './document.svelte';
     import { editor } from './editor.svelte';
+    import { examples } from './examples.svelte';
     import { guide } from './guide.svelte';
     import { settings } from './settings.svelte';
     import { findCode } from './share';
@@ -20,7 +21,14 @@
     }
 
     function onpaste(event: ClipboardEvent) {
-        if (event.target instanceof HTMLInputElement || settings.open || guide.open) return;
+        if (
+            event.target instanceof HTMLInputElement ||
+            settings.open ||
+            guide.open ||
+            examples.open
+        ) {
+            return;
+        }
         const code = findCode(event.clipboardData?.getData('text') ?? '');
         if (code) circuitDocument.openShared(code);
     }
@@ -112,6 +120,9 @@
             <Icon name="save" />
         </button>
         <span class="divider"></span>
+        <button title="Circuits that come with Wireyard" onclick={() => examples.start()}>
+            Examples
+        </button>
         <button title="Copy a link to this circuit" disabled={!editor.nodes.length} onclick={share}>
             Share
         </button>

@@ -5,6 +5,7 @@ import init, {
     arrange,
     catalog,
     Engine,
+    examples,
     guide,
     readCode,
     readFile,
@@ -14,28 +15,31 @@ import init, {
 
 export const desktop = false;
 
-const engine = init().then(() => new Engine());
+const engines = init().then(() => ({ open: new Engine(), example: new Engine() }));
 
 /** Runs one of the desktop app's commands in the page. */
 export async function invoke<T>(command: string, args: Record<string, any> = {}): Promise<T> {
-    const open = await engine;
+    const { open, example } = await engines;
+    const engine = args.example ? example : open;
     switch (command) {
         case 'catalog':
             return catalog();
         case 'load':
-            return open.load(args.circuit, args.revision) as T;
+            return engine.load(args.circuit, args.revision, args.fresh) as T;
         case 'step':
-            return open.step(args.ticks) as T;
+            return engine.step(args.ticks) as T;
         case 'settle':
-            return open.settle() as T;
+            return engine.settle() as T;
         case 'press':
-            return open.press(args.part) as T;
+            return engine.press(args.part) as T;
         case 'flip':
-            return open.flip(args.part) as T;
+            return engine.flip(args.part) as T;
         case 'arrange':
             return arrange(args.circuit, args.positions, args.sizes, args.all);
         case 'guide':
             return guide(args.circuit, args.size);
+        case 'examples':
+            return examples(args.size);
         case 'share_circuit':
             return writeCode(args.document) as T;
         case 'open_code':
@@ -55,7 +59,7 @@ export async function openFile(): Promise<OpenedFile | undefined> {
         input.click();
     });
     if (!file) return;
-    await engine;
+    await engines;
     return { path: file.name, data: readFile(await file.text()) };
 }
 
@@ -65,7 +69,7 @@ export async function saveFile(
     path: string | null,
     title: string,
 ): Promise<string | undefined> {
-    await engine;
+    await engines;
     const name = path ?? `${title}.wyc`;
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([writeFile(data)], { type: 'application/toml' }));

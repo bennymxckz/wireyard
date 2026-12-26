@@ -2,14 +2,16 @@
     import { Handle, Position, type NodeProps } from '@xyflow/svelte';
     import PartIcon from './PartIcon.svelte';
     import { choiceName, isToggle } from './catalog';
-    import { editor, type PartNode } from './editor.svelte';
+    import type { PartNode } from './editor.svelte';
     import { live as ai } from './live.svelte';
-    import { power } from './power.svelte';
+    import { isPowered } from './power.svelte';
+    import { getRunning } from './running';
     import { settings } from './settings.svelte';
-    import { cutReasons, sim } from './sim.svelte';
-    import { traces } from './traces.svelte';
+    import { cutReasons } from './sim.svelte';
 
     let { id, data, selected }: NodeProps<PartNode> = $props();
+
+    const { editor, sim, power, traces } = getRunning();
 
     let spec = $derived(editor.spec(data.kind));
     let live = $derived(sim.snapshot.parts[id]);
@@ -148,7 +150,7 @@
     <div
         class="node {settings.nodeStyle}"
         class:selected
-        class:powered={power.powered(id)}
+        class:powered={isPowered(live)}
         style:--flow={origin ? `var(--${origin})` : undefined}
         style:--ring={traces.parts.get(id)}
         class:traced={traces.parts.has(id)}

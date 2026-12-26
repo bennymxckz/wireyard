@@ -66,3 +66,10 @@ export function initialValue(param: ParamSpec): number {
 export function picture(kind: string): string {
     return `${import.meta.env.BASE_URL}parts/${kind}.webp`;
 }
+
+/** How many there are of each kind of part, most first. */
+export function countKinds(parts: { kind: string }[]): [string, number][] {
+    const counts = new Map<string, number>();
+    for (const { kind } of parts) counts.set(kind, (counts.get(kind) ?? 0) + 1);
+    return [...counts].sort((a, b) => b[1] - a[1]);
+}

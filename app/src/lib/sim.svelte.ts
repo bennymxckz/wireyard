@@ -40,7 +40,7 @@ export const cutReasons: Record<Cut, string> = {
     too_deep: 'More than 15 parts upstream of this root combiner',
 };
 
-class Sim {
+export class Sim {
     snapshot = $state.raw<Snapshot>({
         ticks: 0,
         settled: true,
@@ -52,11 +52,20 @@ class Sim {
     playing = $state(true);
     speed = $state(1);
     private busy = false;
+    /** Whether this runs the example being looked at, not the open circuit. */
+    private example: boolean;
 
-    /** `revision` is the last AI edit that `circuit` includes. */
-    async load(circuit: CircuitData, revision: number) {
+    constructor(example = false) {
+        this.example = example;
+    }
+
+    /**
+     * `revision` is the last AI edit that `circuit` includes. A `fresh` circuit
+     * starts from scratch instead of keeping the power of the one before.
+     */
+    async load(circuit: CircuitData, revision: number, fresh: boolean) {
         try {
-            this.snapshot = await invoke<Snapshot>('load', { circuit, revision });
+            this.snapshot = await this.invoke('load', { circuit, revision, fresh });
             this.errors = [];
         } catch (e) {
             this.errors = Array.isArray(e) ? e.map(String) : [String(e)];
@@ -72,18 +81,22 @@ class Sim {
     }
 
     async press(part: string) {
-        this.snapshot = await invoke<Snapshot>('press', { part });
+        this.snapshot = await this.invoke('press', { part });
     }
 
     async flip(part: string) {
-        this.snapshot = await invoke<Snapshot>('flip', { part });
+        this.snapshot = await this.invoke('flip', { part });
+    }
+
+    private invoke(command: string, args?: Record<string, unknown>) {
+        return invoke<Snapshot>(command, { ...args, example: this.example });
     }
 
     private async run(command: string, args?: Record<string, unknown>) {
         if (this.busy) return;
         this.busy = true;
         try {
-            this.snapshot = await invoke<Snapshot>(command, args);
+            this.snapshot = await this.invoke(command, args);
         } finally {
             this.busy = false;
         }
