@@ -5,6 +5,7 @@
     import BuildGuide from './lib/BuildGuide.svelte';
     import Canvas from './lib/Canvas.svelte';
     import Checks from './lib/Checks.svelte';
+    import Gallery from './lib/Gallery.svelte';
     import Inspector from './lib/Inspector.svelte';
     import PhoneBars from './lib/PhoneBars.svelte';
     import PartsPanel from './lib/PartsPanel.svelte';
@@ -96,6 +97,7 @@
             <StatusBar />
         {/if}
     </div>
+    <Gallery />
     <BuildGuide />
     <SettingsDialog />
 </SvelteFlowProvider>

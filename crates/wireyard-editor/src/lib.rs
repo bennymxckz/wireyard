@@ -3,6 +3,7 @@
 
 pub mod catalog;
 pub mod document;
+pub mod examples;
 pub mod guide;
 mod layout;
 mod open;
@@ -10,6 +11,7 @@ pub mod snapshot;
 
 pub use catalog::{CatalogInfo, catalog};
 pub use document::{CircuitData, Document, Opened, open_code, open_file};
+pub use examples::{Example, examples};
 pub use guide::{GuideStep, guide};
 pub use layout::arrange;
 pub use open::Open;

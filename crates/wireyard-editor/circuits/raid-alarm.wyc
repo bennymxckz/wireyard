@@ -1,0 +1,30 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Raid alarm"
+wires = [
+    "solar_panel.out -> small_battery.in",
+    "small_battery.out -> branch.in",
+    "branch.branch -> seismic_sensor.in",
+    "branch.out -> and_switch.b",
+    "seismic_sensor.out -> and_switch.a",
+    "and_switch.out -> smart_alarm.in",
+    "smart_alarm.out -> siren_light.in",
+]
+
+[parts]
+and_switch = { type = "and_switch" }
+branch = { type = "branch", amount = 1 }
+seismic_sensor = { type = "seismic_sensor" }
+siren_light = { type = "siren_light" }
+small_battery = { type = "small_battery", charge = 150 }
+smart_alarm = { type = "smart_alarm" }
+solar_panel = { type = "solar_panel" }
+
+[layout]
+and_switch = [1072, 191]
+branch = [536, 0]
+seismic_sensor = [804, 142]
+siren_light = [1608, 174]
+small_battery = [268, 0]
+smart_alarm = [1340, 174]
+solar_panel = [0, 17]

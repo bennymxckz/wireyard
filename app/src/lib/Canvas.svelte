@@ -159,7 +159,7 @@
     {#if !editor.nodes.length}
         <p class="hint">
             {phone.current
-                ? 'Open a shared link to see a circuit here. Building one needs a bigger screen.'
+                ? 'Open an example or a shared link to see a circuit here. Building one needs a bigger screen.'
                 : 'Drag a part from the left, or click one, to start a circuit'}
         </p>
     {/if}

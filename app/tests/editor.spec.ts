@@ -132,3 +132,25 @@ test('says why a link does not open', async ({ page }) => {
     await alert.accept();
     await goto;
 });
+
+test('opens an example', async ({ page }) => {
+    await page.getByRole('button', { name: 'Examples' }).click();
+    await expect(page.getByRole('dialog').locator('.card')).toHaveCount(6);
+    await page.getByRole('button', { name: 'Airlock' }).click();
+    await expect(page.getByText('One switch for two doors')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Open a copy' }).click();
+    await expect(page.getByText('8 parts · 8 wires')).toBeVisible();
+    await expect(page).toHaveTitle('Airlock - Wireyard');
+    await expect(part(page, 'Door Controller 2').getByTitle('Off')).toBeVisible();
+    await part(page, 'Switch').getByRole('button', { name: 'Turn off' }).click();
+    await expect(part(page, 'Door Controller 2').getByTitle('On')).toBeVisible();
+});
+
+test('starts the build guide for an example', async ({ page }) => {
+    await page.getByRole('button', { name: 'Examples' }).click();
+    await page.getByRole('button', { name: 'Raid alarm' }).click();
+    await page.getByRole('button', { name: 'Build guide' }).last().click();
+    await expect(page.getByRole('heading', { name: 'Build Raid alarm' })).toBeVisible();
+    await expect(page.locator('.bring').getByText('Seismic Sensor')).toBeVisible();
+});
