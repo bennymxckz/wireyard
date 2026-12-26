@@ -1,4 +1,5 @@
 <script lang="ts">
+    import ExampleCanvas from './ExampleCanvas.svelte';
     import ExampleMap from './ExampleMap.svelte';
     import Icon from './Icon.svelte';
     import PartIcon from './PartIcon.svelte';
@@ -7,6 +8,7 @@
     import { editor } from './editor.svelte';
     import { examples, type Example } from './examples.svelte';
     import { guide } from './guide.svelte';
+    import { phone } from './screen.svelte';
 
     let dialog: HTMLDialogElement;
 
@@ -57,7 +59,11 @@
 
         {#if shown}
             <div class="circuit">
-                <div class="map"><ExampleMap example={shown} /></div>
+                {#if phone.current}
+                    <div class="map"><ExampleMap example={shown} /></div>
+                {:else}
+                    <ExampleCanvas example={shown} />
+                {/if}
                 <aside>
                     <h2 id="examples">{shown.name}</h2>
                     <p class="about">{shown.about}</p>

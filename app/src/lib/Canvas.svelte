@@ -18,8 +18,14 @@
     import PartNode from './PartNode.svelte';
     import PowerEdge from './PowerEdge.svelte';
     import { editor } from './editor.svelte';
+    import { power } from './power.svelte';
+    import { setRunning } from './running';
     import { phone } from './screen.svelte';
     import { settings } from './settings.svelte';
+    import { sim } from './sim.svelte';
+    import { traces } from './traces.svelte';
+
+    setRunning({ editor, sim, power, traces });
 
     const nodeTypes: NodeTypes = { part: PartNode };
     const edgeTypes: EdgeTypes = { power: PowerEdge };
@@ -188,7 +194,7 @@
         color: var(--faint);
         pointer-events: none;
     }
-    main :global(.svelte-flow) {
+    :global(body .svelte-flow) {
         --xy-background-color: var(--app);
         --xy-background-pattern-color: var(--grid);
         --xy-connectionline-stroke-default: var(--dim);
@@ -203,19 +209,19 @@
         --xy-selection-background-color: color-mix(in srgb, var(--accent) 4%, transparent);
         --xy-selection-border-default: 1px dashed var(--faint);
     }
-    main :global(.svelte-flow__attribution) {
+    :global(body .svelte-flow__attribution) {
         background: none;
         opacity: 0.4;
     }
-    main :global(.svelte-flow__attribution a) {
+    :global(body .svelte-flow__attribution a) {
         color: var(--faint);
     }
-    main :global(.svelte-flow__controls) {
+    :global(body .svelte-flow__controls) {
         border: 1px solid var(--line);
         border-radius: var(--radius);
         overflow: hidden;
     }
-    main :global(.svelte-flow__controls-button) {
+    :global(body .svelte-flow__controls-button) {
         width: 32px;
         height: 32px;
         padding: 8px;

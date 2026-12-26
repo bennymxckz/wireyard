@@ -1,5 +1,5 @@
-import { editor, splitPort, type CircuitData } from './editor.svelte';
-import { sim, type PartState } from './sim.svelte';
+import { editor, splitPort, type CircuitData, type Editor } from './editor.svelte';
+import { sim, type PartState, type Sim } from './sim.svelte';
 
 /** Where the power in a part comes from: sources that make it, batteries, or both. */
 export type Origin = 'generated' | 'battery' | 'mixed';
@@ -53,8 +53,15 @@ export function isPowered(state: PartState | undefined): boolean {
     return [...Object.values(state.outputs), ...Object.values(state.inputs)].some((v) => v > 0);
 }
 
-class Power {
-    origins = $derived(powerOrigins(editor.circuit, sim.snapshot.parts));
+export class Power {
+    private editor: Editor;
+    private sim: Sim;
+    origins = $derived.by(() => powerOrigins(this.editor.circuit, this.sim.snapshot.parts));
+
+    constructor(editor: Editor, sim: Sim) {
+        this.editor = editor;
+        this.sim = sim;
+    }
 }
 
-export const power = new Power();
+export const power = new Power(editor, sim);

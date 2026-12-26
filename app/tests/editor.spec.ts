@@ -155,6 +155,28 @@ test('opens an example', async ({ page }) => {
     await expect(part(page, 'Door Controller 2').getByTitle('On')).toBeVisible();
 });
 
+test('runs an example without changing the open circuit', async ({ page }) => {
+    await open(page, lamp);
+    await expect(page.getByText('3 parts · 2 wires')).toBeVisible();
+    await page.getByRole('button', { name: 'Examples' }).click();
+    await page.getByRole('button', { name: 'Turret backup' }).click();
+
+    const example = page.getByRole('dialog');
+    const siren = example.locator('.svelte-flow__node').filter({ hasText: 'Siren Light' });
+    await expect(siren.getByTitle('Off')).toBeVisible();
+    await example.getByRole('button', { name: 'Spot target' }).first().click();
+    await expect(siren.getByTitle('On')).toBeVisible();
+
+    await example.getByRole('button', { name: 'Examples' }).click();
+    await example.getByRole('button', { name: 'Turret backup' }).click();
+    await expect(siren.getByTitle('Off')).toBeVisible();
+
+    await example.getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByText('3 parts · 2 wires')).toBeVisible();
+    await expect(page).toHaveTitle('lamp - Wireyard');
+    await expect(part(page, 'Ceiling Light').getByTitle('Off')).toBeVisible();
+});
+
 test('starts the build guide for an example', async ({ page }) => {
     await page.getByRole('button', { name: 'Examples' }).click();
     await page.getByRole('button', { name: 'Raid alarm' }).click();
