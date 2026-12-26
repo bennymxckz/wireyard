@@ -26,6 +26,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
+    "@sveltejs/ts-content-mapper": "^0.2.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tauri-apps/cli": "^2.13.1",
     "@tsconfig/svelte": "^5.0.9",
@@ -34,7 +35,7 @@
     "prettier-plugin-svelte": "^4.2.0",
     "sharp": "^0.35.6",
     "svelte-check": "^4.8.1",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4"
   }
 }
