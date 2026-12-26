@@ -36,7 +36,7 @@ const HISTORY_LIMIT = 200;
 
 const CHECK = /^([^. ]+) (on|off|charging)$|^([^. ]+)\.[^ ]+ (=|<|<=|>|>=) \d{1,9}$/;
 
-class Editor {
+export class Editor {
     catalog = $state.raw<CatalogInfo>();
     nodes = $state.raw<PartNode[]>([]);
     edges = $state.raw<Edge[]>([]);

@@ -1,9 +1,8 @@
 <script lang="ts">
     import { BaseEdge, EdgeLabel, getBezierPath, type EdgeProps } from '@xyflow/svelte';
     import { live as ai } from './live.svelte';
-    import { power } from './power.svelte';
-    import { cutReasons, sim } from './sim.svelte';
-    import { traces } from './traces.svelte';
+    import { getRunning } from './running';
+    import { cutReasons } from './sim.svelte';
 
     let {
         id,
@@ -19,6 +18,8 @@
         targetPosition,
         selected,
     }: EdgeProps = $props();
+
+    const { sim, power, traces } = getRunning();
 
     let geometry = $derived(
         getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition }),
