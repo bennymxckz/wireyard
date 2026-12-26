@@ -1,0 +1,38 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Furnace room"
+wires = [
+    "water_wheel.out -> medium_battery.in",
+    "medium_battery.out -> switch.in",
+    "switch.out -> branch.in",
+    "branch.branch -> electric_furnace.in",
+    "branch.out -> branch2.in",
+    "branch2.branch -> electric_furnace2.in",
+    "branch2.out -> branch3.in",
+    "branch3.branch -> electric_furnace3.in",
+    "branch3.out -> electric_furnace4.in",
+]
+
+[parts]
+branch = { type = "branch", amount = 3 }
+branch2 = { type = "branch", amount = 3 }
+branch3 = { type = "branch", amount = 3 }
+electric_furnace = { type = "electric_furnace" }
+electric_furnace2 = { type = "electric_furnace" }
+electric_furnace3 = { type = "electric_furnace" }
+electric_furnace4 = { type = "electric_furnace" }
+medium_battery = { type = "medium_battery", charge = 5000 }
+switch = { type = "switch", on = 1 }
+water_wheel = { type = "water_wheel", output = 60 }
+
+[layout]
+branch = [804, 15]
+branch2 = [1072, 15]
+branch3 = [1340, 15]
+electric_furnace = [1072, 221]
+electric_furnace2 = [1340, 221]
+electric_furnace3 = [1608, 197]
+electric_furnace4 = [1608, 15]
+medium_battery = [268, 15]
+switch = [536, 0]
+water_wheel = [0, 15]

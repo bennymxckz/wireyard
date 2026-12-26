@@ -23,6 +23,7 @@ struct GuideWire {
 #[derive(Debug, Serialize)]
 struct GuidePort {
     part: String,
+    port: String,
     name: String,
 }
 
@@ -35,6 +36,7 @@ pub fn guide(circuit: CircuitData, size: i32) -> Result<Vec<GuideStep>, String> 
         let spec = circuit.part(&port.part).and_then(|p| catalog.get(&p.kind));
         GuidePort {
             part: port.part.clone(),
+            port: port.port.clone(),
             name: spec.map_or(&*port.port, |s| s.label(&port.port)).to_owned(),
         }
     };

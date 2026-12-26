@@ -79,6 +79,14 @@ class CircuitDocument {
         }
     }
 
+    /** Opens a copy of an example. Returns whether the user went ahead. */
+    async openExample({ name, circuit, layout }: DocumentData): Promise<boolean> {
+        if (!(await this.discardChanges())) return false;
+        showInAddress();
+        await this.show({ name, circuit, layout, dropped: [] }, null);
+        return true;
+    }
+
     async openShared(code: string) {
         if (!(await this.discardChanges())) return;
         try {

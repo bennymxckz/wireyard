@@ -4,7 +4,7 @@
     import { choiceName, isToggle } from './catalog';
     import { editor, type PartNode } from './editor.svelte';
     import { live as ai } from './live.svelte';
-    import { power } from './power.svelte';
+    import { isPowered, power } from './power.svelte';
     import { settings } from './settings.svelte';
     import { cutReasons, sim } from './sim.svelte';
     import { traces } from './traces.svelte';
@@ -148,7 +148,7 @@
     <div
         class="node {settings.nodeStyle}"
         class:selected
-        class:powered={power.powered(id)}
+        class:powered={isPowered(live)}
         style:--flow={origin ? `var(--${origin})` : undefined}
         style:--ring={traces.parts.get(id)}
         class:traced={traces.parts.has(id)}

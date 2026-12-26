@@ -4,6 +4,9 @@ Wireyard simulates the electricity system of the game [Rust](https://rust.facepu
 place parts, wire them together and watch where the power goes, tick by tick, the way the game
 works it out.
 
+**Examples** in the toolbar has circuits to start from, such as an airlock and a raid alarm. Opening
+one gives you a copy to change.
+
 Wireyard is in early development. So far there is:
 
 - the engine, which follows the game's rules for sources, batteries, splitters, branches, root

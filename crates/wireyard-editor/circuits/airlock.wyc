@@ -1,0 +1,33 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Airlock"
+wires = [
+    "wind_turbine.out -> small_battery.in",
+    "small_battery.out -> branch.in",
+    "branch.branch -> switch.in",
+    "switch.out -> branch2.in",
+    "branch2.branch -> door_controller.in",
+    "branch2.out -> blocker.block",
+    "branch.out -> blocker.in",
+    "blocker.out -> door_controller2.in",
+]
+
+[parts]
+blocker = { type = "blocker" }
+branch = { type = "branch", amount = 2 }
+branch2 = { type = "branch", amount = 1 }
+door_controller = { type = "door_controller" }
+door_controller2 = { type = "door_controller" }
+small_battery = { type = "small_battery", charge = 150 }
+switch = { type = "switch", on = 1 }
+wind_turbine = { type = "wind_turbine", output = 40 }
+
+[layout]
+blocker = [1340, 17]
+branch = [536, 0]
+branch2 = [1072, 182]
+door_controller = [1340, 206]
+door_controller2 = [1608, 0]
+small_battery = [268, 0]
+switch = [804, 167]
+wind_turbine = [0, 0]

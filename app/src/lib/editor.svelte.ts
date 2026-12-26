@@ -231,7 +231,7 @@ class Editor {
                 break;
             }
             case 'disconnect': {
-                const [source, handle] = split(edit.from.trim());
+                const [source, handle] = splitPort(edit.from.trim());
                 this.edges = this.edges.filter(
                     (e) => e.source !== source || e.sourceHandle !== handle,
                 );
@@ -317,14 +317,14 @@ function checkedPart(check: string): string | undefined {
 }
 
 /** Splits `part.port` at the first dot; part ids can't contain one. */
-function split(port: string): [string, string] {
+export function splitPort(port: string): [string, string] {
     const dot = port.indexOf('.');
     return [port.slice(0, dot), port.slice(dot + 1)];
 }
 
 function wire(from: string, to: string): Edge {
-    const [source, sourceHandle] = split(from);
-    const [target, targetHandle] = split(to);
+    const [source, sourceHandle] = splitPort(from);
+    const [target, targetHandle] = splitPort(to);
     return { id: `${from}->${to}`, type: 'power', source, sourceHandle, target, targetHandle };
 }
 

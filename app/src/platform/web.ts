@@ -5,6 +5,7 @@ import init, {
     arrange,
     catalog,
     Engine,
+    examples,
     guide,
     readCode,
     readFile,
@@ -36,6 +37,8 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
             return arrange(args.circuit, args.positions, args.sizes, args.all);
         case 'guide':
             return guide(args.circuit, args.size);
+        case 'examples':
+            return examples(args.size);
         case 'share_circuit':
             return writeCode(args.document) as T;
         case 'open_code':

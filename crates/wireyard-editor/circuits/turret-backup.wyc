@@ -1,0 +1,43 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Turret backup"
+wires = [
+    "solar_panel.out -> root_combiner.in1",
+    "solar_panel2.out -> root_combiner.in2",
+    "root_combiner.out -> medium_battery.in",
+    "medium_battery.out -> branch.in",
+    "branch.branch -> auto_turret.in",
+    "branch.out -> branch2.in",
+    "branch2.branch -> auto_turret2.in",
+    "auto_turret.target -> or_switch.a",
+    "auto_turret2.target -> or_switch.b",
+    "or_switch.out -> siren_light.in",
+]
+checks = [
+    "auto_turret on",
+    "auto_turret2 on",
+]
+
+[parts]
+auto_turret = { type = "auto_turret" }
+auto_turret2 = { type = "auto_turret" }
+branch = { type = "branch", amount = 11 }
+branch2 = { type = "branch", amount = 11 }
+medium_battery = { type = "medium_battery", charge = 5000 }
+or_switch = { type = "or_switch" }
+root_combiner = { type = "root_combiner" }
+siren_light = { type = "siren_light" }
+solar_panel = { type = "solar_panel" }
+solar_panel2 = { type = "solar_panel" }
+
+[layout]
+auto_turret = [1072, 214]
+auto_turret2 = [1340, 0]
+branch = [804, 8]
+branch2 = [1072, 8]
+medium_battery = [536, 8]
+or_switch = [1608, 263]
+root_combiner = [268, 25]
+siren_light = [1876, 246]
+solar_panel = [0, 25]
+solar_panel2 = [0, 190]

@@ -68,6 +68,11 @@ pub fn guide(circuit: JsValue, size: i32) -> Result {
     write(&wireyard_editor::guide(read(circuit)?, size)?)
 }
 
+#[wasm_bindgen]
+pub fn examples(size: i32) -> Result {
+    write(&wireyard_editor::examples(size)?)
+}
+
 /// Reads the text of a `.wyc` file.
 #[wasm_bindgen(js_name = readFile)]
 pub fn read_file(text: &str) -> Result {
