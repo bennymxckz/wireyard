@@ -45,11 +45,14 @@
     });
 
     // Rebuild the simulation whenever the circuit changes, and make it an undo step.
+    let running = 0;
     $effect(() => {
         const circuit = JSON.parse(editor.circuitKey);
         const revision = live.revision;
+        const fresh = editor.openings !== running;
+        running = editor.openings;
         untrack(() => {
-            sim.load(circuit, revision);
+            sim.load(circuit, revision, fresh);
             editor.checkpoint();
         });
     });

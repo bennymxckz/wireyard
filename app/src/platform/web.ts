@@ -24,7 +24,7 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
         case 'catalog':
             return catalog();
         case 'load':
-            return open.load(args.circuit, args.revision) as T;
+            return open.load(args.circuit, args.revision, args.fresh) as T;
         case 'step':
             return open.step(args.ticks) as T;
         case 'settle':

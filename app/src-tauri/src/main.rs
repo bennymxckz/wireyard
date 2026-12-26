@@ -26,9 +26,10 @@ fn catalog() -> CatalogInfo {
 fn load(
     circuit: CircuitData,
     revision: u64,
+    fresh: bool,
     session: State<'_, Session>,
 ) -> Result<Snapshot, Vec<String>> {
-    wireyard_editor::load(&mut session.lock(), circuit, revision)
+    wireyard_editor::load(&mut session.lock(), circuit, revision, fresh)
 }
 
 #[tauri::command]
