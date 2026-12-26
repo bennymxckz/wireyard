@@ -53,10 +53,13 @@ class Sim {
     speed = $state(1);
     private busy = false;
 
-    /** `revision` is the last AI edit that `circuit` includes. */
-    async load(circuit: CircuitData, revision: number) {
+    /**
+     * `revision` is the last AI edit that `circuit` includes. A `fresh` circuit
+     * starts from scratch instead of keeping the power of the one before.
+     */
+    async load(circuit: CircuitData, revision: number, fresh: boolean) {
         try {
-            this.snapshot = await invoke<Snapshot>('load', { circuit, revision });
+            this.snapshot = await invoke<Snapshot>('load', { circuit, revision, fresh });
             this.errors = [];
         } catch (e) {
             this.errors = Array.isArray(e) ? e.map(String) : [String(e)];

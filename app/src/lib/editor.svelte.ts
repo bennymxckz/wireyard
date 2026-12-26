@@ -50,6 +50,8 @@ class Editor {
     rearrange = $state<string>();
     /** Set when a circuit has been opened and the canvas should show all of it. */
     opened = $state(false);
+    /** Counts the circuits opened, so opening the same one again starts it over. */
+    openings = $state(0);
 
     circuit: CircuitData = $derived({
         parts: this.nodes.map((n) => ({ id: n.id, kind: n.data.kind, params: n.data.params })),
@@ -107,6 +109,7 @@ class Editor {
         this.nodes = [];
         this.edges = [];
         this.checks = [];
+        this.openings++;
         this.resetHistory();
     }
 
@@ -125,6 +128,7 @@ class Editor {
         this.edges = circuit.wires.map(({ from, to }) => wire(from, to));
         this.checks = [...new Set(circuit.checks)];
         this.opened = true;
+        this.openings++;
         this.resetHistory();
     }
 

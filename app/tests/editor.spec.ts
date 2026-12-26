@@ -64,6 +64,14 @@ test('opens a file and runs it', async ({ page }) => {
     await expect(part(page, 'Ceiling Light').getByTitle('On')).toBeVisible();
 });
 
+test('starts a circuit over when it is opened again', async ({ page }) => {
+    await open(page, lamp);
+    await part(page, 'Switch').getByRole('button', { name: 'Turn on' }).click();
+    await expect(part(page, 'Ceiling Light').getByTitle('On')).toBeVisible();
+    await open(page, lamp);
+    await expect(part(page, 'Ceiling Light').getByTitle('Off')).toBeVisible();
+});
+
 test('saves the file it opened', async ({ page }) => {
     await open(page, lamp);
     await expect(page.getByText('3 parts · 2 wires')).toBeVisible();

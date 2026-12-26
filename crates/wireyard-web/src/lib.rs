@@ -23,8 +23,8 @@ impl Engine {
             .map_err(|_| JsValue::from("an empty circuit is valid"))
     }
 
-    pub fn load(&mut self, circuit: JsValue, revision: u32) -> Result {
-        match wireyard_editor::load(&mut self.0, read(circuit)?, revision.into()) {
+    pub fn load(&mut self, circuit: JsValue, revision: u32, fresh: bool) -> Result {
+        match wireyard_editor::load(&mut self.0, read(circuit)?, revision.into(), fresh) {
             Ok(snapshot) => write(&snapshot),
             Err(errors) => Err(write(&errors)?),
         }

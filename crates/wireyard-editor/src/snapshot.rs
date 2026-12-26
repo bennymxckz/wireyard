@@ -79,15 +79,25 @@ impl From<&Open> for Snapshot {
 }
 
 /// Replaces the open circuit with the editor's. Power carries over from the
-/// previous version, so only the parts affected by the edit change. `revision`
-/// is the last AI edit the circuit includes. If the editor hasn't caught up with
-/// the latest one, nothing is replaced; it loads again once it has.
-pub fn load(open: &mut Open, data: CircuitData, revision: u64) -> Result<Snapshot, Vec<String>> {
+/// previous version, so only the parts affected by the edit change, unless this
+/// is a `fresh` circuit that was just opened. `revision` is the last AI edit the
+/// circuit includes. If the editor hasn't caught up with the latest one, nothing
+/// is replaced; it loads again once it has.
+pub fn load(
+    open: &mut Open,
+    data: CircuitData,
+    revision: u64,
+    fresh: bool,
+) -> Result<Snapshot, Vec<String>> {
     if revision >= open.revision {
         let checks = data.checks().map_err(|e| vec![e.to_string()])?;
         let circuit = data.build().map_err(|e| vec![e.to_string()])?;
-        open.replace(circuit, checks)
-            .map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>())?;
+        let replaced = if fresh {
+            open.restart(circuit, checks)
+        } else {
+            open.replace(circuit, checks)
+        };
+        replaced.map_err(|errors| errors.iter().map(ToString::to_string).collect::<Vec<_>>())?;
     }
     Ok(Snapshot::from(&*open))
 }
@@ -150,6 +160,7 @@ mod tests {
                 }"#,
             ),
             0,
+            false,
         )
         .unwrap();
         open.sim.settle(100).unwrap();
@@ -177,6 +188,7 @@ mod tests {
                 }"#,
             ),
             0,
+            false,
         )
         .unwrap();
         open.sim.settle(100).unwrap();
@@ -200,17 +212,37 @@ mod tests {
             "wires": [{ "from": "sun.out", "to": "lamp.in" }]
         }"#;
         let mut open = empty();
-        load(&mut open, data(lamp), 0).unwrap();
+        load(&mut open, data(lamp), 0, false).unwrap();
         open.sim.settle(100).unwrap();
 
         let with_splitter = lamp.replace(
             r#"{ "id": "lamp""#,
             r#"{ "id": "split", "kind": "splitter" }, { "id": "lamp""#,
         );
-        load(&mut open, data(&with_splitter), 0).unwrap();
+        load(&mut open, data(&with_splitter), 0, false).unwrap();
         let snapshot = snapshot(&open);
         assert_eq!(snapshot["parts"]["lamp"]["inputs"]["in"], 20);
         assert_eq!(snapshot["parts"]["lamp"]["on"], true);
+    }
+
+    #[test]
+    fn opening_a_circuit_starts_it_from_scratch() {
+        let lamp = r#"{
+            "parts": [
+                { "id": "gen", "kind": "test_generator" },
+                { "id": "switch", "kind": "switch" }
+            ],
+            "wires": [{ "from": "gen.out1", "to": "switch.in" }]
+        }"#;
+        let mut open = empty();
+        load(&mut open, data(lamp), 0, true).unwrap();
+        flip(&mut open, "switch");
+        settle(&mut open);
+        assert_eq!(open.sim.is_on("switch"), Some(true));
+
+        load(&mut open, data(lamp), 0, true).unwrap();
+        assert_eq!(open.sim.is_on("switch"), Some(false));
+        assert_eq!(open.sim.ticks(), 0);
     }
 
     #[test]
@@ -227,6 +259,7 @@ mod tests {
                 }"#,
             ),
             0,
+            false,
         )
         .unwrap_err();
         assert_eq!(errors.len(), 2, "{errors:?}");
@@ -238,6 +271,7 @@ mod tests {
             &mut empty(),
             data(r#"{ "parts": [{ "id": "a", "kind": "splitter" }], "wires": [{ "from": "a", "to": "b.in" }] }"#),
             0,
+            false,
         )
         .unwrap_err();
         assert_eq!(errors, ["`a` is not a port; write it as `part.port`"]);
@@ -248,9 +282,9 @@ mod tests {
         let mut open = empty();
         open.revision = 1;
         let lamp = r#"{ "parts": [{ "id": "lamp", "kind": "ceiling_light" }], "wires": [] }"#;
-        load(&mut open, data(lamp), 0).unwrap();
+        load(&mut open, data(lamp), 0, false).unwrap();
         assert_eq!(open.circuit.parts().count(), 0);
-        load(&mut open, data(lamp), 1).unwrap();
+        load(&mut open, data(lamp), 1, false).unwrap();
         assert_eq!(open.circuit.parts().count(), 1);
         assert_eq!(open.revision, 1);
     }

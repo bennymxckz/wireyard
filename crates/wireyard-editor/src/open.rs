@@ -37,6 +37,18 @@ impl Open {
         Ok(())
     }
 
+    /// Swaps in a different circuit, with nothing left over from this one.
+    pub fn restart(
+        &mut self,
+        circuit: Circuit,
+        checks: Vec<Check>,
+    ) -> Result<(), Vec<CircuitError>> {
+        let mut next = Open::new(circuit, checks)?;
+        next.revision = self.revision;
+        *self = next;
+        Ok(())
+    }
+
     /// The circuit as a file, without the editor's layout.
     pub fn file(&self) -> CircuitFile {
         CircuitFile {
