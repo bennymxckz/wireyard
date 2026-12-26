@@ -13,6 +13,8 @@
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
+use serde::Deserialize;
+
 use crate::catalog::Catalog;
 use crate::circuit::Circuit;
 
@@ -30,10 +32,9 @@ const CIRCUIT_GAP: i32 = 80;
 /// default node, whose height grows with its rows of ports.
 const NODE_WIDTH: i32 = 172;
 const NODE_BASE: i32 = 110;
-/// Ports are drawn in rows of this height at the bottom of a part, above a
-/// little padding.
+const NODE_PORT: i32 = 118;
+/// Ports are drawn in rows of this height.
 const PORT_ROW: i32 = 24;
-const PORT_PADDING: i32 = 4;
 
 /// At most how many times columns are reordered, and parts moved to shorten
 /// their wires.
@@ -45,19 +46,28 @@ const REFINE_PASSES: usize = 20;
 const MAIN_WEIGHT: f64 = 4.0;
 const THROUGH_WEIGHT: f64 = 8.0;
 
+/// A part as drawn in the editor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub struct Size {
+    pub width: i32,
+    pub height: i32,
+    /// How far down the first port is. The others are in rows below it.
+    pub port: i32,
+}
+
 /// Editor positions for every part, keyed by part id, assuming the editor's
 /// default node size.
 pub fn layout(circuit: &Circuit, catalog: &Catalog) -> BTreeMap<String, [i32; 2]> {
     layout_sized(circuit, catalog, &BTreeMap::new())
 }
 
-/// Like [`layout`], with the width and height of each part as drawn. Columns
+/// Like [`layout`], with the size of each part as drawn. Columns
 /// are as wide as their widest part, and parts are spaced by their height.
 /// Separate circuits are laid out one below another.
 pub fn layout_sized(
     circuit: &Circuit,
     catalog: &Catalog,
-    sizes: &BTreeMap<String, [i32; 2]>,
+    sizes: &BTreeMap<String, Size>,
 ) -> BTreeMap<String, [i32; 2]> {
     layout_separately(circuit, catalog, sizes, Ports::Rows)
         .into_iter()
@@ -70,7 +80,7 @@ pub fn layout_sized(
 pub(crate) enum Ports {
     /// In a row for each port, as the editor draws them.
     Rows,
-    /// All halfway down.
+    /// All in the same place.
     Middle,
 }
 
@@ -78,7 +88,7 @@ pub(crate) enum Ports {
 pub(crate) fn layout_separately(
     circuit: &Circuit,
     catalog: &Catalog,
-    sizes: &BTreeMap<String, [i32; 2]>,
+    sizes: &BTreeMap<String, Size>,
     ports: Ports,
 ) -> Vec<Vec<(String, [i32; 2])>> {
     let mut circuits = Vec::new();
@@ -88,7 +98,7 @@ pub(crate) fn layout_separately(
         let mut bottom = 0;
         let mut positions = Vec::new();
         for (part, [x, y]) in graph.parts.iter().zip(placed) {
-            bottom = bottom.max(y + part.size[1]);
+            bottom = bottom.max(y + part.size.height);
             positions.push((part.id.clone(), [x, y + top]));
         }
         top += bottom + CIRCUIT_GAP;
@@ -104,7 +114,7 @@ pub fn arrange(
     circuit: &Circuit,
     catalog: &Catalog,
     positions: &mut BTreeMap<String, [i32; 2]>,
-    sizes: &BTreeMap<String, [i32; 2]>,
+    sizes: &BTreeMap<String, Size>,
     all: bool,
 ) {
     positions.retain(|id, _| circuit.part(id).is_some());
@@ -121,20 +131,19 @@ pub fn arrange(
 
 struct Part {
     id: String,
-    size: [i32; 2],
-    rows: usize,
+    size: Size,
     ports: Ports,
 }
 
 impl Part {
     /// How far below the part's top edge the port in `row` sits.
     fn port(&self, row: usize) -> f64 {
-        if self.ports == Ports::Middle {
+        let row_height = match self.ports {
+            Ports::Rows => f64::from(PORT_ROW),
             // Slightly apart, so wires leaving a part still have an order.
-            return f64::from(self.size[1]) / 2.0 + row as f64 / 10.0;
-        }
-        let below = i32::try_from(self.rows - row).unwrap_or(0);
-        f64::from(self.size[1] - PORT_PADDING - below * PORT_ROW + PORT_ROW / 2)
+            Ports::Middle => 0.1,
+        };
+        f64::from(self.size.port) + row as f64 * row_height
     }
 }
 
@@ -157,7 +166,7 @@ impl Graph {
     fn new(
         circuit: &Circuit,
         catalog: &Catalog,
-        sizes: &BTreeMap<String, [i32; 2]>,
+        sizes: &BTreeMap<String, Size>,
         ports: Ports,
     ) -> Graph {
         let mut parts = Vec::new();
@@ -169,8 +178,11 @@ impl Graph {
             index.insert(id, parts.len());
             parts.push(Part {
                 id: id.to_owned(),
-                size: sizes.get(id).copied().unwrap_or([NODE_WIDTH, height]),
-                rows,
+                size: sizes.get(id).copied().unwrap_or(Size {
+                    width: NODE_WIDTH,
+                    height,
+                    port: NODE_PORT,
+                }),
                 ports,
             });
         }
@@ -460,7 +472,7 @@ impl Layers {
             .map(|(i, (part, &column))| Node {
                 part: Some(i),
                 column,
-                height: f64::from(part.size[1]),
+                height: f64::from(part.size.height),
             })
             .collect();
         let mut links = Vec::new();
@@ -844,7 +856,7 @@ impl Layers {
         let mut widths = vec![0; self.columns.len()];
         for node in &self.nodes {
             if let Some(part) = node.part {
-                widths[node.column] = widths[node.column].max(graph.parts[part].size[0]);
+                widths[node.column] = widths[node.column].max(graph.parts[part].size.width);
             }
         }
         let mut lefts = Vec::with_capacity(widths.len());
@@ -1040,20 +1052,23 @@ b = { type = "simple_light" }
 "#,
         )
         .unwrap();
+        let size = |width, height, port| Size {
+            width,
+            height,
+            port,
+        };
         let sizes = BTreeMap::from([
-            ("sun".to_owned(), [300, 80]),
-            ("br".to_owned(), [236, 200]),
-            ("a".to_owned(), [236, 90]),
-            ("b".to_owned(), [236, 90]),
+            ("sun".to_owned(), size(300, 80, 64)),
+            ("br".to_owned(), size(236, 200, 100)),
+            ("a".to_owned(), size(236, 90, 50)),
+            ("b".to_owned(), size(236, 90, 50)),
         ]);
         let p = layout_sized(&file.circuit, Catalog::vanilla(), &sizes);
         assert_eq!(p["sun"][0], 0);
         assert_eq!(p["br"][0], 300 + COLUMN_GAP);
         assert_eq!(p["b"][0], 300 + 236 + 2 * COLUMN_GAP);
         assert_eq!(p["a"][0], p["b"][0]);
-        // Ports sit in 24 px rows at the bottom of a part, so the sun's output
-        // is 64 px down and the branch's input 160 px down.
-        assert_eq!(p["sun"][1] + 64, p["br"][1] + 160);
+        assert_eq!(p["sun"][1] + 64, p["br"][1] + 100);
         assert!(p["a"][1] >= p["b"][1] + 90 + ROW_GAP);
     }
 

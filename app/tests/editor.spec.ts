@@ -124,6 +124,23 @@ test('shows port names in part notes', async ({ page }) => {
     await expect(notes.locator('code')).toHaveText('on');
 });
 
+for (const design of ['Badge', 'Card', 'Tile', 'Backdrop']) {
+    test(`arranges ${design} parts with their wires level`, async ({ page }) => {
+        await open(page, lamp);
+        await page.getByTitle('Settings (Ctrl+,)').click();
+        await page.locator('.designs label').filter({ hasText: design }).click();
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Control+l');
+        await expect(async () => {
+            const heights = await page
+                .locator('path.svelte-flow__edge-path')
+                .evaluateAll((wires) => wires.map((w) => (w as SVGPathElement).getBBox().height));
+            expect(heights).toHaveLength(2);
+            expect(Math.max(...heights)).toBeLessThan(1);
+        }).toPass({ timeout: 5000 });
+    });
+}
+
 test('keeps the settings after a reload', async ({ page }) => {
     await page.getByTitle('Settings (Ctrl+,)').click();
     await page.getByText('Light', { exact: true }).click();

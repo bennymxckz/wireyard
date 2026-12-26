@@ -4,7 +4,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use crate::catalog::Catalog;
 use crate::circuit::{Circuit, Wire};
-use crate::layout::{Ports, layout_separately};
+use crate::layout::{Ports, Size, layout_separately};
 
 /// A part to place, and the wires to run once it's there.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,9 +21,14 @@ pub struct Step {
 /// circuits come one after another, and a wire is run as soon as both of its
 /// parts are placed. Parts on the map are `size` pixels square.
 pub fn steps(circuit: &Circuit, catalog: &Catalog, size: i32) -> Vec<Step> {
+    let square = Size {
+        width: size,
+        height: size,
+        port: size / 2,
+    };
     let sizes = circuit
         .parts()
-        .map(|(id, _)| (id.to_owned(), [size, size]))
+        .map(|(id, _)| (id.to_owned(), square))
         .collect();
     let mut circuits = layout_separately(circuit, catalog, &sizes, Ports::Middle);
     for parts in &mut circuits {

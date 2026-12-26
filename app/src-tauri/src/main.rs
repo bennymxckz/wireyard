@@ -10,6 +10,7 @@ use std::sync::MutexGuard;
 
 use tauri::webview::PageLoadEvent;
 use tauri::{Manager, RunEvent, State};
+use wireyard_core::layout::Size;
 use wireyard_core::{Circuit, share};
 use wireyard_editor::{
     CatalogInfo, CircuitData, Document, Example, GuideStep, Open, Opened, Snapshot,
@@ -82,7 +83,7 @@ fn flip(
 fn arrange(
     circuit: CircuitData,
     positions: BTreeMap<String, [i32; 2]>,
-    sizes: BTreeMap<String, [i32; 2]>,
+    sizes: BTreeMap<String, Size>,
     all: bool,
 ) -> Result<BTreeMap<String, [i32; 2]>, String> {
     wireyard_editor::arrange(circuit, positions, &sizes, all)
