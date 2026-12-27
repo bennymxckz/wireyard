@@ -4,6 +4,7 @@
     import { useSvelteFlow } from '@xyflow/svelte';
     import type { Category, PartInfo } from './catalog';
     import { editor } from './editor.svelte';
+    import { placeInView } from './place';
 
     let { parts, error }: { parts: PartInfo[]; error?: string } = $props();
 
@@ -24,14 +25,9 @@
 
     // Parts are dragged with pointer events rather than HTML drag and drop, which
     // put dropped parts off screen in the Windows webview.
-    const { screenToFlowPosition } = useSvelteFlow();
+    const flow = useSvelteFlow();
     let drag = $state<{ part: PartInfo; x: number; y: number; moved: boolean }>();
     let start = { x: 0, y: 0 };
-
-    function place(part: PartInfo, x: number, y: number) {
-        // Centre the node on the point rather than hanging it off the corner.
-        editor.addPart(part.kind, screenToFlowPosition({ x: x - 86, y: y - 50 }));
-    }
 
     function onpointerdown(event: PointerEvent, part: PartInfo) {
         if (event.button !== 0) return;
@@ -51,14 +47,12 @@
         if (!drag) return;
         const { part, moved } = drag;
         drag = undefined;
-        const canvas = document.querySelector('.svelte-flow')?.getBoundingClientRect();
-        if (!canvas) return;
+        const { clientX: x, clientY: y } = event;
         if (!moved) {
-            place(part, canvas.left + canvas.width / 2, canvas.top + canvas.height / 2);
-        } else if (
-            document.elementFromPoint(event.clientX, event.clientY)?.closest('.svelte-flow')
-        ) {
-            place(part, event.clientX, event.clientY);
+            placeInView(flow, part.kind);
+        } else if (document.elementFromPoint(x, y)?.closest('.svelte-flow')) {
+            // Centre the node on the point rather than hanging it off the corner.
+            editor.addPart(part.kind, flow.screenToFlowPosition({ x: x - 86, y: y - 50 }));
         }
     }
 
