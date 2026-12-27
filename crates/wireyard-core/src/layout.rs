@@ -10,6 +10,8 @@
 //! loop is broken at a control input, such as a memory cell's reset, on the wire
 //! that comes back from furthest along.
 
+mod room;
+
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
@@ -17,6 +19,8 @@ use serde::Deserialize;
 
 use crate::catalog::Catalog;
 use crate::circuit::Circuit;
+
+pub use room::make_room;
 
 /// Space left between parts that already have a place and new parts laid out
 /// below them.
