@@ -17,8 +17,11 @@
     import Icon from './Icon.svelte';
     import PartNode from './PartNode.svelte';
     import PowerEdge from './PowerEdge.svelte';
-    import { editor } from './editor.svelte';
+    import RoomNotice from './RoomNotice.svelte';
+    import { circuitDocument } from './document.svelte';
+    import { editor, MADE_ROOM } from './editor.svelte';
     import { power } from './power.svelte';
+    import { Room, type Points, type Sizes } from './room';
     import { setRunning } from './running';
     import { phone } from './screen.svelte';
     import { settings } from './settings.svelte';
@@ -29,18 +32,72 @@
 
     const nodeTypes: NodeTypes = { part: PartNode };
     const edgeTypes: EdgeTypes = { power: PowerEdge };
-    const { deleteElements, fitView, getInternalNode } = useSvelteFlow();
+    const { deleteElements, fitView, getInternalNode, getNodesBounds, setViewport } =
+        useSvelteFlow();
     const updateNodeInternals = useUpdateNodeInternals();
     const viewport = useViewport();
+    const room = new Room(editor, getInternalNode);
 
-    // Each node design puts the ports in a different place.
+    let width = $state(0);
+    let height = $state(0);
+    /** Whether to say that parts were moved. */
+    let madeRoom = $state(false);
+
+    // Each node design has its own size and puts the ports in a different place.
+    let design = settings.nodeStyle;
+    let redesigned: Promise<unknown> = Promise.resolve();
     $effect(() => {
-        void settings.nodeStyle;
-        requestAnimationFrame(() => updateNodeInternals(editor.nodes.map((n) => n.id)));
+        if (settings.nodeStyle === design) return;
+        design = settings.nodeStyle;
+        const before = untrack(() => room.sizes());
+        const whole = untrack(wholeCircuitShown);
+        redesigned = nextFrame().then(async () => {
+            updateNodeInternals(editor.nodes.map((n) => n.id));
+            // That also waits for a frame, so the new sizes are known after it.
+            await nextFrame();
+            await fitDesign(before, whole);
+        });
     });
 
+    function nextFrame() {
+        return new Promise(requestAnimationFrame);
+    }
+
+    function wholeCircuitShown(): boolean {
+        const { x, y, zoom } = viewport.current;
+        const bounds = getNodesBounds(editor.nodes);
+        const left = bounds.x * zoom + x;
+        const top = bounds.y * zoom + y;
+        return (
+            left >= 0 &&
+            top >= 0 &&
+            left + bounds.width * zoom <= width &&
+            top + bounds.height * zoom <= height
+        );
+    }
+
+    /** Makes room for the parts in a new design, without losing the user's place. */
+    async function fitDesign(before: Sizes, whole: boolean) {
+        if (!editor.nodes.length || editor.unplaced.size) return;
+        const { x, y, zoom } = viewport.current;
+        const fromMiddle = ({ position }: { position: { x: number; y: number } }) =>
+            Math.hypot(position.x * zoom + x - width / 2, position.y * zoom + y - height / 2);
+        const nearest = editor.nodes.reduce((a, b) => (fromMiddle(b) < fromMiddle(a) ? b : a));
+        if (!(await room.make(before))) return;
+        madeRoom = true;
+        const now = editor.nodes.find((n) => n.id === nearest.id);
+        if (whole) {
+            requestAnimationFrame(() => fitView({ duration: 300 }));
+        } else if (now) {
+            setViewport({
+                x: x - (now.position.x - nearest.position.x) * zoom,
+                y: y - (now.position.y - nearest.position.y) * zoom,
+                zoom,
+            });
+        }
+    }
+
     // Turning a phone would leave the circuit off to one side.
-    let width = $state(0);
     $effect(() => {
         void width;
         if (phone.current) requestAnimationFrame(() => fitView());
@@ -54,37 +111,12 @@
         menu = { x: event.clientX, y: event.clientY, items };
     }
 
-    type Points = Record<string, [number, number]>;
-
-    interface Size {
-        width: number;
-        height: number;
-        /** How far down the first port is. */
-        port: number;
-    }
-
-    /** The sizes of the parts drawn so far. */
-    function partSizes(): Record<string, Size> {
-        const sizes: Record<string, Size> = {};
-        for (const { id } of editor.nodes) {
-            const node = getInternalNode(id);
-            const { source, target } = node?.internals.handleBounds ?? {};
-            const ports = [...(source ?? []), ...(target ?? [])].map((p) => p.y + p.height / 2);
-            if (!node?.measured.width || !node.measured.height || !ports.length) continue;
-            sizes[id] = {
-                width: Math.round(node.measured.width),
-                height: Math.round(node.measured.height),
-                port: Math.round(Math.min(...ports)),
-            };
-        }
-        return sizes;
-    }
-
     /**
      * Lays out the circuit, spacing parts by their size in the current node
      * design. With `all` false, only parts opened without a position move.
      */
     async function arrange(all = true, label?: string) {
+        await redesigned;
         if (!editor.nodes.length) return;
         const positions: Points = {};
         for (const n of editor.nodes) {
@@ -95,7 +127,7 @@
         const arranged = await invoke<Points>('arrange', {
             circuit: editor.circuit,
             positions,
-            sizes: partSizes(),
+            sizes: room.sizes(),
             all,
         });
         // More may have been added in the meantime.
@@ -112,13 +144,23 @@
         if (label) {
             editor.rearrange = undefined;
             untrack(() => arrange(true, label));
+        } else if (editor.opened) {
+            untrack(showOpened);
         } else if (editor.unplaced.size) {
             untrack(() => arrange(false));
-        } else if (editor.opened) {
-            untrack(() => fitView());
         }
         editor.opened = false;
     });
+
+    /** Shows all of a circuit that was just opened, with its parts clear of each other. */
+    async function showOpened() {
+        const { dirty } = circuitDocument;
+        if (editor.unplaced.size) await arrange(false);
+        else fitView();
+        madeRoom = await room.make();
+        if (madeRoom) requestAnimationFrame(() => fitView());
+        if (!dirty) circuitDocument.markSaved();
+    }
 
     function onkeydown(event: KeyboardEvent) {
         if (event.target instanceof HTMLInputElement) return;
@@ -140,7 +182,11 @@
 
 <svelte:window {onkeydown} />
 
-<main bind:clientWidth={width} class={{ far: viewport.current.zoom < 0.2 }}>
+<main
+    bind:clientWidth={width}
+    bind:clientHeight={height}
+    class={{ far: viewport.current.zoom < 0.2 }}
+>
     <SvelteFlow
         bind:nodes={editor.nodes}
         bind:edges={editor.edges}
@@ -181,6 +227,9 @@
     </SvelteFlow>
     {#if menu}
         <ContextMenu {...menu} onclose={() => (menu = undefined)} />
+    {/if}
+    {#if madeRoom && editor.undoLabel === MADE_ROOM && !phone.current}
+        <RoomNotice onclose={() => (madeRoom = false)} />
     {/if}
     {#if !editor.nodes.length}
         <p class="hint">

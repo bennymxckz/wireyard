@@ -13,6 +13,6 @@ pub use catalog::{CatalogInfo, catalog};
 pub use document::{CircuitData, Document, Opened, open_code, open_file};
 pub use examples::{Example, examples};
 pub use guide::{GuideStep, guide};
-pub use layout::arrange;
+pub use layout::{arrange, make_room};
 pub use open::Open;
 pub use snapshot::{Snapshot, flip, load, press, settle, step};

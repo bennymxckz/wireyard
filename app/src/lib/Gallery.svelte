@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { SvelteFlowProvider } from '@xyflow/svelte';
     import ExampleCanvas from './ExampleCanvas.svelte';
     import ExampleMap from './ExampleMap.svelte';
     import Icon from './Icon.svelte';
@@ -62,7 +63,7 @@
                 {#if phone.current}
                     <div class="map"><ExampleMap example={shown} /></div>
                 {:else}
-                    <ExampleCanvas example={shown} />
+                    <SvelteFlowProvider><ExampleCanvas example={shown} /></SvelteFlowProvider>
                 {/if}
                 <aside>
                     <h2 id="examples">{shown.name}</h2>

@@ -7,6 +7,7 @@ import init, {
     Engine,
     examples,
     guide,
+    make_room,
     readCode,
     readFile,
     writeCode,
@@ -36,6 +37,8 @@ export async function invoke<T>(command: string, args: Record<string, any> = {})
             return engine.flip(args.part) as T;
         case 'arrange':
             return arrange(args.circuit, args.positions, args.sizes, args.all);
+        case 'make_room':
+            return make_room(args.circuit, args.positions, args.before, args.after);
         case 'guide':
             return guide(args.circuit, args.size);
         case 'examples':

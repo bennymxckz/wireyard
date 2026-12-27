@@ -64,6 +64,16 @@ pub fn arrange(circuit: JsValue, positions: JsValue, sizes: JsValue, all: bool) 
 }
 
 #[wasm_bindgen]
+pub fn make_room(circuit: JsValue, positions: JsValue, before: JsValue, after: JsValue) -> Result {
+    write(&wireyard_editor::make_room(
+        read(circuit)?,
+        read(positions)?,
+        &read(before)?,
+        &read(after)?,
+    )?)
+}
+
+#[wasm_bindgen]
 pub fn guide(circuit: JsValue, size: i32) -> Result {
     write(&wireyard_editor::guide(read(circuit)?, size)?)
 }

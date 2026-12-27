@@ -90,6 +90,16 @@ fn arrange(
 }
 
 #[tauri::command]
+fn make_room(
+    circuit: CircuitData,
+    positions: BTreeMap<String, [i32; 2]>,
+    before: BTreeMap<String, Size>,
+    after: BTreeMap<String, Size>,
+) -> Result<BTreeMap<String, [i32; 2]>, String> {
+    wireyard_editor::make_room(circuit, positions, &before, &after)
+}
+
+#[tauri::command]
 fn guide(circuit: CircuitData, size: i32) -> Result<Vec<GuideStep>, String> {
     wireyard_editor::guide(circuit, size)
 }
@@ -148,6 +158,7 @@ fn main() -> ExitCode {
             press,
             flip,
             arrange,
+            make_room,
             guide,
             examples,
             open_circuit,
