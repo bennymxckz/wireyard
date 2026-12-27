@@ -1,7 +1,6 @@
 <script lang="ts">
     import { useSvelteFlow } from '@xyflow/svelte';
-    import { tick } from 'svelte';
-    import Icon from './Icon.svelte';
+    import { tick, untrack } from 'svelte';
     import { editor } from './editor.svelte';
     import { placeInView } from './place';
     import { tour, type Step } from './tour.svelte';
@@ -15,8 +14,6 @@
         bottom: number;
     }
 
-    /** How long a finished step stays, so its result can be seen. */
-    const PAUSE = 700;
     /** Kept free at the edges of the window. */
     const EDGE = 8;
     /** From what's pointed out to the tooltip. */
@@ -24,7 +21,6 @@
 
     const flow = useSvelteFlow();
 
-    let done = $derived(!!step.done?.());
     let marks = $state.raw<Box[]>([]);
     let lit = $state.raw<Box>();
     let pressed = $state(false);
@@ -34,7 +30,7 @@
     let height = $state(0);
     let last = $derived(tour.index + 1 === tour.steps.length);
     /** The ends of the wire to draw. */
-    let wire = $derived(step.joined && !done && marks.length === 2 ? marks : undefined);
+    let wire = $derived(step.joined && marks.length === 2 ? marks : undefined);
     let arrow = $derived.by(() => {
         if (!wire) return;
         const [from, to] = wire.map((b) => [(b.left + b.right) / 2, (b.top + b.bottom) / 2]);
@@ -49,9 +45,7 @@
     });
 
     $effect(() => {
-        if (!done) return;
-        const timer = setTimeout(() => tour.next(), PAUSE);
-        return () => clearTimeout(timer);
+        if (step.done?.()) untrack(() => tour.next());
     });
 
     // The part to add may be further down the list.
@@ -188,39 +182,33 @@
     {/if}
 </svg>
 
-{#key step}
-    <section
-        aria-label="Walkthrough"
-        class={place.side}
-        style:left="{place.left}px"
-        style:top="{place.top}px"
-        style:--arrow="{place.arrow}px"
-        bind:offsetWidth={width}
-        bind:offsetHeight={height}
-    >
-        <div aria-live="polite">
-            <h2>{step.title}</h2>
-            <p>{step.text()}</p>
-        </div>
-        <footer>
-            <span>{tour.index + 1}/{tour.steps.length}</span>
-            {#if done}
-                <span class="done"><Icon name="check" size={20} /></span>
-            {:else}
-                {#if !last}
-                    <button onclick={() => tour.stop()}>Skip all</button>
-                {/if}
-                {#if step.done}
-                    <button onclick={help}>Do it for me</button>
-                {:else}
-                    <button class="next" onclick={() => tour.next()}>
-                        {last ? 'Finish' : 'Next'}
-                    </button>
-                {/if}
-            {/if}
-        </footer>
-    </section>
-{/key}
+<section
+    aria-label="Walkthrough"
+    class={place.side}
+    style:left="{place.left}px"
+    style:top="{place.top}px"
+    style:--arrow="{place.arrow}px"
+    bind:offsetWidth={width}
+    bind:offsetHeight={height}
+>
+    <div aria-live="polite">
+        <h2>{step.title}</h2>
+        <p>{step.text()}</p>
+    </div>
+    <footer>
+        <span>{tour.index + 1}/{tour.steps.length}</span>
+        {#if !last}
+            <button onclick={() => tour.stop()}>Skip all</button>
+        {/if}
+        {#if step.done}
+            <button onclick={help}>Do it for me</button>
+        {:else}
+            <button class="next" onclick={() => tour.next()}>
+                {last ? 'Finish' : 'Next'}
+            </button>
+        {/if}
+    </footer>
+</section>
 
 <style>
     svg {
@@ -263,18 +251,6 @@
         box-shadow: 0 16px 48px #0009;
         color: color-mix(in srgb, var(--text) 82%, var(--generated));
         pointer-events: none;
-        animation: open 200ms var(--ease);
-    }
-    @keyframes open {
-        from {
-            opacity: 0;
-            scale: 0.97;
-        }
-    }
-    @media (prefers-reduced-motion: reduce) {
-        section {
-            animation: none;
-        }
     }
     :is(.right, .left, .below, .above)::before {
         content: '';
@@ -328,10 +304,6 @@
         margin-right: auto;
         font: 12px var(--font-num);
         opacity: 0.7;
-    }
-    .done {
-        margin: 0;
-        opacity: 1;
     }
     button {
         height: 32px;

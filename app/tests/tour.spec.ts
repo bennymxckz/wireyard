@@ -95,6 +95,16 @@ test('does each step when asked to', async ({ page }) => {
     await step(page, 'That’s it');
 });
 
+test('skips what has already been done', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Start the walkthrough' }).click();
+    await step(page, 'Add a solar panel');
+    for (const name of ['Ceiling Light', 'Large Solar Panel']) {
+        await page.locator('aside .item').filter({ hasText: name }).click();
+    }
+    await step(page, 'Connect them');
+});
+
 test('is offered once', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Skip' }).click();
