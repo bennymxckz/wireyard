@@ -26,7 +26,9 @@ export function placeInView(flow: Flow, kind: string) {
 
     const right = flow.flowToScreenPosition({ x: at.x + WIDTH, y: at.y }).x;
     if (right > canvas.right) {
-        flow.setCenter(at.x + WIDTH / 2, middle.y, { zoom: flow.getZoom(), duration: 300 });
+        // The default zooms out on the way, and would stay there if another part is added.
+        const options = { zoom: flow.getZoom(), duration: 300, interpolate: 'linear' } as const;
+        flow.setCenter(at.x + WIDTH / 2, middle.y, options);
     }
 }
 

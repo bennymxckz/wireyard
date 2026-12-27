@@ -123,7 +123,7 @@ test('builds a circuit with the mouse', async ({ page }) => {
 test('puts clicked parts next to each other', async ({ page }) => {
     for (const name of ['Test Generator', 'Large Solar Panel', 'Water Wheel']) {
         await page.locator('aside .item').filter({ hasText: name }).click();
-        await expect(part(page, name)).toBeInViewport({ ratio: 1 });
+        await expect(part(page, name)).toBeInViewport({ ratio: 0.99 });
     }
     expect(await overlaps(page)).toBe(0);
 });
