@@ -31,6 +31,9 @@ interface Step {
     label?: string;
 }
 
+/** The label of the step that moves parts apart to fit their design. */
+export const MADE_ROOM = 'Made room for parts';
+
 /** How many steps Undo can go back. */
 const HISTORY_LIMIT = 200;
 
@@ -138,8 +141,13 @@ export class Editor {
         this.checks = this.circuit.checks;
         const next = this.snapshot();
         if (next === this.current) return;
-        this.past.push({ snapshot: this.current, label });
-        if (this.past.length > HISTORY_LIMIT) this.past.shift();
+        if (label === MADE_ROOM && this.undoLabel === MADE_ROOM) {
+            // One undo still brings back the user's own layout.
+            if (this.past.at(-1)?.snapshot === next) this.past.pop();
+        } else {
+            this.past.push({ snapshot: this.current, label });
+            if (this.past.length > HISTORY_LIMIT) this.past.shift();
+        }
         this.future = [];
         this.current = next;
         this.updateHistoryFlags();

@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { everyPart, everyPartCode, expect, test } from './page';
 
 const lamp = 'tests/lamp.wyc';
+const bank = '../crates/wireyard-editor/circuits/battery-bank.wyc';
 
 function part(page: Page, name: string) {
     return page.locator('.svelte-flow__node').filter({ hasText: name });
@@ -25,6 +26,47 @@ async function drag(page: Page, from: { x: number; y: number }, to: { x: number;
 async function middle(locator: ReturnType<Page['locator']>) {
     const box = (await locator.boundingBox())!;
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+async function choose(page: Page, design: string) {
+    await page.getByTitle('Settings (Ctrl+,)').click();
+    await page.locator('.designs label').filter({ hasText: design }).click();
+    await page.keyboard.press('Escape');
+}
+
+/** Where each part is on the canvas. */
+function layout(page: Page) {
+    return page.locator('main .svelte-flow__node').evaluateAll((parts) =>
+        parts.map((p) => {
+            const { e, f } = new DOMMatrix((p as HTMLElement).style.transform);
+            return [e, f];
+        }),
+    );
+}
+
+function overlaps(page: Page) {
+    return page.locator('main .svelte-flow__node').evaluateAll((parts) => {
+        const boxes = parts.map((p) => p.getBoundingClientRect());
+        return boxes.flatMap((a, i) =>
+            boxes
+                .slice(0, i)
+                .filter(
+                    (b) =>
+                        a.left < b.right &&
+                        b.left < a.right &&
+                        a.top < b.bottom &&
+                        b.top < a.bottom,
+                ),
+        ).length;
+    });
+}
+
+function levelWires(page: Page) {
+    return page
+        .locator('main path.svelte-flow__edge-path')
+        .evaluateAll(
+            (wires) => wires.filter((w) => (w as SVGPathElement).getBBox().height < 1).length,
+        );
 }
 
 test.beforeEach(async ({ page }) => {
@@ -127,19 +169,42 @@ test('shows port names in part notes', async ({ page }) => {
 for (const design of ['Badge', 'Card', 'Tile', 'Backdrop']) {
     test(`arranges ${design} parts with their wires level`, async ({ page }) => {
         await open(page, lamp);
-        await page.getByTitle('Settings (Ctrl+,)').click();
-        await page.locator('.designs label').filter({ hasText: design }).click();
-        await page.keyboard.press('Escape');
+        await choose(page, design);
         await page.keyboard.press('Control+l');
-        await expect(async () => {
-            const heights = await page
-                .locator('path.svelte-flow__edge-path')
-                .evaluateAll((wires) => wires.map((w) => (w as SVGPathElement).getBBox().height));
-            expect(heights).toHaveLength(2);
-            expect(Math.max(...heights)).toBeLessThan(1);
-        }).toPass({ timeout: 5000 });
+        await expect.poll(() => levelWires(page)).toBe(2);
     });
 }
+
+test('makes room for parts in a taller design', async ({ page }) => {
+    await open(page, bank);
+    await expect(page.getByText('10 parts')).toBeVisible();
+    const before = await layout(page);
+    const level = await levelWires(page);
+    const notice = page.getByText('Moved parts to make room');
+
+    await choose(page, 'Card');
+    await expect(notice).toBeVisible();
+    expect(await overlaps(page)).toBe(0);
+    expect(await levelWires(page)).toBe(level);
+
+    await choose(page, 'Tile');
+    await choose(page, 'Badge');
+    await expect.poll(() => layout(page)).toEqual(before);
+    await expect(notice).toBeHidden();
+
+    await choose(page, 'Card');
+    await notice.getByRole('button', { name: 'Undo' }).click();
+    await expect.poll(() => layout(page)).toEqual(before);
+    await expect(notice).toBeHidden();
+});
+
+test('makes room when a circuit opens with parts overlapping', async ({ page }) => {
+    await choose(page, 'Card');
+    await open(page, bank);
+    await expect(page.getByText('Moved parts to make room')).toBeVisible();
+    expect(await overlaps(page)).toBe(0);
+    await expect(page).toHaveTitle('battery-bank - Wireyard');
+});
 
 test('keeps the settings after a reload', async ({ page }) => {
     await page.getByTitle('Settings (Ctrl+,)').click();

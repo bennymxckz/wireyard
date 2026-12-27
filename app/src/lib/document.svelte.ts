@@ -134,7 +134,8 @@ class CircuitDocument {
         }
     }
 
-    private markSaved() {
+    /** Takes the circuit as it is now to be the one in the file. */
+    markSaved() {
         this.saved = JSON.stringify(this.data);
     }
 }

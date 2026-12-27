@@ -3,7 +3,7 @@
         Background,
         BackgroundVariant,
         SvelteFlow,
-        SvelteFlowProvider,
+        useSvelteFlow,
         type EdgeTypes,
         type NodeTypes,
     } from '@xyflow/svelte';
@@ -13,6 +13,7 @@
     import { editor as main, Editor } from './editor.svelte';
     import type { Example } from './examples.svelte';
     import { Power } from './power.svelte';
+    import { Room } from './room';
     import { setRunning } from './running';
     import { settings } from './settings.svelte';
     import { Sim } from './sim.svelte';
@@ -33,6 +34,16 @@
         sim.snapshot = example.snapshot;
     });
 
+    const { fitView, getInternalNode } = useSvelteFlow();
+    const room = new Room(editor, getInternalNode);
+    let drawn = $derived(editor.nodes.every((n) => n.measured?.width));
+    $effect(() => {
+        if (!drawn) return;
+        untrack(async () => {
+            if (await room.make()) requestAnimationFrame(() => fitView());
+        });
+    });
+
     // Loads again when a part is used by changing a setting, such as a turret's target.
     let fresh = true;
     $effect(() => {
@@ -51,21 +62,19 @@
     });
 </script>
 
-<SvelteFlowProvider>
-    <SvelteFlow
-        id="example"
-        bind:nodes={editor.nodes}
-        bind:edges={editor.edges}
-        {nodeTypes}
-        {edgeTypes}
-        fitView
-        minZoom={0.05}
-        deleteKey={null}
-        nodesDraggable={false}
-        nodesConnectable={false}
-        elementsSelectable={false}
-        forceColorMode={settings.colours}
-    >
-        <Background variant={BackgroundVariant.Dots} gap={24} size={1.5} />
-    </SvelteFlow>
-</SvelteFlowProvider>
+<SvelteFlow
+    id="example"
+    bind:nodes={editor.nodes}
+    bind:edges={editor.edges}
+    {nodeTypes}
+    {edgeTypes}
+    fitView
+    minZoom={0.05}
+    deleteKey={null}
+    nodesDraggable={false}
+    nodesConnectable={false}
+    elementsSelectable={false}
+    forceColorMode={settings.colours}
+>
+    <Background variant={BackgroundVariant.Dots} gap={24} size={1.5} />
+</SvelteFlow>
