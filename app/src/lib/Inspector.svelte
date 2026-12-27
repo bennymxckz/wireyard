@@ -2,6 +2,7 @@
     import { initialValue, isToggle } from './catalog';
     import { editor } from './editor.svelte';
     import Icon from './Icon.svelte';
+    import NumberField from './NumberField.svelte';
     import PartIcon from './PartIcon.svelte';
     import { power } from './power.svelte';
     import { cutReasons, sim } from './sim.svelte';
@@ -17,14 +18,8 @@
         unverified: 'Unverified',
     };
 
-    function clamp(value: number, min: number | null, max: number | null) {
-        return Math.min(max ?? Infinity, Math.max(min ?? -Infinity, Math.round(value)));
-    }
-
     function set(name: string, value: number) {
-        if (!node || !spec || Number.isNaN(value)) return;
-        const param = spec.params[name];
-        editor.setParam(node.id, name, clamp(value, param.min, param.max));
+        editor.setParam(node!.id, name, value);
     }
 </script>
 
@@ -52,7 +47,7 @@
         {#if Object.keys(spec.params).length}
             <section>
                 <h4>Settings</h4>
-                {#each Object.entries(spec.params) as [name, param] (name)}
+                {#each Object.entries(spec.params) as [name, param] (`${node.id}.${name}`)}
                     {@const value = node.data.params[name] ?? initialValue(param)}
                     <div class="field">
                         <span>{name}</span>
@@ -79,27 +74,7 @@
                                 onclick={() => set(name, 1 - value)}
                             ></button>
                         {:else}
-                            <div class="stepper">
-                                <button
-                                    onclick={() => set(name, value - 1)}
-                                    disabled={value <= (param.min ?? -Infinity)}
-                                >
-                                    −
-                                </button>
-                                <input
-                                    type="number"
-                                    {value}
-                                    min={param.min}
-                                    max={param.max}
-                                    onchange={(e) => set(name, e.currentTarget.valueAsNumber)}
-                                />
-                                <button
-                                    onclick={() => set(name, value + 1)}
-                                    disabled={value >= (param.max ?? Infinity)}
-                                >
-                                    +
-                                </button>
-                            </div>
+                            <NumberField part={node.id} {name} {param} {value} />
                         {/if}
                     </div>
                     {@const example = param.choices?.[value - (param.min ?? 0)]?.example}
@@ -301,44 +276,6 @@
     .choices button[aria-checked='true'] {
         background: var(--line-2);
         color: var(--text);
-    }
-    .stepper {
-        display: flex;
-        align-items: center;
-        height: 32px;
-        border: 1px solid var(--line);
-        border-radius: var(--radius);
-        background: var(--input);
-    }
-    .stepper button {
-        width: 28px;
-        height: 100%;
-        border: 0;
-        background: none;
-        color: var(--faint);
-        font-size: 16px;
-        cursor: pointer;
-        transition: color 120ms var(--ease);
-    }
-    .stepper button:hover:not(:disabled) {
-        color: var(--text);
-    }
-    .stepper button:disabled {
-        opacity: 0.4;
-        cursor: default;
-    }
-    .stepper input {
-        width: 64px;
-        border: 0;
-        background: none;
-        outline: none;
-        text-align: center;
-        font: 13px var(--font-num);
-        font-variant-numeric: tabular-nums;
-        appearance: textfield;
-    }
-    .stepper input::-webkit-inner-spin-button {
-        appearance: none;
     }
     dl {
         display: grid;

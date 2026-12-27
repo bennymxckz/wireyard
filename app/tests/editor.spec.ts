@@ -128,6 +128,36 @@ test('puts clicked parts next to each other', async ({ page }) => {
     expect(await overlaps(page)).toBe(0);
 });
 
+test('uses a setting while it is typed', async ({ page }) => {
+    await page.goto('/');
+    await page.getByText('Large Solar Panel').click();
+    const panel = part(page, 'Large Solar Panel');
+    const field = page.getByRole('spinbutton', { name: 'output' });
+
+    await field.selectText();
+    await field.press('Backspace');
+    await field.pressSequentially('1');
+    await expect(panel).toContainText('output 1');
+    await field.pressSequentially('5');
+    await expect(panel).toContainText('output 15');
+    await field.pressSequentially('0');
+    await expect(field).toHaveValue('20');
+    await field.selectText();
+    await field.pressSequentially('7');
+    await expect(panel).toContainText('output 7');
+
+    await field.selectText();
+    await field.press('Backspace');
+    await field.press('Enter');
+    await expect(field).toHaveValue('7');
+
+    // Typing it was one step.
+    await page.getByTitle(/^Undo/).click();
+    await expect(panel).toContainText('output 20');
+    await page.getByTitle(/^Undo/).click();
+    await expect(panel).toBeHidden();
+});
+
 test('opens a file and runs it', async ({ page }) => {
     await open(page, lamp);
     await expect(page).toHaveTitle('lamp - Wireyard');
