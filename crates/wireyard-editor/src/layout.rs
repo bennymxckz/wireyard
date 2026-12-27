@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use wireyard_core::Catalog;
+use wireyard_core::{Catalog, layout::Size};
 
 use crate::CircuitData;
 
@@ -10,7 +10,7 @@ use crate::CircuitData;
 pub fn arrange(
     circuit: CircuitData,
     mut positions: BTreeMap<String, [i32; 2]>,
-    sizes: &BTreeMap<String, [i32; 2]>,
+    sizes: &BTreeMap<String, Size>,
     all: bool,
 ) -> Result<BTreeMap<String, [i32; 2]>, String> {
     let circuit = circuit.build().map_err(|e| e.to_string())?;

@@ -29,7 +29,7 @@
 
     const nodeTypes: NodeTypes = { part: PartNode };
     const edgeTypes: EdgeTypes = { power: PowerEdge };
-    const { deleteElements, fitView } = useSvelteFlow();
+    const { deleteElements, fitView, getInternalNode } = useSvelteFlow();
     const updateNodeInternals = useUpdateNodeInternals();
     const viewport = useViewport();
 
@@ -56,18 +56,38 @@
 
     type Points = Record<string, [number, number]>;
 
+    interface Size {
+        width: number;
+        height: number;
+        /** How far down the first port is. */
+        port: number;
+    }
+
+    /** The sizes of the parts drawn so far. */
+    function partSizes(): Record<string, Size> {
+        const sizes: Record<string, Size> = {};
+        for (const { id } of editor.nodes) {
+            const node = getInternalNode(id);
+            const { source, target } = node?.internals.handleBounds ?? {};
+            const ports = [...(source ?? []), ...(target ?? [])].map((p) => p.y + p.height / 2);
+            if (!node?.measured.width || !node.measured.height || !ports.length) continue;
+            sizes[id] = {
+                width: Math.round(node.measured.width),
+                height: Math.round(node.measured.height),
+                port: Math.round(Math.min(...ports)),
+            };
+        }
+        return sizes;
+    }
+
     /**
      * Lays out the circuit, spacing parts by their size in the current node
      * design. With `all` false, only parts opened without a position move.
      */
     async function arrange(all = true, label?: string) {
         if (!editor.nodes.length) return;
-        const sizes: Points = {};
         const positions: Points = {};
         for (const n of editor.nodes) {
-            if (n.measured?.width && n.measured.height) {
-                sizes[n.id] = [Math.round(n.measured.width), Math.round(n.measured.height)];
-            }
             if (!all && !editor.unplaced.has(n.id)) {
                 positions[n.id] = [Math.round(n.position.x), Math.round(n.position.y)];
             }
@@ -75,7 +95,7 @@
         const arranged = await invoke<Points>('arrange', {
             circuit: editor.circuit,
             positions,
-            sizes,
+            sizes: partSizes(),
             all,
         });
         // More may have been added in the meantime.
