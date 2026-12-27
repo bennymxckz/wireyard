@@ -49,7 +49,9 @@ export class Editor {
     selected = $derived(this.nodes.find((n) => n.selected));
     /** Parts added without a position, to be laid out once drawn. */
     unplaced = $state.raw(new Set<string>());
-    /** Set to lay out the whole circuit once it's drawn, as an undo step with this label. */
+    /** Where arranging last put each part. A part anywhere else was put there by the user. */
+    private arranged: Record<string, [number, number]> = {};
+    /** Set to arrange the circuit once it's drawn, as an undo step with this label. */
     rearrange = $state<string>();
     /** Set when a circuit has been opened and the canvas should show all of it. */
     opened = $state(false);
@@ -109,6 +111,7 @@ export class Editor {
 
     clear() {
         this.unplaced = new Set();
+        this.arranged = {};
         this.nodes = [];
         this.edges = [];
         this.checks = [];
@@ -119,6 +122,7 @@ export class Editor {
     /** Replaces everything on the canvas, e.g. with a circuit from a file. */
     replace(circuit: CircuitData, layout: Record<string, [number, number]>) {
         this.unplaced = new Set(circuit.parts.filter((p) => !layout[p.id]).map((p) => p.id));
+        this.arranged = {};
         this.nodes = circuit.parts.map((part, i) => {
             const [x, y] = layout[part.id] ?? [(i % 6) * 220, Math.floor(i / 6) * 176];
             return {
@@ -261,8 +265,36 @@ export class Editor {
         }
     }
 
+    /** Whether the user chose where any of the parts go. */
+    get handmade(): boolean {
+        return this.nodes.some(({ id, position }) => {
+            const [x, y] = this.arranged[id] ?? [];
+            return !this.unplaced.has(id) && (x !== position.x || y !== position.y);
+        });
+    }
+
+    /** Puts every part where arranging it says to, or with `all` false, only unplaced ones. */
+    arrange(positions: Record<string, [number, number]>, all: boolean, label?: string) {
+        for (const [id, position] of Object.entries(positions)) {
+            if (all || this.unplaced.has(id)) this.arranged[id] = position;
+        }
+        // More may have been added in the meantime.
+        this.unplaced = new Set([...this.unplaced].filter((id) => !(id in positions)));
+        this.moveParts(positions, all, label);
+    }
+
+    /** Makes room for parts, which leaves a layout the user made as theirs. */
+    makeRoom(positions: Record<string, [number, number]>) {
+        if (!this.handmade) this.arranged = { ...positions };
+        this.moveParts(positions, true, MADE_ROOM);
+    }
+
     /** Moves parts to new positions, as one undo step if `undoable`. */
-    moveParts(positions: Record<string, [number, number]>, undoable = true, label?: string) {
+    private moveParts(
+        positions: Record<string, [number, number]>,
+        undoable: boolean,
+        label?: string,
+    ) {
         this.nodes = this.nodes.map((n) => {
             const at = positions[n.id];
             return at ? { ...n, position: { x: at[0], y: at[1] } } : n;

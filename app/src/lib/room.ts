@@ -1,6 +1,6 @@
 import { invoke } from '$platform';
 import type { useSvelteFlow } from '@xyflow/svelte';
-import { MADE_ROOM, type Editor } from './editor.svelte';
+import type { Editor } from './editor.svelte';
 
 export type Points = Record<string, [number, number]>;
 
@@ -75,7 +75,7 @@ export class Room {
             if (!before) this.own.sizes = after;
             return false;
         }
-        this.editor.moveParts(this.made, true, MADE_ROOM);
+        this.editor.makeRoom(this.made);
         return true;
     }
 }

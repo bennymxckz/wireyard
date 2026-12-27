@@ -45,7 +45,7 @@ pub enum Event {
     },
     /// The simulation moved on, or a part was used by hand.
     Stepped,
-    /// Every part should be laid out again.
+    /// The layout should be tidied, keeping one the user made.
     Arrange,
 }
 
