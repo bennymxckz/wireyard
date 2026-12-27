@@ -120,6 +120,14 @@ test('builds a circuit with the mouse', async ({ page }) => {
     await expect(page.getByText('2 parts · 0 wires')).toBeVisible();
 });
 
+test('puts clicked parts next to each other', async ({ page }) => {
+    for (const name of ['Test Generator', 'Large Solar Panel', 'Water Wheel']) {
+        await page.locator('aside .item').filter({ hasText: name }).click();
+        await expect(part(page, name)).toBeInViewport({ ratio: 0.99 });
+    }
+    expect(await overlaps(page)).toBe(0);
+});
+
 test('opens a file and runs it', async ({ page }) => {
     await open(page, lamp);
     await expect(page).toHaveTitle('lamp - Wireyard');
