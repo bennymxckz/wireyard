@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { onDestroy, untrack } from 'svelte';
     import { BaseEdge, EdgeLabel, getBezierPath, type EdgeProps } from '@xyflow/svelte';
     import { live as ai } from './live.svelte';
     import { getRunning } from './running';
@@ -19,7 +20,7 @@
         selected,
     }: EdgeProps = $props();
 
-    const { sim, power, traces } = getRunning();
+    const { sim, power, traces, labels } = getRunning();
 
     let geometry = $derived(
         getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition }),
@@ -32,6 +33,26 @@
     let trace = $derived(traces.colours.get(id));
     let change = $derived(ai.changes.get(id));
     let delay = $derived(change && `${change.delay}ms`);
+
+    // Only ever grows, so the reading stays put while the power goes up and down.
+    let digits = $state(1);
+    $effect(() => {
+        const { length } = String(value);
+        digits = Math.max(
+            untrack(() => digits),
+            length,
+        );
+    });
+    $effect(() => {
+        const [path] = geometry;
+        const room = cut ? Math.max(digits, 'cut'.length) : digits;
+        untrack(() => labels.draw(id, path, room));
+    });
+    onDestroy(() => labels.remove(id));
+
+    let place = $derived(labels.places.get(id));
+    // The ports show the power too, so a wire with no room for it can go without.
+    let shown = $derived(place || cut || selected || labels.hovered === id);
 </script>
 
 <BaseEdge
@@ -53,20 +74,27 @@
         style:--delay={delay}
     />
 {/if}
-<EdgeLabel x={geometry[1]} y={geometry[2]} selectEdgeOnClick>
-    <span
-        class="reading"
-        class:live
-        class:cut
-        class:selected
-        class:added={change}
-        style:--flow={flow}
-        style:--delay={delay}
-        title={cut ? cutReasons[cut] : undefined}
+{#if shown}
+    <EdgeLabel
+        x={place?.x ?? geometry[1]}
+        y={place?.y ?? geometry[2]}
+        selectEdgeOnClick
+        class={place ? '' : 'unplaced'}
     >
-        {cut ? 'cut' : `${value} rW`}
-    </span>
-</EdgeLabel>
+        <span
+            class="reading"
+            class:live
+            class:cut
+            class:selected
+            class:added={change}
+            style:--flow={flow}
+            style:--delay={delay}
+            title={cut ? cutReasons[cut] : undefined}
+        >
+            {#if cut}cut{:else if place?.short}{value}{:else}{value} rW{/if}
+        </span>
+    </EdgeLabel>
+{/if}
 
 <style>
     :global(.svelte-flow__edge-path.wire) {
@@ -110,6 +138,10 @@
         to {
             stroke-dashoffset: -16;
         }
+    }
+    /* Shown over its wire, where it mustn't take the pointer from it. */
+    :global(.svelte-flow__edge-label.unplaced) {
+        pointer-events: none !important;
     }
     /* An AI tool just added the wire. */
     :global(.svelte-flow__edge-path.wire.added),
