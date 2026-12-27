@@ -15,7 +15,7 @@ export interface CircuitData {
     checks: string[];
 }
 
-/** One change by an AI tool. The backend has already checked it. */
+/** One change made for the user, already checked by whoever asks for it. */
 export type Edit =
     | { do: 'add'; id: string; type: string; params: Record<string, number> }
     | { do: 'remove'; part: string }
@@ -209,8 +209,8 @@ export class Editor {
         });
     }
 
-    /** Makes an AI tool's changes as one undo step. */
-    apply(edits: Edit[], label: string) {
+    /** Makes changes the user didn't make by hand as one undo step. */
+    apply(edits: Edit[], label?: string) {
         this.checkpoint();
         for (const edit of edits) this.applyEdit(edit);
         this.checkpoint(label);

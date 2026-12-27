@@ -7,6 +7,7 @@
     import { settings } from './settings.svelte';
     import { findCode } from './share';
     import { sim, speeds } from './sim.svelte';
+    import { tour } from './tour.svelte';
 
     function cycleSpeed() {
         sim.speed = speeds[(speeds.indexOf(sim.speed) + 1) % speeds.length];
@@ -25,7 +26,8 @@
             event.target instanceof HTMLInputElement ||
             settings.open ||
             guide.open ||
-            examples.open
+            examples.open ||
+            tour.offered
         ) {
             return;
         }
@@ -74,7 +76,7 @@
         {#if circuitDocument.dirty}<span class="dirty" title="Unsaved changes"></span>{/if}
     </span>
 
-    <div class="transport">
+    <div class="transport" data-tour="time">
         <button
             class="play"
             title={sim.playing ? 'Pause (Space)' : 'Play (Space)'}
@@ -95,6 +97,7 @@
     <div class="files">
         <button
             title={editor.undoLabel ? `Undo “${editor.undoLabel}” (Ctrl+Z)` : 'Undo (Ctrl+Z)'}
+            data-tour="undo"
             disabled={!editor.canUndo}
             onclick={() => editor.undo()}
         >
@@ -120,18 +123,31 @@
             <Icon name="save" />
         </button>
         <span class="divider"></span>
-        <button title="Circuits that come with Wireyard" onclick={() => examples.start()}>
+        <button
+            title="Circuits that come with Wireyard"
+            data-tour="examples"
+            onclick={() => examples.start()}
+        >
             Examples
         </button>
-        <button title="Copy a link to this circuit" disabled={!editor.nodes.length} onclick={share}>
+        <button
+            title="Copy a link to this circuit"
+            data-tour="share"
+            disabled={!editor.nodes.length}
+            onclick={share}
+        >
             Share
         </button>
         <button
             title="Steps for building this circuit in game"
+            data-tour="build-guide"
             disabled={!editor.nodes.length}
             onclick={() => guide.start()}
         >
             Build guide
+        </button>
+        <button title="Walkthrough" onclick={() => tour.start()}>
+            <Icon name="help" />
         </button>
         <button title="Settings (Ctrl+,)" onclick={() => (settings.open = true)}>
             <Icon name="settings" />

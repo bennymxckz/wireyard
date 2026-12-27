@@ -12,6 +12,8 @@
     import SettingsDialog from './lib/SettingsDialog.svelte';
     import StatusBar from './lib/StatusBar.svelte';
     import Toolbar from './lib/Toolbar.svelte';
+    import TourOffer from './lib/TourOffer.svelte';
+    import TourSteps from './lib/TourSteps.svelte';
     import Warnings from './lib/Warnings.svelte';
     import { loadCatalog } from './lib/catalog';
     import { openLink, watchWindow } from './lib/document.svelte';
@@ -20,6 +22,7 @@
     import { phone } from './lib/screen.svelte';
     import { settings } from './lib/settings.svelte';
     import { sim } from './lib/sim.svelte';
+    import { tour } from './lib/tour.svelte';
     import { updates } from './lib/updates.svelte';
 
     let error = $state<string>();
@@ -34,7 +37,8 @@
     onMount(async () => {
         try {
             editor.catalog = await loadCatalog();
-            if (!desktop) openLink();
+            const linked = !desktop && openLink();
+            if (!linked && !settings.tourOffered) await tour.offer();
         } catch (e) {
             error = String(e);
         }
@@ -91,6 +95,7 @@
             <PartsPanel parts={editor.catalog?.parts ?? []} {error} />
         {/if}
         <Canvas />
+        {#if tour.step}<TourSteps step={tour.step} />{/if}
         {#if !phone.current}
             <div class="side">
                 <Inspector />
@@ -103,25 +108,28 @@
     <Gallery />
     <BuildGuide />
     <SettingsDialog />
+    <TourOffer />
 </SvelteFlowProvider>
 
 <style>
     .app {
         height: 100%;
         display: grid;
-        grid-template-rows: 48px 1fr 30px;
+        grid-template-rows: 48px 1fr auto 30px;
         grid-template-columns: 248px 1fr 288px;
         grid-template-areas:
             'top top top'
             'parts canvas side'
+            'parts tour side'
             'status status status';
     }
     .app.phone {
-        grid-template-rows: 48px 1fr 72px;
+        grid-template-rows: 48px 1fr auto 72px;
         grid-template-columns: 1fr;
         grid-template-areas:
             'top'
             'canvas'
+            'tour'
             'status';
     }
     .side {

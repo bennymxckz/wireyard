@@ -31,7 +31,7 @@
     }
 </script>
 
-<section>
+<section data-tour="warnings">
     <h4>Warnings <span>{warnings.length}</span></h4>
     {#if warnings.length}
         <ul>

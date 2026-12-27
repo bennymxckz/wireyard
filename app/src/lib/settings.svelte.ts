@@ -39,19 +39,34 @@ interface Stored {
     theme: Theme;
     nodeStyle: NodeStyle;
     checkUpdates: boolean;
+    /** Whether the walkthrough has been offered. */
+    tourOffered: boolean;
 }
 
 const KEY = 'wireyard.settings';
-const defaults: Stored = { theme: 'system', nodeStyle: 'badge', checkUpdates: true };
+const defaults: Stored = {
+    theme: 'system',
+    nodeStyle: 'badge',
+    checkUpdates: true,
+    tourOffered: false,
+};
 
 function load(): Stored {
     try {
-        const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+        const saved = localStorage.getItem(KEY);
+        if (!saved) return defaults;
+        const stored = JSON.parse(saved);
         const theme = themes.some((t) => t.id === stored.theme) ? stored.theme : defaults.theme;
         const nodeStyle = nodeStyles.some((s) => s.id === stored.nodeStyle)
             ? stored.nodeStyle
             : defaults.nodeStyle;
-        return { theme, nodeStyle, checkUpdates: stored.checkUpdates !== false };
+        return {
+            theme,
+            nodeStyle,
+            checkUpdates: stored.checkUpdates !== false,
+            // Settings from before there was a walkthrough belong to someone who knows their way.
+            tourOffered: stored.tourOffered !== false,
+        };
     } catch {
         return defaults;
     }
@@ -93,6 +108,15 @@ class Settings {
 
     set checkUpdates(check: boolean) {
         this.#stored.checkUpdates = check;
+        this.#save();
+    }
+
+    get tourOffered() {
+        return this.#stored.tourOffered;
+    }
+
+    set tourOffered(offered: boolean) {
+        this.#stored.tourOffered = offered;
         this.#save();
     }
 

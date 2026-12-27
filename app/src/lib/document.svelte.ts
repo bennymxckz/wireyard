@@ -43,13 +43,15 @@ class CircuitDocument {
         this.markSaved();
     }
 
-    async newCircuit() {
-        if (!(await this.discardChanges())) return;
+    /** Returns whether the user went ahead. */
+    async newCircuit(): Promise<boolean> {
+        if (!(await this.discardChanges())) return false;
         editor.clear();
         this.path = null;
         this.name = null;
         this.markSaved();
         showInAddress();
+        return true;
     }
 
     async open() {
@@ -148,10 +150,11 @@ function showInAddress(code?: string) {
     history.replaceState(null, '', code ? `#c=${code}` : location.pathname);
 }
 
-/** Opens the circuit in the page's address. */
-export function openLink() {
+/** Opens the circuit in the page's address. Returns whether there is one. */
+export function openLink(): boolean {
     const code = findCode(location.hash);
     if (code) circuitDocument.openShared(code);
+    return !!code;
 }
 
 /** Keeps the window's title and theme current, and asks before closing with unsaved changes. */

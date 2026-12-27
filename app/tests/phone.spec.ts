@@ -40,3 +40,19 @@ test('opens an example', async ({ page }) => {
     await expect(page.getByRole('heading', { name: 'Night lights' })).toBeVisible();
     await expect(page.locator('.svelte-flow__node')).toHaveCount(7);
 });
+
+test.describe('on a first visit', () => {
+    test.use({ firstVisit: true });
+
+    test('shows how a circuit works', async ({ page }) => {
+        await page.goto('/');
+        await page.getByRole('button', { name: 'Start the walkthrough' }).tap();
+        await expect(page.locator('main .svelte-flow__node')).toHaveCount(5);
+        for (const title of ['Follow the power', 'Look around', 'Build it in game']) {
+            await expect(page.getByRole('heading', { name: title })).toBeInViewport();
+            await page.getByRole('button', { name: 'Next' }).tap();
+        }
+        await page.getByRole('button', { name: 'Finish' }).tap();
+        await expect(page.getByRole('heading', { name: 'Turret and light' })).toBeVisible();
+    });
+});

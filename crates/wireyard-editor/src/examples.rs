@@ -6,7 +6,12 @@ use wireyard_core::CircuitFile;
 use crate::{CircuitData, Document, GuideStep, Open, Snapshot, guide, settle};
 
 /// Each example's file, and what the circuit does.
-const EXAMPLES: [(&str, &str); 6] = [
+const EXAMPLES: [(&str, &str); 7] = [
+    (
+        include_str!("../circuits/turret-and-light.wyc"),
+        "A solar panel charges a battery, which runs a light and an auto turret. The branch \
+         gives the light just what it needs.",
+    ),
     (
         include_str!("../circuits/turret-backup.wyc"),
         "Two auto turrets that keep running from a battery when it gets dark. The siren light \
@@ -134,6 +139,20 @@ mod tests {
             let spotted = run("Turret backup", Some((turret, "target", 1)));
             assert!(on(&spotted, "siren_light"));
         }
+    }
+
+    /// The walkthrough in the app says what happens for each of these.
+    #[test]
+    fn turret_and_light_do_what_the_walkthrough_says() {
+        let dark = run("Turret and light", Some(("solar_panel", "output", 0)));
+        assert!(on(&dark, "ceiling_light") && on(&dark, "auto_turret"));
+
+        let starved = run("Turret and light", Some(("branch", "amount", 10)));
+        assert!(on(&starved, "ceiling_light") && !on(&starved, "auto_turret"));
+        assert_eq!(
+            starved.sim.input(&"auto_turret.in".parse().unwrap()),
+            Some(5)
+        );
     }
 
     #[test]

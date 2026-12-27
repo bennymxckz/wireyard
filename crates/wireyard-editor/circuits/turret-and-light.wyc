@@ -1,0 +1,24 @@
+format = 1
+rules = "vanilla-2026-12"
+name = "Turret and light"
+wires = [
+    "solar_panel.out -> small_battery.in",
+    "small_battery.out -> branch.in",
+    "branch.branch -> ceiling_light.in",
+    "branch.out -> auto_turret.in",
+]
+checks = ["auto_turret on"]
+
+[parts]
+auto_turret = { type = "auto_turret" }
+branch = { type = "branch", amount = 2 }
+ceiling_light = { type = "ceiling_light" }
+small_battery = { type = "small_battery", charge = 200 }
+solar_panel = { type = "solar_panel" }
+
+[layout]
+auto_turret = [804, -48]
+branch = [536, 60]
+ceiling_light = [804, 216]
+small_battery = [268, 60]
+solar_panel = [0, 77]

@@ -92,6 +92,7 @@
                             class="item"
                             title="Drag onto the canvas, or click to add"
                             role="button"
+                            data-tour="part-{part.kind}"
                             tabindex="-1"
                             onpointerdown={(e) => onpointerdown(e, part)}
                         >
