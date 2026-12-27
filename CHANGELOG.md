@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.6.0](https://github.com/bennymxckz/wireyard/compare/v0.5.0...v0.6.0) (2026-12-27)
+
+
+### Features
+
+* **app:** add example circuits ([#156](https://github.com/bennymxckz/wireyard/issues/156)) ([b33ca7d](https://github.com/bennymxckz/wireyard/commit/b33ca7d2a5527701381f6b63a9a34d7af3080641))
+* **app:** make room for parts when their design changes ([#161](https://github.com/bennymxckz/wireyard/issues/161)) ([7c7681b](https://github.com/bennymxckz/wireyard/commit/7c7681b4e4a62acfe3bf8626e425e7738aa478b7))
+* **app:** run examples live on their page ([#158](https://github.com/bennymxckz/wireyard/issues/158)) ([c8866f9](https://github.com/bennymxckz/wireyard/commit/c8866f96eeb124412ba7ff9a1890cea3af42405b))
+* **core:** make room for parts that change size ([#160](https://github.com/bennymxckz/wireyard/issues/160)) ([fedc893](https://github.com/bennymxckz/wireyard/commit/fedc893842d788ff7f40c40e4a5f3a1eb339facb))
+* **mcp:** keep the user's layout when arranging ([#162](https://github.com/bennymxckz/wireyard/issues/162)) ([358df1a](https://github.com/bennymxckz/wireyard/commit/358df1a67f7a6fc7bea652a835d5c41ef956591a))
+
+
+### Bug fixes
+
+* **app:** line up wires in every part design when arranging ([#159](https://github.com/bennymxckz/wireyard/issues/159)) ([e58e7cb](https://github.com/bennymxckz/wireyard/commit/e58e7cb044674ac36e6b2723e1588888bb586c07))
+* **app:** show port names in part notes without backticks ([#155](https://github.com/bennymxckz/wireyard/issues/155)) ([1dd2d63](https://github.com/bennymxckz/wireyard/commit/1dd2d6311d93298e35fec759c0f49702d4dea46a))
+* **app:** start a circuit from scratch when it's opened ([#157](https://github.com/bennymxckz/wireyard/issues/157)) ([8686757](https://github.com/bennymxckz/wireyard/commit/86867570beeaf5348f10e730f9123d22c3dbc1cc))
+* **app:** stop animating circuits that are zoomed far out ([#154](https://github.com/bennymxckz/wireyard/issues/154)) ([ca496ac](https://github.com/bennymxckz/wireyard/commit/ca496ac572d2e65fd2ac598e12a8ef8d9971e50a))
+* **core:** open circuits with ports that were removed ([#151](https://github.com/bennymxckz/wireyard/issues/151)) ([6850014](https://github.com/bennymxckz/wireyard/commit/6850014a89126f8326c4cf66082b206cbdcef0c6))
+
 ## [0.5.0](https://github.com/bennymxckz/wireyard/compare/v0.4.1...v0.5.0) (2026-12-22)
 
 
