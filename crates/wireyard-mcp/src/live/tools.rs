@@ -204,7 +204,7 @@ impl Tools {
     }
 
     #[tool(
-        description = "Lay out every part again, moving ones the user placed. Only do this when asked, or for a circuit you built from nothing."
+        description = "Tidy the layout. A circuit you built from nothing is laid out again. If the user opened it or placed any parts, they keep their layout, and parts only move to stop them overlapping."
     )]
     fn arrange(&self) -> String {
         (self.notify)(Event::Arrange);

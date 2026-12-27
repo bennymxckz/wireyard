@@ -34,7 +34,7 @@ other programs and web pages out.
 | `get_state` | Reads the power on every port, battery charge, warnings and checks. |
 | `press`, `flip` | Uses a button, switch or sensor by hand. |
 | `run` | Runs up to 600 seconds of game time and reports every change. |
-| `arrange` | Lays out the whole circuit again. |
+| `arrange` | Lays out the whole circuit again. If you opened the circuit or placed any of its parts, it keeps your layout and only moves parts that overlap. |
 
 ## Text and files
 

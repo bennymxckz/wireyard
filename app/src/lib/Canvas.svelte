@@ -130,9 +130,7 @@
             sizes: room.sizes(),
             all,
         });
-        // More may have been added in the meantime.
-        editor.unplaced = new Set([...editor.unplaced].filter((id) => !(id in arranged)));
-        editor.moveParts(arranged, all, label);
+        editor.arrange(arranged, all, label);
         requestAnimationFrame(() => fitView({ duration: 300 }));
     }
 
@@ -143,7 +141,7 @@
         const label = editor.rearrange;
         if (label) {
             editor.rearrange = undefined;
-            untrack(() => arrange(true, label));
+            untrack(() => arrangeForUser(label));
         } else if (editor.opened) {
             untrack(showOpened);
         } else if (editor.unplaced.size) {
@@ -151,6 +149,13 @@
         }
         editor.opened = false;
     });
+
+    /** Arranges the circuit when it wasn't the user who asked, so a layout they made is kept. */
+    async function arrangeForUser(label: string) {
+        if (!editor.handmade) return arrange(true, label);
+        if (editor.unplaced.size) await arrange(false);
+        madeRoom = await room.make();
+    }
 
     /** Shows all of a circuit that was just opened, with its parts clear of each other. */
     async function showOpened() {
