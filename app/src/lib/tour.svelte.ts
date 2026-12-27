@@ -8,12 +8,14 @@ import { sim } from './sim.svelte';
 export interface Step {
     title: string;
     text: () => string;
-    /** CSS selectors for what to outline. The first is what the step is about. */
+    /** CSS selectors for what to light up. The first is what the step is about. */
     marks?: () => string[];
-    /** Whether to draw a line from the first mark to the second. */
+    /** Whether to draw an arrow from the first mark to the second. */
     joined?: boolean;
     /** A CSS selector for what else to keep in the light. */
     lit?: () => string;
+    /** Whether `lit` is only half in the light, behind the marks. */
+    faint?: boolean;
     /** Whether something is dragged onto the canvas. */
     drops?: boolean;
     /** Whether the walkthrough's own circuit is opened for this step. */
@@ -65,6 +67,8 @@ function setting(kind: string, name: string, value: number, select: string, chan
     return {
         text: () => (selected() ? change : select),
         marks: () => [selected() ? anchor(`setting-${name}`) : partMark(kind)],
+        lit: () => ALL_PARTS,
+        faint: true,
         done: () => param(kind, name) === value,
         help: (add: (kind: string) => string) => {
             const id = find(kind)?.id ?? add(kind);
@@ -117,6 +121,7 @@ const steps: Step[] = [
         text: () => 'Nothing here stores power. Next is a circuit with a battery.',
         marks: () => [partMark('ceiling_light')],
         lit: () => ALL_PARTS,
+        faint: true,
     },
     {
         title: 'Make it night again',
@@ -135,6 +140,7 @@ const steps: Step[] = [
             'The battery has taken over. The branch sends 2 rW to the light and the rest to the turret.',
         marks: () => [partMark('branch')],
         lit: () => ALL_PARTS,
+        faint: true,
     },
     {
         title: 'Now break it',

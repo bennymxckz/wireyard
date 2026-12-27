@@ -19,7 +19,7 @@
     const PAUSE = 700;
     /** Kept free at the edges of the window. */
     const EDGE = 8;
-    /** From an outline to the tooltip. */
+    /** From what's pointed out to the tooltip. */
     const GAP = 20;
 
     const flow = useSvelteFlow();
@@ -35,6 +35,14 @@
     let last = $derived(tour.index + 1 === tour.steps.length);
     /** The ends of the wire to draw. */
     let wire = $derived(step.joined && !done && marks.length === 2 ? marks : undefined);
+    let arrow = $derived.by(() => {
+        if (!wire) return;
+        const [from, to] = wire.map((b) => [(b.left + b.right) / 2, (b.top + b.bottom) / 2]);
+        const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+        // Ends just short of the port.
+        const part = 1 - 10 / Math.max(10, Math.hypot(dx, dy));
+        return { x1: from[0], y1: from[1], x2: from[0] + dx * part, y2: from[1] + dy * part };
+    });
 
     $effect(() => {
         if (tour.left) tour.stop();
@@ -154,21 +162,30 @@
 <svg aria-hidden="true">
     <mask id="tour-light">
         <rect width="100%" height="100%" fill="#fff" />
-        {#if lit}{@render hole(lit, whole ? 0 : 12)}{/if}
+        <g opacity={step.faint ? 0.3 : 1}>
+            {#if lit}{@render hole(lit, whole ? 0 : 12)}{/if}
+        </g>
         {#each marks as mark, i (i)}{@render hole(mark, 6)}{/each}
     </mask>
+    <marker
+        id="tour-arrow"
+        viewBox="-8 -6 9 12"
+        markerWidth="9"
+        markerHeight="12"
+        markerUnits="userSpaceOnUse"
+        orient="auto"
+    >
+        <path d="M-6 -5 0 0-6 5" />
+    </marker>
     <rect class="dim" width="100%" height="100%" mask="url(#tour-light)" />
-    {#if wire}
-        <line
-            x1={(wire[0].left + wire[0].right) / 2}
-            y1={(wire[0].top + wire[0].bottom) / 2}
-            x2={(wire[1].left + wire[1].right) / 2}
-            y2={(wire[1].top + wire[1].bottom) / 2}
-        />
-    {/if}
-    <g class="marks">
+    <g class="light">
+        {#if lit && !whole && !step.faint}{@render hole(lit, 12)}{/if}
         {#each marks as mark, i (i)}{@render hole(mark, 6)}{/each}
     </g>
+    {#if arrow}
+        <circle cx={arrow.x1} cy={arrow.y1} r="8" />
+        <line {...arrow} marker-end="url(#tour-arrow)" />
+    {/if}
 </svg>
 
 {#key step}
@@ -218,15 +235,22 @@
         fill: #000;
         opacity: 0.65;
     }
-    .marks {
+    /* Dimming hardly shows on a dark background, so what's lit gets brighter too. */
+    .light {
+        fill: #fff;
+        opacity: 0.07;
+    }
+    circle,
+    line,
+    path {
         fill: none;
-        stroke: var(--generated);
-        stroke-width: 2.5;
+        stroke: var(--text);
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
     }
     line {
-        stroke: var(--generated);
-        stroke-width: 2.5;
-        stroke-dasharray: 6 6;
+        stroke-dasharray: 4 6;
     }
     /* Parts can be dropped and wires dragged through it. */
     section {
@@ -235,9 +259,9 @@
         width: min(320px, 100vw - 12px);
         padding: 16px 16px 12px;
         border-radius: 12px;
-        background: var(--accent);
+        background: color-mix(in srgb, var(--generated) 16%, var(--panel));
         box-shadow: 0 16px 48px #0009;
-        color: var(--accent-text);
+        color: color-mix(in srgb, var(--text) 82%, var(--generated));
         pointer-events: none;
         animation: open 200ms var(--ease);
     }
@@ -285,6 +309,7 @@
         font-size: 16px;
         font-weight: 500;
         line-height: 24px;
+        color: var(--generated);
     }
     p {
         margin-top: 4px;
@@ -320,18 +345,18 @@
         transition: background-color 120ms var(--ease);
     }
     button:hover {
-        background: color-mix(in srgb, var(--accent-text) 10%, transparent);
+        background: color-mix(in srgb, var(--generated) 16%, transparent);
     }
     button:focus-visible {
-        outline-color: var(--accent-text);
+        outline-color: var(--generated);
     }
     .next {
         padding: 0 20px;
-        background: var(--accent-text);
-        color: var(--accent);
+        background: var(--generated);
+        color: var(--app);
     }
     .next:hover {
-        background: color-mix(in srgb, var(--accent-text) 85%, var(--accent));
+        background: color-mix(in srgb, var(--generated) 88%, var(--text));
     }
     @media (max-width: 720px), (max-height: 480px) {
         footer,
