@@ -12,6 +12,7 @@
     import PowerEdge from './PowerEdge.svelte';
     import { editor as main, Editor } from './editor.svelte';
     import type { Example } from './examples.svelte';
+    import { Labels } from './labels.svelte';
     import { Power } from './power.svelte';
     import { Room } from './room';
     import { setRunning } from './running';
@@ -26,7 +27,14 @@
 
     const editor = new Editor();
     const sim = new Sim(true);
-    setRunning({ editor, sim, power: new Power(editor, sim), traces: new Traces(editor) });
+    const labels = new Labels(editor);
+    setRunning({
+        editor,
+        sim,
+        power: new Power(editor, sim),
+        traces: new Traces(editor),
+        labels,
+    });
 
     untrack(() => {
         editor.catalog = main.catalog;
@@ -74,6 +82,8 @@
     nodesDraggable={false}
     nodesConnectable={false}
     elementsSelectable={false}
+    onedgepointerenter={({ edge }) => (labels.hovered = edge.id)}
+    onedgepointerleave={() => (labels.hovered = undefined)}
     forceColorMode={settings.colours}
 >
     <Background variant={BackgroundVariant.Dots} gap={24} size={1.5} />

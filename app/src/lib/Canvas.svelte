@@ -20,6 +20,7 @@
     import RoomNotice from './RoomNotice.svelte';
     import { circuitDocument } from './document.svelte';
     import { editor, MADE_ROOM } from './editor.svelte';
+    import { Labels } from './labels.svelte';
     import { power } from './power.svelte';
     import { Room, type Points, type Sizes } from './room';
     import { setRunning } from './running';
@@ -28,7 +29,8 @@
     import { sim } from './sim.svelte';
     import { traces } from './traces.svelte';
 
-    setRunning({ editor, sim, power, traces });
+    const labels = new Labels(editor);
+    setRunning({ editor, sim, power, traces, labels });
 
     const nodeTypes: NodeTypes = { part: PartNode };
     const edgeTypes: EdgeTypes = { power: PowerEdge };
@@ -207,6 +209,8 @@
         snapGrid={[12, 12]}
         forceColorMode={settings.colours}
         onnodedragstop={() => editor.checkpoint()}
+        onedgepointerenter={({ edge }) => (labels.hovered = edge.id)}
+        onedgepointerleave={() => (labels.hovered = undefined)}
         onnodecontextmenu={({ event, node }) => {
             const selected = editor.nodes.filter((n) => n.selected);
             open(event, [deletePartsItem(node.selected ? selected : [node])]);

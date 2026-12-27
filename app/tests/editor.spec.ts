@@ -69,6 +69,29 @@ function levelWires(page: Page) {
         );
 }
 
+/** The readings that cover a wire other than their own. */
+function covering(page: Page) {
+    return page.locator('main .reading').evaluateAll((readings) => {
+        const wires = [
+            ...document.querySelectorAll<SVGPathElement>('main path.svelte-flow__edge-path'),
+        ].map((wire) => {
+            const screen = wire.getScreenCTM()!;
+            return Array.from({ length: Math.ceil(wire.getTotalLength()) }, (_, i) =>
+                wire.getPointAtLength(i).matrixTransform(screen),
+            );
+        });
+        return readings.filter((reading) => {
+            const box = reading.getBoundingClientRect();
+            const under = wires.filter((points) =>
+                points.some(
+                    ({ x, y }) => x > box.left && x < box.right && y > box.top && y < box.bottom,
+                ),
+            );
+            return under.length > 1;
+        }).length;
+    });
+}
+
 test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('Test Generator')).toBeVisible();
@@ -204,6 +227,31 @@ test('makes room when a circuit opens with parts overlapping', async ({ page }) 
     await expect(page.getByText('Moved parts to make room')).toBeVisible();
     expect(await overlaps(page)).toBe(0);
     await expect(page).toHaveTitle('battery-bank - Wireyard');
+});
+
+for (const design of ['Badge', 'Card', 'Tile', 'Backdrop']) {
+    test(`keeps readings off other wires in ${design}`, async ({ page }) => {
+        await open(page, bank);
+        await expect(page.getByText('10 parts')).toBeVisible();
+        await choose(page, design);
+        await expect(page.locator('main .reading')).toHaveCount(10);
+        await expect.poll(() => covering(page)).toBe(0);
+    });
+}
+
+test('shows a reading without room when its wire is hovered', async ({ page }) => {
+    await choose(page, 'Tile');
+    await open(page, bank);
+    await expect(page.getByText('10 parts')).toBeVisible();
+    const readings = page.locator('main .reading');
+    await expect(readings).toHaveCount(7);
+
+    const wire = page.locator('main .svelte-flow__edge[data-id^="root_combiner.out"] path').first();
+    const { x, y } = await middle(wire);
+    await page.mouse.move(x, y);
+    await expect(readings).toHaveCount(8);
+    await page.mouse.move(5, 5);
+    await expect(readings).toHaveCount(7);
 });
 
 test('keeps the settings after a reload', async ({ page }) => {
