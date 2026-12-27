@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
+      release_id: ${{ steps.release.outputs.id }}
     steps:
       # A GitHub App token instead of GITHUB_TOKEN, because pull requests opened
       # with GITHUB_TOKEN don't trigger CI and could never pass the required checks.
@@ -91,13 +91,14 @@ jobs:
           cache-dependency-path: app/package-lock.json
       - run: npm ci
         working-directory: app
-      # With no tag, as on a manual run, this only builds and keeps the bundles
-      # as workflow artifacts.
+      # With no release, as on a manual run, this only builds and keeps the
+      # bundles as workflow artifacts. Given a tag name instead of an id, the
+      # action would clear the release notes.
       - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # action-v1.0.1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: app
-          tagName: ${{ needs.release-please.outputs.tag_name }}
+          releaseId: ${{ needs.release-please.outputs.release_id }}
           args: ${{ matrix.args }}
           uploadWorkflowArtifacts: ${{ github.event_name == 'workflow_dispatch' }}
