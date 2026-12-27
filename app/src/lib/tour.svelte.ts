@@ -3,27 +3,25 @@ import { editor } from './editor.svelte';
 import { examples } from './examples.svelte';
 import { phone } from './screen.svelte';
 import { settings } from './settings.svelte';
-
-interface Task {
-    done: () => boolean;
-    /** Does it for the user. `add` puts a new part on the canvas and returns its id. */
-    help: (add: (kind: string) => string) => void;
-    /** Shown once it's done. */
-    result: string;
-    /** CSS selectors for what to point out once it's done. */
-    marks?: () => string[];
-}
+import { sim } from './sim.svelte';
 
 export interface Step {
     title: string;
-    text: string;
-    task?: Task;
-    /** Whether the walkthrough's own circuit is opened for this step. */
-    opens?: boolean;
-    /** CSS selectors for what to point out. */
+    text: () => string;
+    /** CSS selectors for what to outline. The first is what the step is about. */
     marks?: () => string[];
     /** Whether to draw a line from the first mark to the second. */
     joined?: boolean;
+    /** A CSS selector for what else to keep in the light. */
+    lit?: () => string;
+    /** Whether something is dragged onto the canvas. */
+    drops?: boolean;
+    /** Whether the walkthrough's own circuit is opened for this step. */
+    opens?: boolean;
+    /** Whether the user has done what was asked. Steps without this only explain something. */
+    done?: () => boolean;
+    /** Does it for the user. `add` puts a new part on the canvas and returns its id. */
+    help?: (add: (kind: string) => string) => void;
 }
 
 /** The example that the later steps are about. */
@@ -49,161 +47,156 @@ function portMark(kind: string, port: string): string {
     return `${partMark(kind)} [data-handleid="${port}"]`;
 }
 
-/** The part, or once it's selected, the setting. */
-function settingMark(kind: string, name: string): string[] {
-    return [editor.selected?.data.kind === kind ? anchor(`setting-${name}`) : partMark(kind)];
-}
+const ALL_PARTS = 'main .svelte-flow__node';
 
-function addTask(kind: string, result: string): Task {
-    return { done: () => !!find(kind), help: (add) => add(kind), result };
-}
-
-function setTask(
-    kind: string,
-    name: string,
-    value: number,
-    done: (value: number) => boolean,
-    result: string,
-): Task {
+/** A step that adds a part from the list. */
+function adding(kind: string): Partial<Step> {
     return {
-        done: () => done(param(kind, name) ?? NaN),
-        help: (add) => {
+        marks: () => [anchor(`part-${kind}`)],
+        drops: true,
+        done: () => !!find(kind),
+        help: (add) => add(kind),
+    };
+}
+
+/** A step that selects a part, then changes one of its settings. */
+function setting(kind: string, name: string, value: number, select: string, change: string) {
+    const selected = () => editor.selected?.data.kind === kind;
+    return {
+        text: () => (selected() ? change : select),
+        marks: () => [selected() ? anchor(`setting-${name}`) : partMark(kind)],
+        done: () => param(kind, name) === value,
+        help: (add: (kind: string) => string) => {
             const id = find(kind)?.id ?? add(kind);
             editor.select(id);
             editor.setParam(id, name, value);
         },
-        result,
     };
 }
 
 const steps: Step[] = [
     {
         title: 'Add a solar panel',
-        text: 'Every circuit starts with something that makes power. Click Large Solar Panel in the list, or drag it onto the canvas.',
-        marks: () => [anchor('part-solar_panel')],
-        task: addTask(
-            'solar_panel',
-            'In full sun it gives 20 rW, the unit Rust measures power in.',
-        ),
+        text: () => 'Drag it onto the canvas, or click it. In full sun it makes 20 rW of power.',
+        ...adding('solar_panel'),
     },
     {
         title: 'Add a light',
-        text: 'Now something to power. Add a Ceiling Light the same way.',
-        marks: () => [anchor('part-ceiling_light')],
-        task: addTask('ceiling_light', 'It needs 2 rW to turn on, and nothing reaches it yet.'),
+        text: () => 'Drag it in next to the panel, or click it. It needs 2 rW to turn on.',
+        ...adding('ceiling_light'),
     },
     {
         title: 'Connect them',
-        text: 'Drag from the dot next to “out” on the panel to the dot next to “in” on the light.',
+        text: () => 'Drag from the panel’s “out” dot to the light’s “in” dot.',
         marks: () => [portMark('solar_panel', 'out'), portMark('ceiling_light', 'in')],
         joined: true,
-        task: {
-            done: () =>
-                editor.edges.some(
-                    ({ source, target }) =>
-                        source === find('solar_panel')?.id && target === find('ceiling_light')?.id,
-                ),
-            help: (add) => {
-                const panel = find('solar_panel')?.id ?? add('solar_panel');
-                const light = find('ceiling_light')?.id ?? add('ceiling_light');
-                editor.apply([{ do: 'connect', from: `${panel}.out`, to: `${light}.in` }]);
-            },
-            result: 'The light is on. The number on the wire is the power going through it.',
-        },
-    },
-    {
-        title: 'Turn off the sun',
-        text: 'Click the panel, then set “output” to 0 on the right. That’s what it gives at night.',
-        marks: () => settingMark('solar_panel', 'output'),
-        task: setTask(
-            'solar_panel',
-            'output',
-            0,
-            (output) => output === 0,
-            'The light goes out. To keep it on at night, you need to store power.',
-        ),
-    },
-    {
-        title: 'Store power in a battery',
-        text: 'Here the panel charges a battery, and the battery runs everything after it. Set the panel’s output to 0 again.',
-        opens: true,
-        marks: () => settingMark('solar_panel', 'output'),
-        task: setTask(
-            'solar_panel',
-            'output',
-            0,
-            (output) => output === 0,
-            'This time everything stays on, until the battery is empty.',
-        ),
-    },
-    {
-        title: 'Share it out with a branch',
-        text: 'The battery gives 15 rW. The branch sends 2 rW to the light and the other 13 to the turret, which needs at least 10.',
-        marks: () => [partMark('branch')],
-    },
-    {
-        title: 'Break it',
-        text: 'Click the branch and set “amount” to 10, so the light takes far more than it needs.',
-        marks: () => settingMark('branch', 'amount'),
-        task: {
-            ...setTask(
-                'branch',
-                'amount',
-                10,
-                (amount) => amount > 5,
-                'The turret turns off. The check “auto_turret on” fails, and the warning says why.',
+        lit: () => `${partMark('solar_panel')}, ${partMark('ceiling_light')}`,
+        done: () =>
+            editor.edges.some(
+                ({ source, target }) =>
+                    source === find('solar_panel')?.id && target === find('ceiling_light')?.id,
             ),
-            marks: () => [anchor('checks'), anchor('warnings')],
+        help: (add) => {
+            const panel = find('solar_panel')?.id ?? add('solar_panel');
+            const light = find('ceiling_light')?.id ?? add('ceiling_light');
+            editor.apply([{ do: 'connect', from: `${panel}.out`, to: `${light}.in` }]);
         },
     },
     {
-        title: 'Undo it',
-        text: 'Undo takes back one change at a time. Click it until the branch is back to 2.',
-        marks: () => [anchor('undo')],
-        task: {
-            done: () => param('branch', 'amount') === 2,
-            help: (add) => {
-                const id = find('branch')?.id ?? add('branch');
-                editor.setParam(id, 'amount', 2);
-            },
-            result: 'The turret starts up again after 2 seconds, like it does in game.',
-        },
+        title: 'The light is on. Now make it night',
+        ...setting(
+            'solar_panel',
+            'output',
+            0,
+            'Click the panel to see its settings.',
+            'Set “output” to 0, which is what it makes without sun.',
+        ),
     },
     {
-        title: 'Control time',
-        text: 'Time runs as fast as it does in game. Pause it, go one tick at a time, or speed it up to watch the battery run down.',
-        marks: () => [anchor('time')],
+        title: 'The light went out',
+        text: () => 'Nothing here stores power. Next is a circuit with a battery.',
+        marks: () => [partMark('ceiling_light')],
+        lit: () => ALL_PARTS,
+    },
+    {
+        title: 'Make it night again',
+        opens: true,
+        ...setting(
+            'solar_panel',
+            'output',
+            0,
+            'The panel charges the battery, and the battery runs the rest. Click the panel.',
+            'Set “output” to 0 again.',
+        ),
+    },
+    {
+        title: 'Everything stays on',
+        text: () =>
+            'The battery has taken over. The branch sends 2 rW to the light and the rest to the turret.',
+        marks: () => [partMark('branch')],
+        lit: () => ALL_PARTS,
+    },
+    {
+        title: 'Now break it',
+        ...setting(
+            'branch',
+            'amount',
+            10,
+            'Click the branch.',
+            'Set “amount” to 10, so the light takes more than it needs.',
+        ),
+    },
+    {
+        title: 'The turret turned off',
+        text: () =>
+            'It needs 10 rW and gets 5. Warnings shows you problems like this. Click Undo until the branch is back to 2.',
+        marks: () => [anchor('undo'), anchor('warnings')],
+        lit: () => partMark('auto_turret'),
+        done: () => param('branch', 'amount') === 2,
+        help: (add) => editor.setParam(find('branch')?.id ?? add('branch'), 'amount', 2),
+    },
+    {
+        title: 'Speed up time',
+        text: () => 'Click this to run the battery down faster. You can also pause and step.',
+        marks: () => [anchor('speed')],
+        lit: () => partMark('small_battery'),
+        done: () => sim.speed > 1,
+        help: () => (sim.speed = 2),
     },
     {
         title: 'Build it in game',
-        text: 'The build guide lists what to bring, then goes through what to place, set and connect, one part at a time.',
+        text: () => 'This gives you the steps: what to bring, what to place and what to connect.',
         marks: () => [anchor('build-guide')],
     },
     {
-        title: 'Keep going',
-        text: 'Carry on with this circuit, or open one of the examples. Share copies a link to your circuit for a friend.',
-        marks: () => [anchor('examples'), anchor('share')],
+        title: 'That’s it',
+        text: () => 'Examples has more circuits to open and change. Or carry on with this one.',
+        marks: () => [anchor('examples')],
     },
 ];
 
 const phoneSteps: Step[] = [
     {
         title: 'Follow the power',
-        text: 'The panel charges a battery, which runs a light and a turret. The numbers on the wires are power in rW, the unit Rust uses.',
+        text: () =>
+            'The panel charges a battery, which runs a light and a turret. The numbers are power, in rW.',
         opens: true,
+        lit: () => ALL_PARTS,
     },
     {
         title: 'Look around',
-        text: 'Drag to move and pinch to zoom. Parts such as switches and turrets have a button to try them out.',
+        text: () => 'Drag to move and pinch to zoom. Some parts have a button to try them out.',
+        lit: () => 'main',
     },
     {
         title: 'Build it in game',
-        text: 'The build guide lists what to bring, then goes through what to place, set and connect, one part at a time.',
+        text: () => 'This gives you the steps: what to bring, what to place and what to connect.',
         marks: () => [anchor('build-guide')],
     },
     {
-        title: 'Keep going',
-        text: 'The examples have more circuits to look at. To make your own, open Wireyard on a computer.',
+        title: 'That’s it',
+        text: () =>
+            'Examples has more circuits to look at. To make your own, open Wireyard on a computer.',
         marks: () => [anchor('examples')],
     },
 ];
@@ -258,10 +251,6 @@ class Tour {
             if (!opened) return;
         }
         this.index++;
-    }
-
-    back() {
-        this.index--;
     }
 
     stop() {

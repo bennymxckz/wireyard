@@ -11,23 +11,39 @@
     interface Box {
         left: number;
         top: number;
-        width: number;
-        height: number;
+        right: number;
+        bottom: number;
     }
 
-    /** Keeps the outline of something at the edge of the screen in view. */
-    const EDGE = 6;
+    /** How long a finished step stays, so its result can be seen. */
+    const PAUSE = 700;
+    /** Kept free at the edges of the window. */
+    const EDGE = 8;
+    /** From an outline to the tooltip. */
+    const GAP = 20;
 
     const flow = useSvelteFlow();
 
-    let done = $derived(!step.task || step.task.done());
-    let marks = $derived(done && step.task ? step.task.marks : step.marks);
-    let boxes = $state.raw<Box[]>([]);
+    let done = $derived(!!step.done?.());
+    let marks = $state.raw<Box[]>([]);
+    let lit = $state.raw<Box>();
+    let pressed = $state(false);
+    /** Whether the whole canvas is in the light. */
+    let whole = $derived(pressed ? step.drops : step.lit?.() === 'main');
+    let width = $state(0);
+    let height = $state(0);
+    let last = $derived(tour.index + 1 === tour.steps.length);
     /** The ends of the wire to draw. */
-    let wire = $derived(step.joined && !done && boxes.length === 2 ? boxes : undefined);
+    let wire = $derived(step.joined && !done && marks.length === 2 ? marks : undefined);
 
     $effect(() => {
         if (tour.left) tour.stop();
+    });
+
+    $effect(() => {
+        if (!done) return;
+        const timer = setTimeout(() => tour.next(), PAUSE);
+        return () => clearTimeout(timer);
     });
 
     // The part to add may be further down the list.
@@ -38,216 +54,289 @@
         }
     });
 
-    // What's marked moves with the canvas and the lists, so follow it.
+    // What's pointed out moves with the canvas and the lists, so follow it.
     $effect(() => {
-        const selectors = marks?.() ?? [];
+        const marked = step.marks?.() ?? [];
+        const shown = whole ? 'main' : step.lit?.();
         let frame = 0;
         const follow = () => {
-            const next = selectors.flatMap(locate);
-            if (JSON.stringify(next) !== JSON.stringify(boxes)) boxes = next;
+            const boxes = marked.flatMap((selector) => around(selector) ?? []);
+            if (JSON.stringify(boxes) !== JSON.stringify(marks)) marks = boxes;
+            const box = shown && around(shown);
+            if (JSON.stringify(box) !== JSON.stringify(lit)) lit = box || undefined;
             frame = requestAnimationFrame(follow);
         };
         follow();
         return () => cancelAnimationFrame(frame);
     });
 
-    /** Where an element is on the screen, if it's in view. */
-    function locate(selector: string): Box[] {
-        const element = document.querySelector(selector);
-        const view = element?.closest('main, aside, header, footer, .side');
-        if (!element || !view) return [];
-        const box = element.getBoundingClientRect();
-        const bounds = view.getBoundingClientRect();
-        const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
-        if (x < bounds.left || x > bounds.right || y < bounds.top || y > bounds.bottom) return [];
-        const left = Math.max(box.left, EDGE);
-        const top = Math.max(box.top, EDGE);
-        const width = Math.min(box.right, innerWidth - EDGE) - left;
-        const height = Math.min(box.bottom, innerHeight - EDGE) - top;
-        return [{ left, top, width, height }];
+    /** The box around everything that matches and is in view. */
+    function around(selector: string): Box | undefined {
+        const boxes = [...document.querySelectorAll(selector)].flatMap((element) => {
+            const box = element.getBoundingClientRect();
+            const view = element.closest('main, aside, header, footer, .side');
+            const bounds = view?.getBoundingClientRect();
+            const [x, y] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+            const inView =
+                bounds &&
+                x > bounds.left &&
+                x < bounds.right &&
+                y > bounds.top &&
+                y < bounds.bottom;
+            return inView ? [box] : [];
+        });
+        if (!boxes.length) return;
+        return {
+            left: Math.max(EDGE, Math.min(...boxes.map((b) => b.left))),
+            top: Math.max(EDGE, Math.min(...boxes.map((b) => b.top))),
+            right: Math.min(innerWidth - EDGE, Math.max(...boxes.map((b) => b.right))),
+            bottom: Math.min(innerHeight - EDGE, Math.max(...boxes.map((b) => b.bottom))),
+        };
     }
 
+    function clamp(value: number, size: number, limit: number) {
+        return Math.max(EDGE, Math.min(value, limit - size - EDGE));
+    }
+
+    /** Where the tooltip goes, and where its arrow points from. */
+    let place = $derived.by(() => {
+        const canvas = document.querySelector('main')!.getBoundingClientRect();
+        const [from, to] = marks;
+        if (!from) {
+            const top = clamp((lit?.bottom ?? canvas.top) + GAP, height, canvas.bottom);
+            // A phone on its side keeps room for it next to the canvas.
+            if (canvas.left > width) return { left: EDGE, top: canvas.top + EDGE };
+            return { left: (innerWidth - width) / 2, top };
+        }
+        const x = wire ? (from.left + to.right) / 2 : (from.left + from.right) / 2;
+        const y = (from.top + from.bottom) / 2;
+        // Beside things in the panels, so the rest of the panel stays in view.
+        if (y > canvas.top && y < canvas.bottom && (x < canvas.left || x > canvas.right)) {
+            const top = clamp(y - height / 2, height, innerHeight);
+            return x < canvas.left
+                ? { side: 'right', left: from.right + GAP, top, arrow: y - top }
+                : { side: 'left', left: from.left - width - GAP, top, arrow: y - top };
+        }
+        const left = clamp(x - width / 2, width, innerWidth);
+        // Clear of everything in the light around it.
+        const within = lit && from.top >= lit.top && from.bottom <= lit.bottom;
+        const bottom = within ? lit!.bottom + GAP / 2 : from.bottom;
+        if (bottom + GAP + height + EDGE < innerHeight) {
+            return { side: 'below', left, top: bottom + GAP, arrow: x - left };
+        }
+        return { side: 'above', left, top: from.top - height - GAP, arrow: x - left };
+    });
+
     function help() {
-        step.task?.help((kind) => {
+        step.help?.((kind) => {
             placeInView(flow, kind);
             return editor.selected!.id;
         });
     }
 </script>
 
-<section aria-label="Walkthrough">
-    <div class="text" aria-live="polite">
-        <h2>
-            {step.title}
-            <span class="count"><b>{tour.index + 1}</b>/{tour.steps.length}</span>
-        </h2>
-        {#if done && step.task}
-            <p class="result"><Icon name="check" /> {step.task.result}</p>
-        {:else}
-            <p>{step.text}</p>
-        {/if}
-    </div>
-    <div class="actions">
-        {#if tour.index + 1 < tour.steps.length}
-            <button class="quiet" onclick={() => tour.stop()}>Skip the rest</button>
-        {/if}
-        {#if tour.index > 0 && !step.opens}
-            <button onclick={() => tour.back()}>Back</button>
-        {/if}
-        {#if done}
-            <button class="next" onclick={() => tour.next()}>
-                {tour.index + 1 < tour.steps.length ? 'Next' : 'Finish'}
-            </button>
-        {:else}
-            <button onclick={help}>Do it for me</button>
-        {/if}
-    </div>
-</section>
+<svelte:window
+    onpointerdowncapture={() => (pressed = true)}
+    onpointerupcapture={() => (pressed = false)}
+    onpointercancelcapture={() => (pressed = false)}
+/>
 
-<div class="marks" aria-hidden="true">
+{#snippet hole({ left, top, right, bottom }: Box, room: number)}
+    <rect
+        x={left - room}
+        y={top - room}
+        width={right - left + room * 2}
+        height={bottom - top + room * 2}
+        rx="10"
+    />
+{/snippet}
+
+<svg aria-hidden="true">
+    <mask id="tour-light">
+        <rect width="100%" height="100%" fill="#fff" />
+        {#if lit}{@render hole(lit, whole ? 0 : 12)}{/if}
+        {#each marks as mark, i (i)}{@render hole(mark, 6)}{/each}
+    </mask>
+    <rect class="dim" width="100%" height="100%" mask="url(#tour-light)" />
     {#if wire}
-        <svg>
-            <line
-                x1={wire[0].left + wire[0].width / 2}
-                y1={wire[0].top + wire[0].height / 2}
-                x2={wire[1].left + wire[1].width / 2}
-                y2={wire[1].top + wire[1].height / 2}
-            />
-        </svg>
+        <line
+            x1={(wire[0].left + wire[0].right) / 2}
+            y1={(wire[0].top + wire[0].bottom) / 2}
+            x2={(wire[1].left + wire[1].right) / 2}
+            y2={(wire[1].top + wire[1].bottom) / 2}
+        />
     {/if}
-    {#each boxes as { left, top, width, height }, i (i)}
-        <div
-            class="mark"
-            style:left="{left}px"
-            style:top="{top}px"
-            style:width="{width}px"
-            style:height="{height}px"
-        ></div>
-    {/each}
-</div>
+    <g class="marks">
+        {#each marks as mark, i (i)}{@render hole(mark, 6)}{/each}
+    </g>
+</svg>
+
+{#key step}
+    <section
+        aria-label="Walkthrough"
+        class={place.side}
+        style:left="{place.left}px"
+        style:top="{place.top}px"
+        style:--arrow="{place.arrow}px"
+        bind:offsetWidth={width}
+        bind:offsetHeight={height}
+    >
+        <div aria-live="polite">
+            <h2>{step.title}</h2>
+            <p>{step.text()}</p>
+        </div>
+        <footer>
+            <span>{tour.index + 1}/{tour.steps.length}</span>
+            {#if done}
+                <span class="done"><Icon name="check" size={20} /></span>
+            {:else}
+                {#if !last}
+                    <button onclick={() => tour.stop()}>Skip all</button>
+                {/if}
+                {#if step.done}
+                    <button onclick={help}>Do it for me</button>
+                {:else}
+                    <button class="next" onclick={() => tour.next()}>
+                        {last ? 'Finish' : 'Next'}
+                    </button>
+                {/if}
+            {/if}
+        </footer>
+    </section>
+{/key}
 
 <style>
-    section {
-        grid-area: tour;
-        display: flex;
-        align-items: center;
-        gap: 24px;
-        min-height: 104px;
-        padding: 16px 20px;
-        background: var(--panel);
-        border-top: 1px solid var(--line);
+    svg {
+        position: fixed;
+        z-index: 5;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
     }
-    .text {
-        flex: 1;
-        min-width: 0;
-        max-width: 640px;
+    .dim {
+        fill: #000;
+        opacity: 0.65;
+    }
+    .marks {
+        fill: none;
+        stroke: var(--generated);
+        stroke-width: 2.5;
+    }
+    line {
+        stroke: var(--generated);
+        stroke-width: 2.5;
+        stroke-dasharray: 6 6;
+    }
+    /* Parts can be dropped and wires dragged through it. */
+    section {
+        position: fixed;
+        z-index: 6;
+        width: min(320px, 100vw - 12px);
+        padding: 16px 16px 12px;
+        border-radius: 12px;
+        background: var(--accent);
+        box-shadow: 0 16px 48px #0009;
+        color: var(--accent-text);
+        pointer-events: none;
+        animation: open 200ms var(--ease);
+    }
+    @keyframes open {
+        from {
+            opacity: 0;
+            scale: 0.97;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        section {
+            animation: none;
+        }
+    }
+    :is(.right, .left, .below, .above)::before {
+        content: '';
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        border-radius: 2px;
+        background: inherit;
+        rotate: 45deg;
+    }
+    .right::before,
+    .left::before {
+        top: clamp(12px, var(--arrow) - 7px, 100% - 26px);
+    }
+    .right::before {
+        left: -6px;
+    }
+    .left::before {
+        right: -6px;
+    }
+    .below::before,
+    .above::before {
+        left: clamp(12px, var(--arrow) - 7px, 100% - 26px);
+    }
+    .below::before {
+        top: -6px;
+    }
+    .above::before {
+        bottom: -6px;
     }
     h2 {
-        display: flex;
-        align-items: baseline;
-        gap: 12px;
         font-size: 16px;
         font-weight: 500;
         line-height: 24px;
-    }
-    .count {
-        font: 12px var(--font-num);
-        color: var(--faint);
-    }
-    .count b {
-        font-weight: 500;
-        color: var(--generated);
     }
     p {
         margin-top: 4px;
         font-size: 14px;
         line-height: 20px;
-        color: var(--dim);
         text-wrap: pretty;
     }
-    .result {
+    footer {
         display: flex;
-        gap: 8px;
-        color: var(--text);
+        align-items: center;
+        gap: 4px;
+        height: 32px;
+        margin-top: 12px;
     }
-    .result :global(svg) {
-        flex: none;
-        margin-top: 2px;
-        color: var(--good);
+    span {
+        margin-right: auto;
+        font: 12px var(--font-num);
+        opacity: 0.7;
     }
-    .actions {
-        display: flex;
-        flex: none;
-        gap: 8px;
-        margin-left: auto;
+    .done {
+        margin: 0;
+        opacity: 1;
     }
     button {
-        height: 36px;
-        padding: 0 16px;
-        border: 1px solid var(--line-2);
+        height: 32px;
+        padding: 0 12px;
+        border: 0;
         border-radius: var(--radius);
         background: none;
         font-weight: 500;
-        white-space: nowrap;
         cursor: pointer;
+        pointer-events: auto;
         transition: background-color 120ms var(--ease);
     }
     button:hover {
-        background: var(--panel-2);
+        background: color-mix(in srgb, var(--accent-text) 10%, transparent);
     }
-    .quiet {
-        border-color: transparent;
-        color: var(--dim);
+    button:focus-visible {
+        outline-color: var(--accent-text);
     }
     .next {
-        border-color: transparent;
-        background: var(--accent);
-        color: var(--accent-text);
+        padding: 0 20px;
+        background: var(--accent-text);
+        color: var(--accent);
     }
     .next:hover {
-        background: var(--accent-hover);
-    }
-    .marks {
-        position: fixed;
-        z-index: 5;
-        inset: 0;
-        pointer-events: none;
-    }
-    .mark {
-        position: absolute;
-        border-radius: var(--radius);
-        outline: 2px solid var(--generated);
-        outline-offset: 3px;
-    }
-    svg {
-        width: 100%;
-        height: 100%;
-    }
-    line {
-        stroke: var(--generated);
-        stroke-width: 2;
-        stroke-dasharray: 6 6;
+        background: color-mix(in srgb, var(--accent-text) 85%, var(--accent));
     }
     @media (max-width: 720px), (max-height: 480px) {
-        section {
-            gap: 12px;
-            padding: 12px 16px;
-        }
+        footer,
         button {
             height: 44px;
-        }
-    }
-    @media (max-width: 720px) {
-        section {
-            flex-direction: column;
-            align-items: stretch;
-        }
-        .actions {
-            justify-content: end;
-            margin: 0;
-        }
-        .quiet {
-            margin: 0 auto 0 -16px;
         }
     }
 </style>

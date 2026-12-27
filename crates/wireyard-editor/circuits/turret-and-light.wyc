@@ -17,8 +17,8 @@ small_battery = { type = "small_battery", charge = 200 }
 solar_panel = { type = "solar_panel" }
 
 [layout]
-auto_turret = [804, -48]
+auto_turret = [864, -48]
 branch = [536, 60]
-ceiling_light = [804, 216]
+ceiling_light = [864, 216]
 small_battery = [268, 60]
 solar_panel = [0, 77]

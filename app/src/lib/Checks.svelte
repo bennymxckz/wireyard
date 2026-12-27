@@ -23,7 +23,7 @@
 </script>
 
 {#if editor.circuit.checks.length}
-    <section data-tour="checks">
+    <section>
         <h4>Checks <span>{passing}/{editor.circuit.checks.length} pass</span></h4>
         <ul>
             {#each editor.circuit.checks as check, i (check)}

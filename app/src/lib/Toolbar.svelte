@@ -76,7 +76,7 @@
         {#if circuitDocument.dirty}<span class="dirty" title="Unsaved changes"></span>{/if}
     </span>
 
-    <div class="transport" data-tour="time">
+    <div class="transport">
         <button
             class="play"
             title={sim.playing ? 'Pause (Space)' : 'Play (Space)'}
@@ -91,7 +91,9 @@
         <span class="time" title="Game time, at 10 ticks a second">
             {(sim.snapshot.ticks / 10).toFixed(1)} s <small>tick {sim.snapshot.ticks}</small>
         </span>
-        <button class="speed" title="Simulation speed" onclick={cycleSpeed}>{sim.speed}×</button>
+        <button class="speed" title="Simulation speed" data-tour="speed" onclick={cycleSpeed}>
+            {sim.speed}×
+        </button>
     </div>
 
     <div class="files">
@@ -130,12 +132,7 @@
         >
             Examples
         </button>
-        <button
-            title="Copy a link to this circuit"
-            data-tour="share"
-            disabled={!editor.nodes.length}
-            onclick={share}
-        >
+        <button title="Copy a link to this circuit" disabled={!editor.nodes.length} onclick={share}>
             Share
         </button>
         <button

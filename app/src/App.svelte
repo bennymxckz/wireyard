@@ -87,7 +87,7 @@
 />
 
 <SvelteFlowProvider>
-    <div class={['app', phone.current && 'phone']}>
+    <div class={['app', phone.current && 'phone', tour.step && !tour.step.marks && 'explaining']}>
         {#if phone.current}
             <PhoneBars />
         {:else}
@@ -95,7 +95,6 @@
             <PartsPanel parts={editor.catalog?.parts ?? []} {error} />
         {/if}
         <Canvas />
-        {#if tour.step}<TourSteps step={tour.step} />{/if}
         {#if !phone.current}
             <div class="side">
                 <Inspector />
@@ -109,28 +108,37 @@
     <BuildGuide />
     <SettingsDialog />
     <TourOffer />
+    {#if tour.step}<TourSteps step={tour.step} />{/if}
 </SvelteFlowProvider>
 
 <style>
     .app {
         height: 100%;
         display: grid;
-        grid-template-rows: 48px 1fr auto 30px;
+        grid-template-rows: 48px 1fr 30px;
         grid-template-columns: 248px 1fr 288px;
         grid-template-areas:
             'top top top'
             'parts canvas side'
-            'parts tour side'
             'status status status';
     }
     .app.phone {
-        grid-template-rows: 48px 1fr auto 72px;
+        grid-template-rows: 48px 1fr 72px;
         grid-template-columns: 1fr;
         grid-template-areas:
             'top'
             'canvas'
-            'tour'
             'status';
+    }
+    /* A phone on its side has no room under the circuit for the walkthrough. */
+    @media (orientation: landscape) {
+        .app.phone.explaining {
+            grid-template-columns: 336px 1fr;
+            grid-template-areas:
+                'top top'
+                '. canvas'
+                'status status';
+        }
     }
     .side {
         grid-area: side;

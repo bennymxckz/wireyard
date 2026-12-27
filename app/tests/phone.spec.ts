@@ -45,9 +45,32 @@ test.describe('on a first visit', () => {
     test.use({ firstVisit: true });
 
     test('shows how a circuit works', async ({ page }) => {
+        const { width, height } = page.viewportSize()!;
         await page.goto('/');
         await page.getByRole('button', { name: 'Start the walkthrough' }).tap();
-        await expect(page.locator('main .svelte-flow__node')).toHaveCount(5);
+        const parts = page.locator('main .svelte-flow__node');
+        await expect(parts).toHaveCount(5);
+        for (const size of [
+            { width: height, height: width },
+            { width, height },
+        ]) {
+            await page.setViewportSize(size);
+            await expect(parts.first()).toBeInViewport();
+            const covered = () =>
+                page.getByRole('region', { name: 'Walkthrough' }).evaluate((tooltip) => {
+                    const box = tooltip.getBoundingClientRect();
+                    return [...document.querySelectorAll('main .svelte-flow__node')].filter((p) => {
+                        const { left, right, top, bottom } = p.getBoundingClientRect();
+                        return (
+                            left < box.right &&
+                            box.left < right &&
+                            top < box.bottom &&
+                            box.top < bottom
+                        );
+                    }).length;
+                });
+            await expect.poll(covered).toBe(0);
+        }
         for (const title of ['Follow the power', 'Look around', 'Build it in game']) {
             await expect(page.getByRole('heading', { name: title })).toBeInViewport();
             await page.getByRole('button', { name: 'Next' }).tap();
