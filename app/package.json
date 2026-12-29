@@ -22,20 +22,20 @@
     "@tauri-apps/plugin-dialog": "~2.9.0",
     "@tauri-apps/plugin-opener": "~2.7.0",
     "@xyflow/svelte": "^2.1.0",
-    "svelte": "^5.62.0"
+    "svelte": "^5.63.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@sveltejs/ts-content-mapper": "^0.2.2",
-    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@tauri-apps/cli": "^2.13.1",
     "@tsconfig/svelte": "^5.0.9",
     "@types/node": "^24.19.5",
     "prettier": "^3.10.3",
     "prettier-plugin-svelte": "^4.2.0",
     "sharp": "^0.35.6",
-    "svelte-check": "^4.8.1",
+    "svelte-check": "^4.8.2",
     "typescript": "^7.1.2",
-    "vite": "^8.4.4"
+    "vite": "^8.4.6"
   }
 }
