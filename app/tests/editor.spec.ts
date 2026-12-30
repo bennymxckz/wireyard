@@ -189,6 +189,13 @@ test('shows every part', async ({ page }) => {
     expect(missing).toEqual([]);
 });
 
+test('only lists parts that players can get', async ({ page }) => {
+    await open(page, everyPart);
+    await expect(part(page, 'Cable Tunnel')).toBeVisible();
+    await expect(page.locator('aside .item').filter({ hasText: 'Splitter' })).toHaveCount(1);
+    await expect(page.locator('aside .item').filter({ hasText: 'Cable Tunnel' })).toHaveCount(0);
+});
+
 test('shows port names in part notes', async ({ page }) => {
     await open(page, lamp);
     await part(page, 'Switch').getByText('Switch', { exact: true }).click();

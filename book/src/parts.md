@@ -1,6 +1,6 @@
 # Parts
 
-Every part Wireyard knows, from the `vanilla-2026-12` rules. This page is generated from
+Every part you can use, from the `vanilla-2026-12` rules. This page is generated from
 [`rules/vanilla.toml`](https://github.com/bennymxckz/wireyard/blob/main/crates/wireyard-core/rules/vanilla.toml); edit that and run
 `UPDATE_BOOK=1 cargo test --test book` to update it.
 
@@ -26,7 +26,6 @@ community reference, and **unverified** means sources disagree or there's only o
 | Part | Type | Inputs | Outputs | Power | Settings | Confidence | Notes |
 |---|---|---|---|---|---|---|---|
 | Electrical Branch | `branch` | `in` | `out`, `branch` |  | `amount` (default 2, 1–10000000) | [verified](https://www.rustafied.com/updates/2024/4/11/fixes-and-forward-progress) | Takes off `amount` even when nothing is wired to `branch`, and that power is lost. Measured on a local server. |
-| Cable Tunnel | `cable_tunnel` | `in1`, `in2`, `in3`, `in4` | `out1`, `out2`, `out3`, `out4` | uses 1 rW |  | [verified](https://github.com/MillionthOdin16/RustChangelog) | Takes four wires through a wall: each output carries what its input gets, with nothing taken off, though a battery sees it use 1 rW. |
 | Root Combiner | `root_combiner` | `in1`, `in2` | `out` |  |  | [verified](https://rust.facepunch.com/news/waves-of-change) |  |
 | Splitter | `splitter` | `in` | `out1`, `out2`, `out3` |  |  | [verified](https://rust.facepunch.com/news/waves-of-change) | Splits evenly across connected outputs; the remainder goes to the earliest ones. |
 

@@ -88,7 +88,7 @@
             <PhoneBars />
         {:else}
             <Toolbar />
-            <PartsPanel parts={editor.catalog?.parts ?? []} {error} />
+            <PartsPanel parts={editor.catalog?.parts.filter((p) => !p.unlisted) ?? []} {error} />
         {/if}
         <Canvas />
         {#if !phone.current}

@@ -80,6 +80,10 @@ pub struct PartSpec {
     /// to switch on.
     #[serde(default)]
     pub consumption: u32,
+    /// Whether to leave it out of lists of parts, as players can't get it in
+    /// game. Circuits that already have it still work.
+    #[serde(default)]
+    pub unlisted: bool,
     /// What the part adds to a battery's Active Usage, where that isn't its
     /// consumption.
     pub battery_usage: Option<u32>,

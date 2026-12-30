@@ -1029,6 +1029,7 @@ notes = "Uses no power. Switches like the strobe light, but only starts with fue
 
 [parts.cable_tunnel]
 name = "Cable Tunnel"
+unlisted = true
 category = "distribution"
 behavior = "tunnel"
 inputs = ["in1", "in2", "in3", "in4"]
@@ -1037,7 +1038,7 @@ labels = { in1 = "Tunnel 1 In", in2 = "Tunnel 2 In", in3 = "Tunnel 3 In", in4 = 
 consumption = 1
 confidence = "verified"
 source = "https://github.com/MillionthOdin16/RustChangelog"
-notes = "Takes four wires through a wall: each output carries what its input gets, with nothing taken off, though a battery sees it use 1 rW."
+notes = "Takes four wires through a wall: each output carries what its input gets, with nothing taken off, though a battery sees it use 1 rW. Only admins can spawn it."
 
 [parts.jukebox]
 name = "Jukebox"

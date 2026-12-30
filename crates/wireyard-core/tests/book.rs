@@ -78,7 +78,7 @@ fn parts_page_matches_the_rules() {
 fn parts_page(catalog: &Catalog) -> String {
     let mut page = format!(
         "# Parts\n\n\
-         Every part Wireyard knows, from the `{}` rules. This page is generated from\n\
+         Every part you can use, from the `{}` rules. This page is generated from\n\
          [`rules/vanilla.toml`]({RULES}); edit that and run\n\
          `UPDATE_BOOK=1 cargo test --test book` to update it.\n\n\
          *Confidence* says how sure we are of a part's numbers: **verified** means checked in game,\n\
@@ -98,7 +98,10 @@ fn parts_page(catalog: &Catalog) -> String {
              | Part | Type | Inputs | Outputs | Power | Settings | Confidence | Notes |\n\
              |---|---|---|---|---|---|---|---|\n"
         );
-        for (key, part) in catalog.iter().filter(|(_, p)| p.category == category) {
+        for (key, part) in catalog
+            .iter()
+            .filter(|(_, p)| p.category == category && !p.unlisted)
+        {
             let power = match (part.battery, part.consumption) {
                 (Some(b), _) => format!("gives {} rW, holds {} rW·min", b.output, b.capacity),
                 (None, 0) => String::new(),
