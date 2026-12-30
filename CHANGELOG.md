@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.7.0](https://github.com/bennymxckz/wireyard/compare/v0.6.0...v0.7.0) (2026-12-30)
+
+
+### Features
+
+* **rules:** leave the cable tunnel out of the parts list ([#176](https://github.com/bennymxckz/wireyard/issues/176)) ([8db38e1](https://github.com/bennymxckz/wireyard/commit/8db38e1662a2bbd76c2e37dcb6b1eaa2b01e4550))
+
+
+### Bug fixes
+
+* **app:** keep power readings off other wires ([#164](https://github.com/bennymxckz/wireyard/issues/164)) ([81a303a](https://github.com/bennymxckz/wireyard/commit/81a303a4586e29dca8044c62224a0e887d76deaa))
+* **app:** put clicked parts next to each other ([#166](https://github.com/bennymxckz/wireyard/issues/166)) ([f5de58b](https://github.com/bennymxckz/wireyard/commit/f5de58bc13e575d745509b2974b0bb17ae50039f))
+
 ## [0.6.0](https://github.com/bennymxckz/wireyard/compare/v0.5.0...v0.6.0) (2026-12-27)
 
 
