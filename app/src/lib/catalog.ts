@@ -17,6 +17,8 @@ export interface PartInfo {
     kind: string;
     name: string;
     category: Category;
+    /** Left out of the parts list, but still in circuits that have it. */
+    unlisted: boolean;
     inputs: string[];
     outputs: string[];
     consumption: number;

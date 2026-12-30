@@ -80,6 +80,7 @@ pub fn list(args: &ListParts) -> PartList {
     let catalog = Catalog::vanilla();
     let parts = catalog
         .iter()
+        .filter(|(_, spec)| !spec.unlisted)
         .filter(|(_, spec)| {
             args.category
                 .as_deref()
@@ -139,4 +140,16 @@ fn name<T: Serialize>(value: &T) -> String {
         .ok()
         .and_then(|v| v.as_str().map(str::to_owned))
         .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_lists_parts_that_players_can_get() {
+        let list = list(&ListParts { category: None });
+        assert!(list.parts.iter().any(|p| p.kind == "splitter"));
+        assert!(!list.parts.iter().any(|p| p.kind == "cable_tunnel"));
+    }
 }
