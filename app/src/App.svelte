@@ -12,6 +12,8 @@
     import SettingsDialog from './lib/SettingsDialog.svelte';
     import StatusBar from './lib/StatusBar.svelte';
     import Toolbar from './lib/Toolbar.svelte';
+    import TourOffer from './lib/TourOffer.svelte';
+    import TourSteps from './lib/TourSteps.svelte';
     import Warnings from './lib/Warnings.svelte';
     import { loadCatalog } from './lib/catalog';
     import { openLink, watchWindow } from './lib/document.svelte';
@@ -20,6 +22,7 @@
     import { phone } from './lib/screen.svelte';
     import { settings } from './lib/settings.svelte';
     import { sim } from './lib/sim.svelte';
+    import { tour } from './lib/tour.svelte';
     import { updates } from './lib/updates.svelte';
 
     let error = $state<string>();
@@ -34,7 +37,8 @@
     onMount(async () => {
         try {
             editor.catalog = await loadCatalog();
-            if (!desktop) openLink();
+            const linked = !desktop && openLink();
+            if (!linked && !settings.tourOffered) await tour.offer();
         } catch (e) {
             error = String(e);
         }
@@ -83,7 +87,7 @@
 />
 
 <SvelteFlowProvider>
-    <div class={['app', phone.current && 'phone']}>
+    <div class={['app', phone.current && 'phone', tour.step && !tour.step.marks && 'explaining']}>
         {#if phone.current}
             <PhoneBars />
         {:else}
@@ -103,6 +107,8 @@
     <Gallery />
     <BuildGuide />
     <SettingsDialog />
+    <TourOffer />
+    {#if tour.step}<TourSteps step={tour.step} />{/if}
 </SvelteFlowProvider>
 
 <style>
@@ -123,6 +129,16 @@
             'top'
             'canvas'
             'status';
+    }
+    /* A phone on its side has no room under the circuit for the walkthrough. */
+    @media (orientation: landscape) {
+        .app.phone.explaining {
+            grid-template-columns: 336px 1fr;
+            grid-template-areas:
+                'top top'
+                '. canvas'
+                'status status';
+        }
     }
     .side {
         grid-area: side;

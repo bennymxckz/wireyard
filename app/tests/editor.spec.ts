@@ -281,7 +281,7 @@ test('says why a link does not open', async ({ page }) => {
 
 test('opens an example', async ({ page }) => {
     await page.getByRole('button', { name: 'Examples' }).click();
-    await expect(page.getByRole('dialog').locator('.card')).toHaveCount(6);
+    await expect(page.getByRole('dialog').locator('.card')).toHaveCount(7);
     await page.getByRole('button', { name: 'Airlock' }).click();
     await expect(page.getByText('One switch for two doors')).toBeVisible();
 

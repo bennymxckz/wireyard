@@ -21,6 +21,10 @@ class Examples {
     async start() {
         this.open = true;
         this.shown = undefined;
+        await this.load();
+    }
+
+    async load() {
         if (!this.all.length) this.all = await invoke<Example[]>('examples', { size: TILE });
     }
 }

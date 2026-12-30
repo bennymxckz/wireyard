@@ -5,12 +5,16 @@
     import { examples } from './examples.svelte';
     import { guide } from './guide.svelte';
     import { sim } from './sim.svelte';
+    import { tour } from './tour.svelte';
 </script>
 
 <header>
     <Icon name="logo" size={20} />
     <h1>{editor.nodes.length ? circuitDocument.title : 'Wireyard'}</h1>
-    <button class="examples" onclick={() => examples.start()}>Examples</button>
+    <button data-tour="examples" onclick={() => examples.start()}>Examples</button>
+    <button aria-label="Walkthrough" onclick={() => tour.start()}>
+        <Icon name="help" size={20} />
+    </button>
 </header>
 
 <footer>
@@ -21,7 +25,12 @@
     >
         <Icon name={sim.playing ? 'pause' : 'play'} />
     </button>
-    <button class="guide" disabled={!editor.nodes.length} onclick={() => guide.start()}>
+    <button
+        class="guide"
+        data-tour="build-guide"
+        disabled={!editor.nodes.length}
+        onclick={() => guide.start()}
+    >
         Build guide
     </button>
 </footer>
@@ -36,11 +45,13 @@
         background: var(--panel);
     }
     header {
+        gap: 0;
         grid-area: top;
         min-width: 0;
         border-bottom: 1px solid var(--line);
     }
     h1 {
+        margin: 0 auto 0 12px;
         overflow: hidden;
         font-size: 15px;
         font-weight: 500;
@@ -64,13 +75,16 @@
     button:disabled {
         opacity: 0.4;
     }
-    .examples {
+    header button {
         flex: none;
         height: 44px;
-        margin: 0 -12px 0 auto;
+        min-width: 44px;
         padding: 0 12px;
         border: 0;
         color: var(--dim);
+    }
+    header button:last-child {
+        margin-right: -12px;
     }
     .play {
         width: 56px;

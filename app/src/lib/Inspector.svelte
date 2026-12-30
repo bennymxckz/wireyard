@@ -54,7 +54,7 @@
                 <h4>Settings</h4>
                 {#each Object.entries(spec.params) as [name, param] (name)}
                     {@const value = node.data.params[name] ?? initialValue(param)}
-                    <div class="field">
+                    <div class="field" data-tour="setting-{name}">
                         <span>{name}</span>
                         {#if param.choices?.length}
                             <div class="choices" role="radiogroup" aria-label={name}>
