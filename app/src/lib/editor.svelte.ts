@@ -29,6 +29,8 @@ interface Step {
     snapshot: string;
     /** What the change was, if it wasn't made by the user. */
     label?: string;
+    /** The value still being typed, as `part.param`. */
+    typing?: string;
 }
 
 /** The label of the step that moves parts apart to fit their design. */
@@ -140,16 +142,18 @@ export class Editor {
     }
 
     /** Records the canvas as an undo step if it changed since the last one. */
-    checkpoint(label?: string) {
+    checkpoint(label?: string, typing?: string) {
         // Checks go with the part they're about.
         this.checks = this.circuit.checks;
         const next = this.snapshot();
         if (next === this.current) return;
-        if (label === MADE_ROOM && this.undoLabel === MADE_ROOM) {
-            // One undo still brings back the user's own layout.
-            if (this.past.at(-1)?.snapshot === next) this.past.pop();
+        const last = this.past.at(-1);
+        const madeRoom = label === MADE_ROOM && last?.label === MADE_ROOM;
+        if (last && (madeRoom || (typing && last.typing === typing))) {
+            // One undo still brings back the user's own layout, or the value before typing.
+            if (last.snapshot === next) this.past.pop();
         } else {
-            this.past.push({ snapshot: this.current, label });
+            this.past.push({ snapshot: this.current, label, typing });
             if (this.past.length > HISTORY_LIMIT) this.past.shift();
         }
         this.future = [];
@@ -309,6 +313,18 @@ export class Editor {
                 ? { ...n, data: { ...n.data, params: { ...n.data.params, [name]: value } } }
                 : n,
         );
+    }
+
+    /** Sets a value while it's typed. All of it is one undo step, not one for each digit. */
+    typeParam(id: string, name: string, value: number) {
+        this.checkpoint();
+        this.setParam(id, name, value);
+        this.checkpoint(undefined, `${id}.${name}`);
+    }
+
+    doneTyping() {
+        const last = this.past.at(-1);
+        if (last) last.typing = undefined;
     }
 
     addCheck(check: string) {
