@@ -2966,7 +2966,7 @@ dependencies = [
 
 [[package]]
 name = "roadmap"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "serde",
  "toml",
@@ -4807,7 +4807,7 @@ dependencies = [
 
 [[package]]
 name = "wireyard-app"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "dirs",
  "serde_json",
@@ -4822,7 +4822,7 @@ dependencies = [
 
 [[package]]
 name = "wireyard-core"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "base64 0.23.1",
  "divan",
@@ -4836,7 +4836,7 @@ dependencies = [
 
 [[package]]
 name = "wireyard-editor"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4845,7 +4845,7 @@ dependencies = [
 
 [[package]]
 name = "wireyard-harness"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "base64 0.23.1",
  "serde",
@@ -4857,7 +4857,7 @@ dependencies = [
 
 [[package]]
 name = "wireyard-mcp"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "bytes",
  "getrandom 0.4.4",
@@ -4876,7 +4876,7 @@ dependencies = [
 
 [[package]]
 name = "wireyard-web"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "serde",
  "serde-wasm-bindgen",
